@@ -414,7 +414,10 @@ function normalizeSpokenArabicRange(value: string): string {
  * المسا» would lose «المسا» first and leave «5 لازم أتصل بأمي» (closure UAT
  * round 6).
  */
-const AR_CLOCK_WORD = '(?<![\\u0600-\\u06FF])(?:(?:(?:على|عند|ع)\\s*)?(?:الساعة|الساعه)|عند|على|عال)';
+// «و»/«ف» fused to the clock word go with it («الاجتماع بكرا وعالساعة 8
+// المسا», «وعلى الساعة 5»): left behind, they ate into the title as
+// «الاجتماع وعالساعة» (small decisions 2026-12-08, item 8).
+const AR_CLOCK_WORD = '(?<![\\u0600-\\u06FF])[وف]?(?:(?:(?:على|عند|ع)\\s*)?(?:الساعة|الساعه)|عند|على|عال)';
 const AR_CLOCK_WITH_PERIOD = `(?:${AR_CLOCK_WORD}|(?<![\\u0600-\\u06FF])(?:ع|حوالي|حوالى))?\\s*[0-9٠-٩۰-۹]{1,2}(?::[0-9٠-٩۰-۹]{2})?\\s*${AR_DAY_PART_AFTER_HOUR}(?=$|[\\s,.،])`;
 const HE_CLOCK_WITH_PERIOD = /(?:בשעה|שעה|בסביבות(?:\s+ה?שעה)?|סביב(?:\s+ה?שעה)?|לקראת(?:\s+ה?שעה)?|עד(?:\s+ה?שעה)?|[בס]-?)?\s*[0-9]{1,2}(?::[0-9]{2})?\s*(?:בבוקר|בוקר|בצהריים|בצהרים|צהריים|אחרי הצהריים|אחר הצהריים|אחרי הצהרים|אחר הצהרים|אחה["״]צ|בערב|ערב|בלילה|לילה)(?=$|[\s,.،])/.source;
 const EN_CLOCK_WITH_PERIOD = /\b(?:(?:at|by|around|about)\s+)?\d{1,2}(?::\d{2})?\s+(?:in\s+the\s+(?:morning|afternoon|evening)|at\s+night|tonight)\b/.source;
