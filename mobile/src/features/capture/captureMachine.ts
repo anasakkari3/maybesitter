@@ -342,7 +342,7 @@ export interface CaptureState {
   /**
    * CA3.10: the latest chat answer was read the simpler way because the smart
    * reading's allowance is spent, for the day or (owner decision 2026-12-08)
-   * for the minute. One line says it: «عم نقرأ بطريقة أبسط هلّق».
+   * for the minute. One line says it: «نقرأ الآن بطريقة أبسط».
    */
   dailyAiLimitReached: boolean;
   /**

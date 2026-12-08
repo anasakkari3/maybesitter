@@ -82,7 +82,7 @@ const INCIDENT_CATEGORIES: readonly PilotIncidentInput['category'][] = ['reliabi
  * the switches above — and once both are off it offers them back. It never
  * sends `revoke`; the revoked screen stays for an account already locked.
  *
- * ── «وقّف مشاركتك» stops sharing too ─────────────────────────────
+ * ── «إيقاف المشاركة» stops sharing too ─────────────────────────────
  *
  * Owner decision 2026-12-08: the card also turns off the usage counts (the
  * analytics consent) and session recording (Clarity, stopped on this phone

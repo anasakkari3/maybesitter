@@ -238,14 +238,14 @@ describe('pressing disconnect', () => {
   it('says before the tap that appointments typed by hand stay', () => {
     expect(en.calendarDisconnectConfirmBody).toContain('Appointments you typed by hand');
     expect(en.calendarDisconnectConfirmBody).not.toMatch(/lecture times/i);
-    expect(ar.calendarDisconnectConfirmBody).toContain('المواعيد اللي كتبتها بإيدك');
+    expect(ar.calendarDisconnectConfirmBody).toContain('المواعيد المُدخلة يدويًا');
   });
 
   // Review 2 of B8: say that the links stay (paused) and the weekly fixed time stays.
   it('says calendar links stay but paused, and the weekly fixed time stays, in every language', () => {
     expect(en.calendarDisconnectConfirmBody).toContain('Calendar links stay, but paused');
     expect(en.calendarDisconnectConfirmBody).toContain(en.wbTitle.toLowerCase());
-    expect(ar.calendarDisconnectConfirmBody).toContain('روابط التقويم بتضل، بس موقوفة لحد ما ترجع تشغّلها.');
+    expect(ar.calendarDisconnectConfirmBody).toContain('تبقى روابط التقويم، لكنها تتوقف حتى يُعاد تشغيلها.');
     expect(ar.calendarDisconnectConfirmBody).toContain(ar.wbTitle);
     expect(he.calendarDisconnectConfirmBody).toContain('הקבוע השבועי');
   });

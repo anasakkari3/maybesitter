@@ -1,5 +1,5 @@
 /**
- * «وقّف مشاركتك» stops suggestions and learning, and the app keeps working
+ * «إيقاف المشاركة» stops suggestions and learning, and the app keeps working
  * (QA v3, V3-F35-07; owner decision 2026-11-19).
  *
  * The card sent `{ type: 'revoke' }`, which locked the whole account behind
@@ -98,7 +98,7 @@ function trustActionsSent(): string[] {
   return ((trustEndpoints.updateTrust as jest.Mock).mock.calls as [{ type: string }][]).map(([action]) => action.type);
 }
 
-describe('«وقّف مشاركتك» on the trust centre', () => {
+describe('«إيقاف المشاركة» on the trust centre', () => {
   it('stops suggestions and learning, and never revokes the account', async () => {
     jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(BOTH_ON as never);
     await show();
@@ -365,7 +365,7 @@ describe('«وقّف مشاركتك» on the trust centre', () => {
     }
     // Review of #883: «بردّك» read as «بتردّك»; the reply is said as a noun.
     expect(ar.trustRevokeEmailAutoAdd).not.toContain('بردّك');
-    expect(ar.trustRevokeEmailAutoAdd).toContain('وافقت عليه بردّ منك');
+    expect(ar.trustRevokeEmailAutoAdd).toContain('تمت الموافقة عليه بالرد');
   });
 
   it('the same sentence is there once both are off, beside «شغّلها من جديد»', async () => {
@@ -377,11 +377,11 @@ describe('«وقّف مشاركتك» on the trust centre', () => {
 });
 
 /**
- * Owner decision 2026-12-08: «وقّف مشاركتك» also stops the usage counts and
+ * Owner decision 2026-12-08: «إيقاف المشاركة» also stops the usage counts and
  * session recording, and a watcher's suggestion cards go with suggestions.
  * Turning them back on leaves sharing off.
  */
-describe('«وقّف مشاركتك» stops sharing too', () => {
+describe('«إيقاف المشاركة» stops sharing too', () => {
   const SHARING = { ...trustState, trust: { ...trustState.trust, analyticsConsent: true } };
 
   function clarityStub() {
@@ -444,7 +444,7 @@ describe('«وقّف مشاركتك» stops sharing too', () => {
   });
 
   it('names what it stops', () => {
-    expect(ar.trustRevoke).toBe('وقّف مشاركتك');
+    expect(ar.trustRevoke).toBe('إيقاف المشاركة');
     expect(ar.trustRevokeBody).toContain('تسجيل الجلسات');
   });
 });

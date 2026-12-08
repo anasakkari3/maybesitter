@@ -257,7 +257,7 @@ describe('the daily model allowance (CA3.10)', () => {
   // theirs — it fits both, and blames nobody.
   it('is one line that fits both the person’s and the service’s daily limit', () => {
     // Owner decision 2026-12-08: one line for the minute and the day alike.
-    expect(ar.chatAiDailyLimit).toBe('عم نقرأ بطريقة أبسط هلّق');
+    expect(ar.chatAiDailyLimit).toBe('نقرأ الآن بطريقة أبسط');
     for (const line of [ar.chatAiDailyLimit, en.chatAiDailyLimit, he.chatAiDailyLimit]) {
       expect(line).not.toMatch(/حصّة|حصة|quota|allowance|your|מכסה|שלך/i);
     }
