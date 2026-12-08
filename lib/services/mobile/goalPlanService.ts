@@ -63,6 +63,7 @@ import {
 } from '../../storage';
 import type { UserDocument } from '../../storage/userDocument';
 import { liveAccount, requireLiveAccount } from '../../account/accountLiveness';
+import { createHabitServices, removeHabitWithOccurrences } from '../habits/habitService';
 
 /**
  * The account deletion fence (#772), read first in every transaction here that
@@ -1464,6 +1465,48 @@ export async function markGoalLineageDeleting(uid: string, goalId: string, stora
     for (const row of aliases.filter((row) => row.data.lineageId === lineage.lineageId)) tx.set(path(uid, GOAL_LINEAGES, row.id), { ...row.data, state: 'deleting', updatedAt: now });
     tx.set(linePath(uid, goalId), { ...lineage, state: 'deleting', updatedAt: now });
   });
+}
+
+/** Statuses a goal's step can still be asked about; anything else is history. */
+const OPEN_STEP_STATUSES: ReadonlySet<string> = new Set(['draft', 'active', 'deferred', 'missed']);
+
+/**
+ * Deleting a goal takes the work its plan saved (QA v3 V3-F22-12): open steps
+ * leave Today through the Delete command, habits go with their occurrences
+ * unless the user chose to keep them. A step already done or dropped stays in
+ * history. Runs before the lineage delete, which takes the links with it.
+ */
+export async function retireGoalWork(
+  uid: string,
+  goalIds: readonly string[],
+  options: { keepHabits?: boolean },
+  storage = getStorage(),
+): Promise<void> {
+  const links = (await storage.list<GoalNodeLink>(userCol(uid, GOAL_GRAPH_LINKS))).map((row) => row.data)
+    .filter((link) => goalIds.includes(link.goalMemoryId) && link.state === 'linked' && Boolean(link.entityId));
+  const stepIds = links.filter((link) => link.entityKind === 'commitment').map((link) => link.entityId!);
+  if (stepIds.length > 0) {
+    const now = new Date().toISOString();
+    await storage.runTransaction(async (tx) => {
+      const [user, before] = await Promise.all([tx.get<UserDocument>(userDoc(uid)), loadDomainState(tx, uid)]);
+      if (!liveAccount(user)) return;
+      let candidate = before;
+      const events: DomainEvent[] = [];
+      for (const id of stepIds) {
+        const step = candidate.commitments[id];
+        if (!step || !OPEN_STEP_STATUSES.has(step.status)) continue;
+        const transition = applyCommand(candidate, { type: 'Delete', commitmentId: id, now });
+        candidate = transition.newState;
+        events.push(...transition.events);
+      }
+      if (events.length > 0) writeDomainDiff(tx, uid, before, candidate, events, user, now);
+    });
+  }
+  if (options.keepHabits) return;
+  const services = createHabitServices(storage);
+  for (const link of links.filter((entry) => entry.entityKind === 'habit')) {
+    await removeHabitWithOccurrences(services, uid, link.entityId!);
+  }
 }
 
 export async function deleteGoalPlanLineage(uid: string, goalIds: readonly string[], storage = getStorage()): Promise<void> {

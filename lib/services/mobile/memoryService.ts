@@ -609,7 +609,7 @@ export async function deleteMemory(
   uid: string,
   id: string,
   at: string,
-  options: MemoryServiceOptions = {},
+  options: MemoryServiceOptions & { keepHabits?: boolean } = {},
 ): Promise<number> {
   requireUserId(uid);
   const store = storeOf(options);
@@ -619,6 +619,12 @@ export async function deleteMemory(
     await markGoalLineageDeleting(uid, record.id, options.storage ?? getStorage());
   }
   const chainBeforeDelete = await discoverChain(store, uid, record);
+  if (record.kind === 'goal') {
+    // The plan's open steps and habits go with the goal (V3-F22-12), read
+    // through the links before the lineage delete below takes them away.
+    const { retireGoalWork } = await import('./goalPlanService');
+    await retireGoalWork(uid, chainBeforeDelete.map((entry) => entry.id), { keepHabits: options.keepHabits }, options.storage ?? getStorage());
+  }
   await cleanupMemoryDependents(uid, chainBeforeDelete.map(entry => entry.id), options.storage ?? getStorage());
   const { removed, ruleFingerprints, ids } = await deleteChain(store, uid, record);
   // Steps proposed for this goal go with it, at every id its chain ever had
