@@ -89,6 +89,7 @@ jest.mock('../../../api/queries', () => ({
   useDecideHabitOccurrence: mutation(),
   useUndoHabitOccurrence: mutation(),
   useSetHabitStatus: mutation(),
+  useSetHabitCadence: mutation(),
   useDeleteHabit: mutation(),
   usePlan: query(null),
   usePlanAction: mutation(),

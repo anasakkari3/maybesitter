@@ -85,6 +85,7 @@ jest.mock('../../../api/queries', () => ({
   useDecideHabitOccurrence: () => ({ mutate: mockDecide, reset: mockDecideReset, isPending: mockDecidePending, error: mockDecideError, variables: undefined }),
   useUndoHabitOccurrence: () => ({ mutate: mockUndo, isPending: mockUndoPending, error: mockUndoError, variables: undefined }),
   useSetHabitStatus: () => ({ mutate: jest.fn(), isPending: false, error: null }),
+  useSetHabitCadence: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useDeleteHabit: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   usePlan: () => ({ data: null, isPending: false, error: null, refetch: jest.fn() }),
   usePlanAction: () => ({ mutate: jest.fn(), isPending: false, error: null }),

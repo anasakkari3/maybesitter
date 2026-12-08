@@ -73,6 +73,7 @@ jest.mock('../../../api/queries', () => ({
   useHabits: () => ({ data: [], isPending: false, error: null, refetch: jest.fn() }),
   useCreateHabit: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useSetHabitStatus: () => ({ mutate: jest.fn(), isPending: false, error: null }),
+  useSetHabitCadence: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useDeleteHabit: () => ({ mutate: jest.fn(), isPending: false, error: null }),
 }));
 
