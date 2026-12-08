@@ -323,6 +323,8 @@ export function CalendarScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?
     (byDay.get(key)?.length ?? 0)
     + busyCountOn(key)
     + (weeklyByDay.get(key)?.length ?? 0),
+    // Free time left, when the whole day is known (QA v3, V3-F16-02).
+    free ? freeOn(key).totalMinutes : null,
   );
   const loadWord = (load: DayLoad) => load === 'light' ? t.loadLight : load === 'normal' ? t.loadNormal : t.loadFull;
 

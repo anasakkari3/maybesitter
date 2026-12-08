@@ -195,11 +195,22 @@ export function lanesFit(placed: readonly PlacedSpan[], width: number, scale: nu
 
 export type DayLoad = 'light' | 'normal' | 'full';
 
+/** Below this much free time left, a day with anything on it is «مليان». */
+export const FULL_DAY_FREE_MINUTES = 120;
+
 /**
- * The one word under each day in the strip, from how many things are on it —
- * commitments, busy blocks and weekly fixed time alike. Nothing is "light"
- * because it is empty of commitments while a calendar fills it.
+ * The one word under each day in the strip. A day with nothing on it —
+ * commitments, busy blocks and weekly fixed time alike — is "light"; nothing
+ * is "light" because it is empty of commitments while a calendar fills it.
+ *
+ * When the day's free time is known, «مليان» is read from it, not from how
+ * many things are on the day (QA v3, V3-F16-02; small decisions 2026-12-08,
+ * item 10): three short items on an open Friday used to be «مليان». Under two
+ * hours left free is full; anything else with items on it is normal. Without
+ * free time (`freeMinutes` null) the count is all there is, as before.
  */
-export function dayLoad(count: number): DayLoad {
-  return count === 0 ? 'light' : count < 3 ? 'normal' : 'full';
+export function dayLoad(count: number, freeMinutes: number | null = null): DayLoad {
+  if (count === 0) return 'light';
+  if (freeMinutes !== null) return freeMinutes < FULL_DAY_FREE_MINUTES ? 'full' : 'normal';
+  return count < 3 ? 'normal' : 'full';
 }
