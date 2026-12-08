@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { keepPreviousData, useInfiniteQuery, useMutation, useMutationState, useQuery, useQueryClient, type MutationState, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useMutationState, useQueries, useQuery, useQueryClient, type MutationState, type QueryClient } from '@tanstack/react-query';
 import type { CaptureConfirmation } from './schemas/capture';
 import * as Crypto from 'expo-crypto';
 import { useTimeZone } from '../i18n/timezone';
@@ -475,6 +475,25 @@ export function useNextStep() {
     queryKey: queryKeys.nextStep(uid, locale),
     queryFn: () => getNextStep(locale),
     enabled: uid !== 'signed-out',
+  });
+}
+
+/**
+ * Several commitments by id, each under the same cache entry `useCommitment`
+ * reads (V3-F22-12: a goal's delete question names its open steps).
+ */
+export function useCommitmentsById(ids: readonly string[]) {
+  const uid = useUid();
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: queryKeys.commitment(uid, id),
+      queryFn: async () => {
+        const result = await getCommitment(id);
+        rememberValidator(result.data.id, result.etag);
+        return result.data;
+      },
+      enabled: uid !== 'signed-out',
+    })),
   });
 }
 

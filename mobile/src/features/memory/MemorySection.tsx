@@ -22,6 +22,7 @@ import type { MemoryItem } from '../../api/schemas/profile';
 import { memoryHoldsErasable } from './memoryErasable';
 import { CHIP_STRING, memorySentence, provenanceChip } from './memoryDisplay';
 import { KeptMemoryEdit } from './KeptMemoryEdit';
+import { GoalDeleteSheet, useDeleteGoalWithUndo, useHiddenGoals } from '../goals/goalDelete';
 
 /**
  * Everything MaybeSitter remembers, and the controls to change it
@@ -72,6 +73,11 @@ export function MemorySection({ onOpen }: { onOpen?: (() => void) | undefined } 
   const patch = usePatchMemory();
   const remove = useDeleteMemory();
   const removeAll = useDeleteAllMemory();
+  // V3-F22-12: a goal takes its plan's open work with it, so its delete asks
+  // the goal's own question and then waits behind the undo toast.
+  const deleteGoal = useDeleteGoalWithUndo();
+  const hiddenGoals = useHiddenGoals();
+  const [askingGoal, setAskingGoal] = useState<{ id: string; title: string } | null>(null);
 
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
@@ -125,7 +131,7 @@ export function MemorySection({ onOpen }: { onOpen?: (() => void) | undefined } 
   // and nothing to apologise for. A failed refetch keeps the rows it had.
   if (memory.data === undefined) return null;
 
-  const items = purging ? [] : memory.data.items;
+  const items = purging ? [] : memory.data.items.filter(item => !hiddenGoals.has(item.id));
   // An edit refused because its row changed elsewhere (another device
   // replaced or deleted it): once the re-read has no such row, the typed
   // words are kept on the card, to save again or let go — never lost (CA8.2).
@@ -207,7 +213,11 @@ export function MemorySection({ onOpen }: { onOpen?: (() => void) | undefined } 
               onError: (error) => { fail(error); setKeptEdit({ id: item.id, content: next, kind: item.kind }); },
             });
           }}
-          onAskDelete={() => { setTranslating(null); setConfirming(item.id); }}
+          onAskDelete={() => {
+            setTranslating(null);
+            if (item.kind === 'goal') setAskingGoal({ id: item.id, title: item.content });
+            else setConfirming(item.id);
+          }}
           onCancelDelete={() => setConfirming(null)}
           onDelete={() => { setConfirming(null); setFailed(null); remove.mutate(item.id, { onError: fail }); }}
         />
@@ -315,6 +325,17 @@ export function MemorySection({ onOpen }: { onOpen?: (() => void) | undefined } 
           )}
         </View>
       ) : null}
+      <GoalDeleteSheet
+        goalId={askingGoal?.id ?? ''}
+        title={askingGoal?.title ?? ''}
+        visible={askingGoal !== null}
+        onClose={() => setAskingGoal(null)}
+        onConfirm={keepHabits => {
+          const target = askingGoal;
+          setAskingGoal(null);
+          if (target) deleteGoal(target.id, keepHabits);
+        }}
+      />
     </Card>
   );
 }

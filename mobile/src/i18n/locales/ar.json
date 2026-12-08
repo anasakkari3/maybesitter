@@ -2345,7 +2345,7 @@
   "goalDeleteTitle": "حذف الهدف؟",
   "goalDeleteGoes": "سنحذف معه:",
   "goalDeleteNothing": "لا شيء آخر مرتبط به.",
-  "goalDeleteDoneStays": "الخطوات التي أنجزتها تبقى في السجل.",
+  "goalDeleteDoneStays": "الخطوات المنجزة تبقى في سجلّك.",
   "goalDeleteConfirm": "حذف الهدف",
   "goalDeleteKeepHabits": "حذف مع إبقاء العادات",
   "goalDeadline": "الموعد النهائي: {date}"

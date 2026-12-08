@@ -26,6 +26,7 @@ import { MemoryTranslationPanel, TranslateAction, translationTargetOf, type Tran
 import { EmptyState } from '../../ui/chrome';
 import { memorySentence } from './memoryDisplay';
 import { KeptMemoryEdit } from './KeptMemoryEdit';
+import { GoalDeleteSheet } from '../goals/goalDelete';
 import {
   ADAPTIVE_CLASS_STRING,
   CONFIDENCE_STRING,
@@ -125,7 +126,7 @@ export function MemoryScreen({ onBack, focusId = null }: {
 
   // Held in a ref, not in state: the pending delete has to survive the unmount
   // that state cannot, and nothing renders from it.
-  const scheduled = useRef<{ id: string; timer: ReturnType<typeof setTimeout>; toast: number } | null>(null);
+  const scheduled = useRef<{ id: string; timer: ReturnType<typeof setTimeout>; toast: number; keepHabits: boolean } | null>(null);
   const actionsRef = useRef(actions);
   useEffect(() => { actionsRef.current = actions; });
   // Synced in an effect rather than assigned during render: `flush` runs from a
@@ -141,11 +142,11 @@ export function MemoryScreen({ onBack, focusId = null }: {
    * CXA8.3). A refused delete shows its row again.
    */
   const [sending, setSending] = useState<ReadonlySet<string>>(() => new Set());
-  const send = useCallback((id: string) => {
+  const send = useCallback((id: string, keepHabits = false) => {
     setSending(current => new Set(current).add(id));
     // Each delete answers for its own row: `mutate`'s own onError runs only
     // for the latest call, so an earlier refused delete kept its row hidden.
-    removeRef.current.mutateAsync(id).catch((error: unknown) => {
+    removeRef.current.mutateAsync(keepHabits ? { id, keepHabits } : id).catch((error: unknown) => {
       markErrorShown(error);
       setSending(current => { const next = new Set(current); next.delete(id); return next; });
     });
@@ -158,7 +159,7 @@ export function MemoryScreen({ onBack, focusId = null }: {
     scheduled.current = null;
     // Sent now: its «رجّعها» has nothing left to take back.
     actionsRef.current.dismissToast(job.toast);
-    send(job.id);
+    send(job.id, job.keepHabits);
   }, [send]);
 
   useEffect(() => flush, [flush]);
@@ -187,22 +188,25 @@ export function MemoryScreen({ onBack, focusId = null }: {
     setUndoable(null);
   }, []);
 
-  const scheduleDelete = useCallback((id: string) => {
+  const scheduleDelete = useCallback((id: string, goal?: { keepHabits: boolean }) => {
     // One at a time: a second delete commits the first rather than replacing
     // it, so no row can be dropped from the screen and never from the server.
     flush();
+    const keepHabits = goal?.keepHabits ?? false;
     const timer = setTimeout(() => {
       scheduled.current = null;
       setUndoable(null);
-      send(id);
+      send(id, keepHabits);
     }, UNDO_WINDOW_MS);
     // The app's own toast, where every «رجّعها» is (QA v3 V3-F26-06): the
     // line used to sit inside the scroller and was drawn far above the
     // screen (y = -924) once the list was scrolled.
-    const toast = actionsRef.current.toast(t.memoryDeletedNotice, undo);
-    scheduled.current = { id, timer, toast };
+    const toast = actionsRef.current.toast(goal ? t.toastGoalDeleted : t.memoryDeletedNotice, undo);
+    scheduled.current = { id, timer, toast, keepHabits };
     setUndoable(id);
-  }, [flush, send, undo, t.memoryDeletedNotice]);
+  }, [flush, send, undo, t.memoryDeletedNotice, t.toastGoalDeleted]);
+  // V3-F22-12: a goal takes its plan's open work with it, so it asks first.
+  const [askingGoal, setAskingGoal] = useState<{ id: string; title: string } | null>(null);
 
   const strings = t as unknown as Record<string, string>;
   const date = useCallback(
@@ -341,7 +345,13 @@ export function MemoryScreen({ onBack, focusId = null }: {
                 onError: (error) => { markErrorShown(error); setKeptEdit({ id, content: next, kind }); },
               });
             }}
-            onDelete={id => { setWhy(null); setTranslating(null); scheduleDelete(id); }}
+            onDelete={id => {
+              setWhy(null);
+              setTranslating(null);
+              const row = items.find(entry => entry.id === id);
+              if (row?.kind === 'goal') setAskingGoal({ id, title: row.content });
+              else scheduleDelete(id);
+            }}
           />
         ))}
 
@@ -384,6 +394,17 @@ export function MemoryScreen({ onBack, focusId = null }: {
         ) : null}
         </QueryBoundary>
       </ScreenScroll>
+      <GoalDeleteSheet
+        goalId={askingGoal?.id ?? ''}
+        title={askingGoal?.title ?? ''}
+        visible={askingGoal !== null}
+        onClose={() => setAskingGoal(null)}
+        onConfirm={keepHabits => {
+          const target = askingGoal;
+          setAskingGoal(null);
+          if (target) scheduleDelete(target.id, { keepHabits });
+        }}
+      />
     </Screen>
   );
 }

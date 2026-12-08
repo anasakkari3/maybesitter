@@ -2342,14 +2342,14 @@
   "rsDecline": "לא, תודה",
   "toastPostponedTo": "הזזנו ל־{when}.",
   "toastStarted": "סימנו שהתחלת.",
-  "toastGoalDeleted": "מחקנו את היעד.",
+  "toastGoalDeleted": "מחקנו את המטרה.",
   "goalEdit": "עריכה",
-  "goalStop": "עצירת היעד",
-  "goalDeleteTitle": "למחוק את היעד?",
-  "goalDeleteGoes": "אלה יימחקו איתו:",
-  "goalDeleteNothing": "שום דבר אחר לא מקושר אליו.",
+  "goalStop": "עצירת המטרה",
+  "goalDeleteTitle": "למחוק את המטרה?",
+  "goalDeleteGoes": "אלה יימחקו איתה:",
+  "goalDeleteNothing": "שום דבר אחר לא מקושר אליה.",
   "goalDeleteDoneStays": "צעדים שסיימת נשארים בהיסטוריה.",
-  "goalDeleteConfirm": "מחיקת היעד",
+  "goalDeleteConfirm": "מחיקת המטרה",
   "goalDeleteKeepHabits": "מחיקה והשארת ההרגלים",
-  "goalDeadline": "תאריך יעד: {date}"
+  "goalDeadline": "מועד אחרון: {date}"
 }
