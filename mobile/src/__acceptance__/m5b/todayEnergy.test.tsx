@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import React from 'react';
+import { flushPendingCommits } from '../../state/undoWindow';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TodayScreen } from '../../screens/TodayScreen';
 import {
@@ -103,6 +104,8 @@ describe('M5b Today energy states', () => {
   it('R4.3 a refused changed card keeps the energy context and shows the existing stale state', async () => {
     await showEnergy({ source: 'check_in', level: 2, band: 'low', changedPick: true });
     await fireEvent.press(screen.getByTestId('next-step-accept'));
+    // «بلّش فيها» is held for the toast's «رجّعها» window (QA v3 V3-F09-01).
+    await act(async () => { await flushPendingCommits(); });
 
     await waitFor(() => expect(screen.queryByTestId('next-step-stale')).not.toBeNull());
     expect(screen.queryByTestId('m5b-today-energy')).not.toBeNull();
