@@ -499,7 +499,7 @@ describe('no reachable screen says «قريبًا» (council: COMING_SOON = FAIL
   // line must not send anyone looking for a toggle they do not have.
   it('the feature-unavailable line names no switch', () => {
     expect([en.errorsFeatureDisabled, ar.errorsFeatureDisabled, he.errorsFeatureDisabled])
-      .toEqual(["This feature isn't available.", 'هاي الميزة مش متاحة.', 'התכונה הזו לא זמינה.']);
+      .toEqual(["This feature isn't available.", 'هذه الميزة غير متاحة.', 'התכונה הזו לא זמינה.']);
   });
 
   const BUILDS: [string, Record<string, string>][] = [

@@ -124,10 +124,10 @@ describe('the activity copy', () => {
   });
 
   it('reaches the Arabic dual and the Hebrew dual rather than falling back to "other"', () => {
-    // Two is its own word in both — «إشيين», «יומיים» — so a count of two that
+    // Two is its own word in both — «التزامين», «יומיים» — so a count of two that
     // reads as the plural form is how a lost locale shows itself.
-    expect(tFor('ar')('activityWeekDone', { n: 2 })).toBe('خلّصت إشيين');
-    expect(tFor('ar')('activityWeekPlanned', { n: 2 })).toBe('يومين إلهم خطة');
+    expect(tFor('ar')('activityWeekDone', { n: 2 })).toBe('أنجزت التزامين');
+    expect(tFor('ar')('activityWeekPlanned', { n: 2 })).toBe('يومان لهما خطة');
     expect(tFor('he')('activityWeekPlanned', { n: 2 })).toBe('יומיים עם תוכנית');
     // Three is not the dual, in either.
     expect(tFor('ar')('activityWeekDone', { n: 3 })).toContain('3');
@@ -170,8 +170,8 @@ describe('a deletion in history (CA2.3 owner decision)', () => {
 });
 
 describe('drop and delete copy (CA2.3 review)', () => {
-  const HISTORY: Record<string, string> = { ar: 'تاريخك', en: 'history', he: 'היסטוריה' };
-  const LEARNS: Record<string, string> = { ar: 'بنتعلّم', en: 'learns', he: 'לומדת' };
+  const HISTORY: Record<string, string> = { ar: 'سجلك', en: 'history', he: 'היסטוריה' };
+  const LEARNS: Record<string, string> = { ar: 'نتعلّم', en: 'learns', he: 'לומדת' };
   for (const lang of ['ar', 'en', 'he'] as const) {
     it(`uses one word for history in both, and only the drop says it is learned from (${lang})`, () => {
       const b = BUNDLES[lang]!;

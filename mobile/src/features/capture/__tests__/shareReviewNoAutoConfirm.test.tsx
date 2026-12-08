@@ -345,7 +345,7 @@ describe('a share with a part ignored (CXA3.4)', () => {
   });
 
   it('is the owner-approved Arabic line, with no slot for a count or content', () => {
-    expect(ar.shareIgnoredPart).toBe('تجاهلت جزء من النص.');
+    expect(ar.shareIgnoredPart).toBe('تجاهلنا جزءًا من النص.');
     for (const line of [ar.shareIgnoredPart, en.shareIgnoredPart, he.shareIgnoredPart]) {
       expect(line).not.toMatch(/[{}]/);
     }

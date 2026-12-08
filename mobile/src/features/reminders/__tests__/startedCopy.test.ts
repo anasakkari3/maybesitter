@@ -10,7 +10,7 @@ import { strings } from '../../../i18n/strings';
  */
 describe('the started gentle-reminder copy (C13.9)', () => {
   it('is the owner-approved Arabic sentence, with English and Hebrew', () => {
-    expect(strings.ar.notifSoftStartedBody).toBe('في إشي طلبت نذكّرك فيه، وقته بلّش.');
+    expect(strings.ar.notifSoftStartedBody).toBe('بدأ موعد شيء طلبت أن نذكّرك به.');
     expect(strings.en.notifSoftStartedBody).toMatch(/started/i);
     expect(strings.he.notifSoftStartedBody.length).toBeGreaterThan(0);
   });

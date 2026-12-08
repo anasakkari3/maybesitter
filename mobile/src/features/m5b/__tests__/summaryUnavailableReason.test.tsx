@@ -89,8 +89,8 @@ describe('what each line means', () => {
   const locales = { en, ar, he } as unknown as Record<string, Record<string, string>>;
   const meaning: Record<string, Record<string, RegExp[]>> = {
     m5bSummaryBusyNow: { en: [/minute/i], ar: [/دقيقة/], he: [/דקה/] },
-    m5bSummaryDailyCap: { en: [/today/i, /tomorrow/i], ar: [/ليوم/, /بكرا/], he: [/היום/, /מחר/] },
-    m5bSummaryMonthlyCap: { en: [/month/i, /next month/i], ar: [/لهالشهر/, /الشهر الجاي/], he: [/לחודש הזה/, /החודש הבא/] },
+    m5bSummaryDailyCap: { en: [/today/i, /tomorrow/i], ar: [/ليوم/, /الغد/], he: [/היום/, /מחר/] },
+    m5bSummaryMonthlyCap: { en: [/month/i, /next month/i], ar: [/لهذا الشهر/, /الشهر القادم/], he: [/לחודש הזה/, /החודש הבא/] },
     m5bSummaryNotIncluded: { en: [/Features/], ar: [/«الميزات»/], he: [/«תכונות»/] },
   };
   it('says when it clears, or where to look', () => {

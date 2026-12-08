@@ -170,7 +170,7 @@ describe('the switch is the server’s record', () => {
       const day = formatRelativeDay(new Date(ON.nextRunAt!), { locale: 'ar', timeZone: 'Asia/Jerusalem' });
       const time = formatTime(new Date(ON.nextRunAt!), { locale: 'ar', timeZone: 'Asia/Jerusalem' });
       const line = String(screen.getByTestId('plan-next-run').props.children);
-      expect(line).toBe(`الجاي: \u2068${day} · ${ltr(time)}\u2069`);
+      expect(line).toBe(`التالية: \u2068${day} · ${ltr(time)}\u2069`);
     } finally {
       await AsyncStorage.removeItem(LANGUAGE_STORAGE_KEY);
     }

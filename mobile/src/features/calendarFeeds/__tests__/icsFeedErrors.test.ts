@@ -73,17 +73,17 @@ describe('feed refusals keep their reason', () => {
   // «check the link» sentence passes every mapping test above.
   const WORDS: Record<'icsFeedsErrSiteRefused' | 'icsFeedsErrNoAnswer' | 'icsFeedsErrUnreachable', Record<'ar' | 'en' | 'he', string>> = {
     icsFeedsErrSiteRefused: {
-      ar: 'موقع التقويم ما رضي يعطينا التقويم. تأكّد إنك نسخت رابط التصدير (بجوجل: العنوان العام أو السرّي بصيغة iCal)، وإنه التقويم مشارك. إذا الرابط صح، جرّب كمان شوي.',
+      ar: 'رفض موقع التقويم مشاركة التقويم معنا. تأكّد أنك نسخت رابط التصدير (في Google: العنوان العام أو السري بصيغة iCal)، وأن التقويم مُشارَك. إذا كان الرابط صحيحًا، حاول مرة أخرى بعد قليل.',
       en: "The calendar's site wouldn't give us the calendar. Check you copied the export link (for Google, the public or secret iCal address) and that the calendar is shared. If it's right, try again in a bit.",
       he: 'האתר של היומן לא הסכים לתת לנו את היומן. כדאי לוודא שהעתקת את קישור הייצוא (בגוגל: הכתובת הציבורית או הסודית בפורמט iCal) ושהיומן משותף. אם הקישור נכון, אפשר לנסות שוב עוד מעט.',
     },
     icsFeedsErrNoAnswer: {
-      ar: 'موقع التقويم ما ردّ علينا. جرّب كمان شوي.',
+      ar: 'لم يستجب موقع التقويم. حاول مرة أخرى بعد قليل.',
       en: "The calendar's website didn't answer. Try again in a bit.",
       he: 'האתר של היומן לא ענה. אפשר לנסות שוב עוד מעט.',
     },
     icsFeedsErrUnreachable: {
-      ar: 'ما قدرنا نوصل لموقع التقويم. تأكّد من الرابط، وإذا هو صح جرّب كمان شوي.',
+      ar: 'تعذّر الوصول إلى موقع التقويم. تحقّق من الرابط، وإذا كان صحيحًا حاول مرة أخرى بعد قليل.',
       en: "We couldn't reach the calendar's site. Check the link, and if it's right, try again in a bit.",
       he: 'לא הצלחנו להגיע לאתר של היומן. כדאי לבדוק את הקישור, ואם הוא נכון, לנסות שוב עוד מעט.',
     },

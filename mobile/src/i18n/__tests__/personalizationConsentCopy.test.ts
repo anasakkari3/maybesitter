@@ -30,11 +30,11 @@ const REQUIRED: Record<Locale, Record<string, readonly string[]>> = {
     offStopsPlans: ['next daily plan stops using patterns you kept'],
   },
   ar: {
-    inference: ['أنماط', 'الأوقات اللي بتخلّص فيها'],
+    inference: ['أنماط', 'الأوقات التي تُنجز فيها'],
     suggests: ['يقترح'],
-    nothingSaved: ['ما بينحفظ إشي إلا إذا إنت حفظته'],
-    offStopsSuggestions: ['بتوقف الاقتراحات'],
-    offStopsPlans: ['خطة يومك الجاية بتبطّل تستعمل الأنماط اللي حفظتها'],
+    nothingSaved: ['لا يُحفظ شيء إلا إذا حفظته أنت'],
+    offStopsSuggestions: ['تتوقف الاقتراحات'],
+    offStopsPlans: ['تتوقف خطة يومك التالية عن استخدام الأنماط التي حفظتها'],
   },
   he: {
     inference: ['דפוסים', 'השעות שבהן דברים מסתיימים'],
@@ -48,7 +48,7 @@ const REQUIRED: Record<Locale, Record<string, readonly string[]>> = {
 /** §13, per language; the same lists the memory screen is held to. */
 const BANNED: Record<Locale, readonly string[]> = {
   en: ['knows you', 'know you', 'understands you', 'understand you', 'better than you', 'everything about you'],
-  ar: ['بيعرفك', 'بيفهمك', 'بفهمك', 'كل حياتك', 'أكتر منك', 'بيفهم كل'],
+  ar: ['يعرفك', 'يفهمك', 'بفهمك', 'كل حياتك', 'أكتر منك', 'أكثر منك', 'يفهم كل'],
   he: ['מכיר אותך', 'מבין אותך', 'כל החיים שלך', 'יותר ממך'],
 };
 

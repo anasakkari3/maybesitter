@@ -117,11 +117,11 @@ describe('the left-behind copy', () => {
   const ar = tFor('ar');
   const he = tFor('he');
   it('Arabic: one point, several points, one thought, several thoughts', () => {
-    expect(ar('chatSavedLeftAsking', { n: 1, titles: '«أ»' })).toBe('ما انحفظ «أ»: سؤاله لسّا ما انجاوب.');
-    expect(ar('chatSavedLeftAsking', { n: 2, titles: '«أ»، «ب»' })).toBe('ما انحفظوا «أ»، «ب»: أسئلتهم لسّا ما انجاوبت.');
-    expect(ar('chatSavedLeftThoughts', { n: 1, titles: '«أ»' })).toBe('ما انحفظ «أ»: هاد إشي عم تفكّر فيه، وبينحفظ بس بـ«خلّيه».');
-    expect(ar('chatSavedLeftThoughts', { n: 3, titles: '«أ»، «ب»، «ج»' })).toBe('ما انحفظوا «أ»، «ب»، «ج»: هدول أشياء عم تفكّر فيها، وبينحفظوا بس بـ«خلّيه».');
-    expect(ar('chatSavedLeftBack')).toBe('رجّعت الكلام عالخانة تحت: كمّله وابعته.');
+    expect(ar('chatSavedLeftAsking', { n: 1, titles: '«أ»' })).toBe('لم يُحفظ «أ»: سؤاله ما زال مفتوحًا.');
+    expect(ar('chatSavedLeftAsking', { n: 2, titles: '«أ»، «ب»' })).toBe('لم يُحفظ «أ»، «ب»: سؤالاهما ما زالا مفتوحين.');
+    expect(ar('chatSavedLeftThoughts', { n: 1, titles: '«أ»' })).toBe('لم يُحفظ «أ»: هذا شيء قيد التفكير، ولا يُحفظ إلا إذا اخترت الاحتفاظ به.');
+    expect(ar('chatSavedLeftThoughts', { n: 3, titles: '«أ»، «ب»، «ج»' })).toBe('لم يُحفظ «أ»، «ب»، «ج»: هذه أشياء قيد التفكير، ولا تُحفظ إلا إذا اخترت الاحتفاظ بها.');
+    expect(ar('chatSavedLeftBack')).toBe('أعدنا النص إلى الحقل أدناه: أكمله ثم أرسله.');
   });
   it('Hebrew: one and several', () => {
     expect(he('chatSavedLeftAsking', { n: 1, titles: '"א"' })).toBe('"א" לא נשמר: השאלה שלו לא נענתה.');

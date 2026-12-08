@@ -15,8 +15,8 @@ import he from '../locales/he.json';
 
 describe('xIntelligenceNoIdeas (QA CA7.6)', () => {
   it('Arabic does not invite the person to speak or write', () => {
-    expect(ar.xIntelligenceNoIdeas).not.toMatch(/احكي|احكيلي|اكتب|ضيف|خبّرني/);
-    expect(ar.xIntelligenceNoIdeas).toContain('لسّا ما في اقتراحات');
+    expect(ar.xIntelligenceNoIdeas).not.toMatch(/احكي|احكيلي|اكتب|ضيف|أضف|خبّرني|أخبرنا|أخبرني/);
+    expect(ar.xIntelligenceNoIdeas).toContain('لا توجد اقتراحات حتى الآن');
   });
 
   it('English does not ask the person to add or tell anything', () => {

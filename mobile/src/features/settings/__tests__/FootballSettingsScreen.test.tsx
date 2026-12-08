@@ -242,7 +242,7 @@ describe('dismissing a match', () => {
       await act(async () => { await flushPendingCommits(); });
       const line = await screen.findByTestId('football-dismiss-failed');
       expect([line.props.children].flat().join('')).toBe(ar.footballDismissGone);
-      expect(ar.footballDismissGone).toBe('هاي المباراة خلصت.');
+      expect(ar.footballDismissGone).toBe('انتهت هذه المباراة.');
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(unhandled).not.toHaveBeenCalled();
     } finally {

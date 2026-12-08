@@ -132,6 +132,9 @@ const STRUCK_AUTO_SENTENCE = '\u0645\u0627 \u0628\u0646\u0639\u0645\u0644 \u0627
 const OLD_AI_TITLE = '\u0634\u0648 \u0645\u0645\u0643\u0646 \u064a\u0633\u0627\u0639\u062f\u0643 \u0647\u0644\u0651\u0642';
 const OLD_ADD_GOAL_TITLE = '\u0636\u064a\u0641 \u0647\u062f\u0641';
 const OLD_ACTION_LABELS = ['\u0627\u0641\u0647\u0645 \u0627\u0644\u0644\u064a \u062d\u0643\u064a\u062a\u0644\u064a \u0625\u064a\u0627\u0647', '\u0627\u0642\u062a\u0631\u062d\u0644\u064a \u062e\u0637\u0629', '\u0634\u0648\u0641 \u0627\u0644\u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u062c\u062f\u064a\u062f\u0629 \u0628\u0625\u064a\u0645\u064a\u0644\u064a'] as const;
+// The plan action kept its place and meaning; its wording moved to simplified
+// MSA in 2026-12 (`xPlanFromStatement`), so the kept label is pinned as it reads now.
+const PLAN_FLOW_LABEL = '\u0627\u0642\u062a\u0631\u0627\u062d \u062e\u0637\u0629';  // «اقتراح خطة»
 
 function providers(child: React.ReactNode) {
   const repository = createFakeAuthRepository({ initialUser: USER });
@@ -257,7 +260,7 @@ it('A4 goals panel: the two cards have distinct new names and the plan action re
   expect(screen.getByTestId('intelligence-statement')).toBeTruthy();
   expect(screen.getByTestId('goal-add-input')).toBeTruthy();
   expect(screen.queryByTestId('intelligence-generate')).toBeNull();
-  expect((await screen.findByTestId('intelligence-plan-flow')).props.accessibilityLabel).toBe(OLD_ACTION_LABELS[1]);
+  expect((await screen.findByTestId('intelligence-plan-flow')).props.accessibilityLabel).toBe(PLAN_FLOW_LABEL);
   const names = screen.getAllByTestId(/-why$/).map(control => String(control.props.accessibilityLabel));
   expect(new Set(names).size).toBe(names.length);
 });
@@ -278,7 +281,7 @@ it('A4 goals actions: the three distinct small actions share one wrapping row at
   const buttons = ['intelligence-analyze', 'intelligence-plan-flow', 'intelligence-gmail-scan'].map(id => screen.getByTestId(id));
   expect(new Set(buttons.map(button => button.props.accessibilityLabel)).size).toBe(3);
   expect(OLD_ACTION_LABELS).not.toContain(buttons[0]!.props.accessibilityLabel);
-  expect(buttons[1]!.props.accessibilityLabel).toBe(OLD_ACTION_LABELS[1]);
+  expect(buttons[1]!.props.accessibilityLabel).toBe(PLAN_FLOW_LABEL);
   expect(OLD_ACTION_LABELS).not.toContain(buttons[2]!.props.accessibilityLabel);
   expect(new Set(buttons.map(button => button.parent)).size).toBe(1);
   const row = buttons[0]!.parent!;

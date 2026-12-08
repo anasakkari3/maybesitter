@@ -102,7 +102,7 @@ describe('the offline banner at the largest text size', () => {
       if (style?.flexDirection === 'column') { stacked = true; break; }
     }
     expect(stacked).toBe(true);
-    // And it stays a short sentence: no longer than two clauses after «بدون إنترنت.».
+    // And it stays a short sentence: no longer than two clauses after «لا يوجد اتصال بالإنترنت.».
     expect(ar.offline.length).toBeLessThanOrEqual(72);
   });
 });

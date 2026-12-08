@@ -11,12 +11,12 @@ describe('Habit cadence frequency pill copy parity across locales', () => {
     expect(fill(en.xTimesPerWeek, { count: 5 })).toBe('5× a week');
   });
 
-  it('Arabic probe uses multiplier format (1× بالأسبوع) avoiding ungrammatical plural clash with 1', () => {
+  it('Arabic probe uses multiplier format (1× في الأسبوع) avoiding ungrammatical plural clash with 1', () => {
     const rendered1 = fill(ar.xTimesPerWeek, { count: 1 });
     // Must NOT say "1 مرّات" (grammatically broken: 1 is singular, مرّات is plural)
     expect(rendered1).not.toContain('1 مرّات');
-    expect(rendered1).toBe('1× بالأسبوع');
-    expect(fill(ar.xTimesPerWeek, { count: 3 })).toBe('3× بالأسبوع');
+    expect(rendered1).toBe('1× في الأسبوع');
+    expect(fill(ar.xTimesPerWeek, { count: 3 })).toBe('3× في الأسبوع');
   });
 
   it('Hebrew probe uses multiplier format (1× בשבוע) avoiding ungrammatical plural clash with 1', () => {

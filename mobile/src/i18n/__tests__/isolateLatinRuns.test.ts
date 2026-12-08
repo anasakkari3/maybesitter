@@ -7,7 +7,7 @@ import en from '../locales/en.json';
 describe('isolateLatinRuns (chat UAT 2026-09-30: the AI disclosure)', () => {
   it('isolates each brand run whole inside Arabic and Hebrew, so "(Vertex AI)" is not split', () => {
     const arabic = isolateLatinRuns(ar.aiDisclosure);
-    expect(arabic).toContain(`لـ${isolateAuto('Gemini')}`);
+    expect(arabic).toContain(`إلى ${isolateAuto('Gemini')}`);
     expect(arabic).toContain(isolateAuto('Google (Vertex AI)'));
     expect(stripIsolates(arabic)).toBe(ar.aiDisclosure);
     const hebrew = isolateLatinRuns(he.aiDisclosure);

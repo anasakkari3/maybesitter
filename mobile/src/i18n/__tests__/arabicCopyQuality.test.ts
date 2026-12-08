@@ -48,14 +48,14 @@ describe('production Arabic copy', () => {
 
   it('knows a promise from a time that is close', () => {
     const promises: [Lang, string][] = [
-      ['ar', 'بنضيفها قريبًا.'], ['ar', 'بنضيفها قريباً.'], ['ar', 'بنضيفها قريبا.'], ['ar', 'قريبا'],
-      ['ar', 'رح تكون متاحة عن قريب.'], ['ar', 'بالقريب العاجل.'], ['ar', 'ما في نافذة حداثة بعد.'],
+      ['ar', 'سنضيفها قريبًا.'], ['ar', 'سنضيفها قريباً.'], ['ar', 'سنضيفها قريبا.'], ['ar', 'قريبا'],
+      ['ar', 'ستكون متاحة عن قريب.'], ['ar', 'بالقريب العاجل.'], ['ar', 'لا توجد نافذة حداثة بعد.'],
       ['en', 'Coming soon'], ['en', 'Available soon.'], ['en', 'Soon.'], ['en', 'Arriving in a future version.'],
       ['en', 'No freshness window yet.'],
       ['he', 'יגיע בקרוב.'], ['he', 'בקרוב'], ['he', 'אין עדיין חלון טריות.'],
     ];
     const close: [Lang, string][] = [
-      ['ar', 'في إشي ضروري بيبلش قريب'], ['ar', 'الوقت قريب كتير لتذكير، ابدأ هلّق.'], ['ar', 'لنفس المدة تقريباً: 3.'],
+      ['ar', 'التزام ضروري يبدأ بعد قليل'], ['ar', 'الوقت قريب جدًا للتذكير، ابدأ الآن.'], ['ar', 'للمدة نفسها تقريبًا: 3.'],
       ['en', 'A Must item starts soon'], ['en', "Google didn't answer. Try again soon."], ['en', 'This meeting starts too soon to prepare for.'],
       ['he', 'משהו חובה מתחיל בקרוב'], ['he', 'נסו שוב בקרוב.'], ['he', 'הפגישה מתחילה בקרוב מדי להכנה.'],
     ];
@@ -68,30 +68,35 @@ describe('production Arabic copy', () => {
     // approved (closure CL7, council ruling): the key is gone, not renamed.
     // #687 had corrected «طرد» to «شحنة» here; CL7 removed the row itself.
     expect(ar).not.toHaveProperty('xPackage');
-    expect(ar.captureClipboardBody).toContain('قبل ما تختار «استخدم النص»');
-    expect(ar.memoryDeleteAllAlso).toContain('اللي اتعلّمناه');
-    expect(ar.memoryWhyNoObservations).toBe('ما في إشي اتراقب وطلع منه هاد.');
-    expect(ar.notifGentleBody).toContain('حاططله وقت');
-    expect(ar.undonePartialTitle).toBe('رجعنا جزء منها');
-    expect(ar.widgetSaveFailed).toContain('على هالتلفون');
-    expect(ar.obConsentSaving).toBe('عم نحفظ…');
-    expect(ar.shareAnalyzing).toBe('عم نقرا الإشي اللي شاركته…');
-    expect(ar.financialAddBillTitle).toBe('أضف فاتورة غير ظاهرة بالمصدر');
-    expect(ar.icsFeedsApplyMove).toBe('انقل التزامي لنفس الوقت');
-    expect(ar.feedbackHistoryTitle).toBe('شو تعلّم منك');
-    expect(ar.sourcesBody).toBe('مصادر بتضيف التزامات لأيامك تلقائيًا.');
+    // The clipboard body names the button that sends the text, by its label.
+    expect(ar.captureClipboardBody).toContain(`قبل أن تختار «${ar.captureClipboardUse}»`);
+    expect(ar.memoryDeleteAllAlso).toContain('ما تعلّمناه');
+    expect(ar.memoryWhyNoObservations).toBe('لم نستنتج هذا من مراقبة أي شيء.');
+    expect(ar.notifGentleBody).toContain('حدّدت له وقتًا');
+    expect(ar.undonePartialTitle).toBe('تم التراجع جزئيًا');
+    expect(ar.widgetSaveFailed).toContain('على هذا الهاتف');
+    expect(ar.obConsentSaving).toBe('جارٍ الحفظ…');
+    expect(ar.shareAnalyzing).toBe('جارٍ قراءة ما شاركته…');
+    expect(ar.financialAddBillTitle).toBe('إضافة فاتورة لا تظهر في مصدرك');
+    expect(ar.icsFeedsApplyMove).toBe('نقل التزامي إلى الوقت نفسه');
+    expect(ar.feedbackHistoryTitle).toBe('ما تعلّمه منك');
+    expect(ar.sourcesBody).toBe('مصادر تضيف التزامات إلى أيامك تلقائيًا.');
     expect(ar.widgetShowTitlesBody).not.toMatch(/آيفون|iPhone|iOS/);
   });
 
+  // ARABIC_STYLE_GUIDE.md: a button is a verbal noun («حفظ», not «احفظ»).
   it('uses the canonical labels for core actions', () => {
-    expect(ar.editItemSave).toBe('احفظ');
-    expect(ar.nextStepEditSave).toBe('احفظ');
-    expect(ar.accept).toBe('اقبل');
-    expect(ar.planAccept).toBe('اقبل الخطة');
+    expect(ar.editItemSave).toBe('حفظ');
+    expect(ar.nextStepEditSave).toBe('حفظ');
+    expect(ar.accept).toBe('قبول');
+    expect(ar.planAccept).toBe('قبول الخطة');
     expect(ar.editClose).toBe('إغلاق');
-    expect(ar.detailsEdit).toBe('عدّل');
-    expect(ar.notNow).toBe('مش هلّق');
-    expect(ar.rowPostpone).toBe('مش هلّق');
+    expect(ar.detailsEdit).toBe('تعديل');
+    expect(ar.notNow).toBe('ليس الآن');
+    expect(ar.rowPostpone).toBe('ليس الآن');
+    expect(ar.notYet).toBe('ليس بعد');
+    expect(ar.dropIt).toBe('إلغاء عن قصد');
+    expect(ar.done).toBe('تمّت');
   });
 
   it('uses the agreed vocabulary and Latin digits', () => {
@@ -105,7 +110,7 @@ describe('production Arabic copy', () => {
     expect(copy).not.toMatch(/(^|\s)يلي(?=\s|[.،؟!])|الإشيا|الزق|دوس|طُلّ/);
     expect(copy).not.toMatch(/كمان مرة|مرة تانية|حوالين|(^|\s)متل(?=\s|[.،؟!])|لأنو/);
     expect(copy).not.toMatch(/(^|\s)(?:ما فينا|فينا|فيك)(?=\s|[.،؟!])|(^|\s)النت(?=\s|[.،؟!])/m);
-    expect(copy).not.toMatch(/خطّة|هذي|موديل/);
+    expect(copy).not.toMatch(/خطّة|(?<![؀-ۿ])هذي(?![؀-ۿ])|موديل/);
     expect(ar.icsFeedsHelp).toContain('Moodle (مودل)');
     expect(`${ar.obRecBody}\n${ar.financialPrivacyNote}`).toMatch(/نموذج ذكاء اصطناعي/);
     expect(ar.suggestionNote).toBe('هذا اقتراح. لم يتغيّر أي شيء بعد.');

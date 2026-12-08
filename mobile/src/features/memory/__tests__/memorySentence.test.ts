@@ -2,7 +2,7 @@
  * A remembered time window reads left to right in every language (UAT round
  * 3, N14, shot 282).
  *
- * «بيركّز 09:00–17:00» rendered with 17:00 on the left: the two Latin runs
+ * «التركيز 09:00–17:00» (was «بيركّز») rendered with 17:00 on the left: the two Latin runs
  * were laid out right to left around the dash, the reverse of every other
  * range in the app. The range is one left-to-right unit, the one
  * `formatClockRange` makes for quiet hours.
@@ -19,9 +19,9 @@ const PDI = '⁩';
 const BUNDLES = { ar, en, he } as const;
 
 describe('a remembered window (UAT round 3, N14)', () => {
-  it('the literal row: «بيركّز 09:00–17:00», its range one left-to-right unit', () => {
+  it('the literal row: its range is one left-to-right unit', () => {
     expect(memorySentence({ content: 'focus_window:09:00-17:00', strings: ar as unknown as Record<string, string> }))
-      .toBe(`بيركّز ${formatClockRange('09:00', '17:00')}`);
+      .toBe(`التركيز ${formatClockRange('09:00', '17:00')}`);
   });
 
   it('isolates the range for every window kind, in every language', () => {

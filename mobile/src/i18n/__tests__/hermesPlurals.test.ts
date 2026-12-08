@@ -44,30 +44,30 @@ describe('count messages on an engine without Intl.PluralRules (Hermes)', () => 
   });
 
   it('keeps the Arabic dual and the Hebrew two-form', () => {
-    expect(tFor('ar')('lockedTitle', { n: 2 })).toBe('اليوم، إشيين');
-    expect(tFor('ar')('confirmN', { n: 11 })).toBe('أكّد 11 التزامًا');
+    expect(tFor('ar')('lockedTitle', { n: 2 })).toBe('اليوم، عنصران');
+    expect(tFor('ar')('confirmN', { n: 11 })).toBe('تأكيد 11 التزامًا');
     expect(tFor('he')('confirmN', { n: 2 })).toBe('אישור שתי התחייבויות');
   });
 
   it('keeps every Arabic bulk-mail plural category', () => {
     const t = tFor('ar');
-    expect(t('m5ScanSkippedBulk', { n: 0 })).toContain('ولا إيميل جماعي');
-    expect(t('m5ScanSkippedBulk', { n: 1 })).toContain('إيميل جماعي واحد');
-    expect(t('m5ScanSkippedBulk', { n: 2 })).toContain('إيميلين جماعيين');
-    expect(t('m5ScanSkippedBulk', { n: 3 })).toContain('3 إيميلات جماعية');
-    expect(t('m5ScanSkippedBulk', { n: 11 })).toContain('11 إيميل جماعي');
-    expect(t('m5ScanSkippedBulk', { n: 100 })).toContain('100 إيميل جماعي');
+    expect(t('m5ScanSkippedBulk', { n: 0 })).toContain('لم نتخطَّ أي رسالة جماعية');
+    expect(t('m5ScanSkippedBulk', { n: 1 })).toContain('رسالة جماعية واحدة');
+    expect(t('m5ScanSkippedBulk', { n: 2 })).toContain('رسالتين جماعيتين');
+    expect(t('m5ScanSkippedBulk', { n: 3 })).toContain('3 رسائل جماعية');
+    expect(t('m5ScanSkippedBulk', { n: 11 })).toContain('11 رسالة جماعية');
+    expect(t('m5ScanSkippedBulk', { n: 100 })).toContain('100 رسالة جماعية');
   });
 
-  it('#815 keeps every Arabic unanalysed-mail plural category, spoken «# إيميل»', () => {
+  it('#815 keeps every Arabic unanalysed-mail plural category, «# رسالة»', () => {
     const t = tFor('ar');
-    expect(t('m5ScanUnanalysed', { n: 0 })).toBe('فهمت كل الإيميلات');
-    expect(t('m5ScanUnanalysed', { n: 1 })).toBe('إيميل واحد ما قدرت أفهمه، كمّلت بعده');
-    expect(t('m5ScanUnanalysed', { n: 2 })).toBe('إيميلين ما قدرت أفهمهم، كمّلت بعدهم');
-    expect(t('m5ScanUnanalysed', { n: 3 })).toBe('3 إيميلات ما قدرت أفهمهم، كمّلت بعدهم');
-    expect(t('m5ScanUnanalysed', { n: 11 })).toBe('11 إيميل ما قدرت أفهمهم، كمّلت بعدهم');
-    expect(t('m5ScanUnanalysed', { n: 100 })).toBe('100 إيميل ما قدرت أفهمهم، كمّلت بعدهم');
-    for (const n of [0, 1, 2, 3, 11, 100]) expect(t('m5ScanUnanalysed', { n })).not.toContain('إيميلًا');
+    expect(t('m5ScanUnanalysed', { n: 0 })).toBe('فهمنا كل الرسائل');
+    expect(t('m5ScanUnanalysed', { n: 1 })).toBe('رسالة واحدة لم نتمكن من فهمها، وتابعنا بعدها');
+    expect(t('m5ScanUnanalysed', { n: 2 })).toBe('رسالتان لم نتمكن من فهمهما، وتابعنا بعدهما');
+    expect(t('m5ScanUnanalysed', { n: 3 })).toBe('3 رسائل لم نتمكن من فهمها، وتابعنا بعدها');
+    expect(t('m5ScanUnanalysed', { n: 11 })).toBe('11 رسالة لم نتمكن من فهمها، وتابعنا بعدها');
+    expect(t('m5ScanUnanalysed', { n: 100 })).toBe('100 رسالة لم نتمكن من فهمها، وتابعنا بعدها');
+    for (const n of [0, 1, 2, 3, 11, 100]) expect(t('m5ScanUnanalysed', { n })).not.toContain('رسالةً');
   });
 
   it('never leaks the ICU syntax', () => {

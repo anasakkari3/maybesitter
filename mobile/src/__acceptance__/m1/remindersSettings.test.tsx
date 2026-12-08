@@ -57,6 +57,18 @@ const OLD = {
   planReplanBody: '\u0644\u0645\u0627 \u064a\u062a\u063a\u064a\u0651\u0631 \u0625\u0634\u064a \u0628\u064a\u0648\u0645\u0643\u060c \u0645\u0646\u0642\u062f\u0631 \u0646\u0631\u062a\u0651\u0628 \u062e\u0637\u062a\u0643 \u0645\u0646 \u062c\u062f\u064a\u062f \u0644\u062a\u0632\u0628\u0637. \u062a\u062d\u0631\u064a\u0643 \u0627\u0644\u0648\u0642\u062a \u0627\u0644\u0635\u063a\u064a\u0631 \u0628\u0635\u064a\u0631 \u0644\u062d\u0627\u0644\u0647\u060c \u0648\u0623\u064a \u062a\u063a\u064a\u064a\u0631 \u0623\u0643\u0628\u0631 \u0628\u0633\u062a\u0646\u0651\u0649 \u0645\u0648\u0627\u0641\u0642\u062a\u0643. \u0625\u0637\u0641\u0627\u0624\u0647 \u0645\u0627 \u0628\u064a\u0641\u0635\u0644 \u062a\u0642\u0648\u064a\u0645\u0627\u062a\u0643.',  // «لما يتغيّر إشي بيومك، منقدر نرتّب خطتك من جديد لتزبط. تحريك الوقت الصغير بصير لحاله، وأي تغيير أكبر بستنّى موافقتك. إطفاؤه ما بيفصل تقويماتك.»
   planReplanNoBackfill: '\u0644\u0648 \u0631\u062c\u0651\u0639\u062a \u0634\u063a\u0651\u0644\u062a\u0647\u060c \u0627\u0644\u062a\u063a\u064a\u064a\u0631\u0627\u062a \u0627\u0644\u0644\u064a \u0635\u0627\u0631\u062a \u0648\u0647\u0648 \u0645\u0637\u0641\u0651\u064a \u0645\u0627 \u0631\u062d \u0646\u0631\u062c\u0639 \u0646\u0644\u062d\u0642\u0647\u0627.',  // «لو رجّعت شغّلته، التغييرات اللي صارت وهو مطفّي ما رح نرجع نلحقها.»
 } as const;
+/**
+ * The same explanations as the app words them now (simplified MSA, 2026-12).
+ * The "behind a why" checks need the live wording: hidden until the why is
+ * opened, then present inside it. `OLD` above stays for the must-be-gone checks.
+ */
+const NOW = {
+  notifGentleBody: '\u062a\u0646\u0628\u064a\u0647 \u0647\u0627\u062f\u0626 \u0642\u0628\u0644 \u0634\u064a\u0621 \u062d\u062f\u0651\u062f\u062a \u0644\u0647 \u0648\u0642\u062a\u064b\u0627. \u064a\u062a\u0648\u0642\u0641 \u0628\u0645\u062c\u0631\u062f \u0623\u0646 \u062a\u062e\u0628\u0631\u0646\u0627 \u0623\u0646\u0643 \u0639\u0644\u0649 \u0639\u0644\u0645.',  // «تنبيه هادئ قبل شيء حدّدت له وقتًا. يتوقف بمجرد أن تخبرنا أ…»
+  notifMustQuietBody: '\u0641\u0642\u0637 \u0627\u0644\u0631\u0646\u064a\u0646 \u0627\u0644\u0630\u064a \u064a\u0633\u0628\u0642 \u0627\u0644\u0627\u0644\u062a\u0632\u0627\u0645 \u00ab\u0636\u0631\u0648\u0631\u064a\u00bb \u0628\u064010 \u062f\u0642\u0627\u0626\u0642. \u0643\u0644 \u0645\u0627 \u0639\u062f\u0627\u0647 \u064a\u0646\u062a\u0638\u0631 \u0627\u0646\u062a\u0647\u0627\u0621 \u0633\u0627\u0639\u0627\u062a \u0627\u0644\u0647\u062f\u0648\u0621.',  // «فقط الرنين الذي يسبق الالتزام «ضروري» بـ10 دقائق. كل ما عد…»
+  planMorningBody: '\u0643\u0644 \u0635\u0628\u0627\u062d \u0646\u0631\u062a\u0651\u0628 \u064a\u0648\u0645\u0643 \u0648\u0646\u0631\u0633\u0644 \u0625\u0634\u0639\u0627\u0631\u064b\u0627 \u0648\u0627\u062d\u062f\u064b\u0627 \u062d\u064a\u0646 \u062a\u062c\u0647\u0632 \u0627\u0644\u062e\u0637\u0629. \u0623\u0646\u062a \u062a\u0642\u0631\u0651\u0631 \u0645\u0627 \u062a\u0641\u0639\u0644\u0647 \u0628\u0647\u0627.',  // «كل صباح نرتّب يومك ونرسل إشعارًا واحدًا حين تجهز الخطة. أن…»
+  planReplanBody: '\u062d\u064a\u0646 \u064a\u062a\u063a\u064a\u0651\u0631 \u0634\u064a\u0621 \u0641\u064a \u064a\u0648\u0645\u0643\u060c \u064a\u0645\u0643\u0646\u0646\u0627 \u0625\u0639\u0627\u062f\u0629 \u062a\u0631\u062a\u064a\u0628 \u062e\u0637\u062a\u0643 \u0644\u062a\u0646\u0627\u0633\u0628\u0647. \u0627\u0644\u062a\u0639\u062f\u064a\u0644\u0627\u062a \u0627\u0644\u0635\u063a\u064a\u0631\u0629 \u0639\u0644\u0649 \u0627\u0644\u0648\u0642\u062a \u062a\u062a\u0645 \u062a\u0644\u0642\u0627\u0626\u064a\u064b\u0627\u060c \u0648\u0623\u064a \u062a\u063a\u064a\u064a\u0631 \u0623\u0643\u0628\u0631 \u064a\u0646\u062a\u0638\u0631 \u0645\u0648\u0627\u0641\u0642\u062a\u0643. \u0625\u064a\u0642\u0627\u0641 \u0647\u0630\u0627 \u0627\u0644\u062e\u064a\u0627\u0631 \u0644\u0627 \u064a\u0641\u0635\u0644 \u062a\u0642\u0648\u064a\u0645\u0627\u062a\u0643.',  // «حين يتغيّر شيء في يومك، يمكننا إعادة ترتيب خطتك لتناسبه. ا…»
+  planReplanNoBackfill: '\u0639\u0646\u062f \u0625\u0639\u0627\u062f\u0629 \u062a\u0634\u063a\u064a\u0644\u0647\u060c \u0644\u0646 \u0646\u0633\u062a\u062f\u0631\u0643 \u0627\u0644\u062a\u063a\u064a\u064a\u0631\u0627\u062a \u0627\u0644\u062a\u064a \u062d\u062f\u062b\u062a \u0623\u062b\u0646\u0627\u0621 \u0625\u064a\u0642\u0627\u0641\u0647.',  // «عند إعادة تشغيله، لن نستدرك التغييرات التي حدثت أثناء إيقا…»
+} as const;
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -197,7 +209,7 @@ for (const [layout, fontScale] of [['normal', 1], ['XL', 2]] as const) {
 
     it(`B1 reminders (${layout}): the gentle-reminders explanation is hidden until its why is opened`, async () => {
       await show();
-      await expectBehindWhy('gentle-reminders', OLD.notifGentleBody);
+      await expectBehindWhy('gentle-reminders', NOW.notifGentleBody);
       // The switch it explains still answers.
       expect(screen.getByTestId('gentle-reminders-switch').props.accessibilityState?.disabled).toBe(false);
     });
@@ -206,23 +218,23 @@ for (const [layout, fontScale] of [['normal', 1], ['XL', 2]] as const) {
       jest.spyOn(reminderEndpoints, 'getReminderSettings').mockResolvedValue(ringing() as never);
       await show();
       await waitFor(() => expect(screen.queryByTestId('must-through-quiet-switch')).not.toBeNull());
-      await expectBehindWhy('must-reminders', OLD.notifMustQuietBody);
+      await expectBehindWhy('must-reminders', NOW.notifMustQuietBody);
       expect(screen.queryByTestId('must-through-quiet-switch')).not.toBeNull();
     });
 
     it(`B1 reminders (${layout}): the morning-plan explanation is hidden until its why is opened`, async () => {
       await show();
-      await expectBehindWhy('plan-settings', OLD.planMorningBody);
+      await expectBehindWhy('plan-settings', NOW.planMorningBody);
       expect(screen.queryByTestId('plan-morning-toggle')).not.toBeNull();
     });
 
     it(`B1 reminders (${layout}): the replan explanation and its no-backfill line share one why, hidden by default`, async () => {
       await show();
       expect(screen.queryByTestId('plan-replan-no-backfill')).toBeNull();
-      expect(screen.queryAllByText(OLD.planReplanNoBackfill, { exact: false })).toHaveLength(0);
-      const body = await expectBehindWhy('plan-settings', OLD.planReplanBody);
+      expect(screen.queryAllByText(NOW.planReplanNoBackfill, { exact: false })).toHaveLength(0);
+      const body = await expectBehindWhy('plan-settings', NOW.planReplanBody);
       // Folded into the same disclosure, not a second always-visible line.
-      expect(textOf(body)).toContain(OLD.planReplanNoBackfill);
+      expect(textOf(body)).toContain(NOW.planReplanNoBackfill);
       expect(screen.queryByTestId('plan-replan-toggle')).not.toBeNull();
     });
   });

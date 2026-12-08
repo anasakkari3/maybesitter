@@ -460,7 +460,7 @@ it.each<[string, number]>([['counting', 1], ['met', 3]])("the week's count sits 
 });
 
 it('a met week says the person finished their count, in all three languages', () => {
-  expect(strings.ar.xHabitWeekDone).toBe('خلّصت عدّك لهالأسبوع');
+  expect(strings.ar.xHabitWeekDone).toBe('أكملت العدد المطلوب هذا الأسبوع');
   expect(strings.en.xHabitWeekDone).toBe("You've hit your count for this week");
   expect(strings.he.xHabitWeekDone).toBe('השלמת את המכסה של השבוע');
 });

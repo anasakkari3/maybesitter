@@ -116,13 +116,13 @@ describe('the card', () => {
     // line mixing a Latin title with «كل سبت» wrapped «كل» away from «سبت».
     expect(textOf(`review-weekly-title-${ITEM}`)).toBe('تدريب');
     expect(textOf(`review-weekly-line-${ITEM}`)).toBe('كل سبت · 10:00–16:00');
-    expect(screen.getByTestId(`review-weekly-spoken-${ITEM}`).props.accessibilityLabel).toBe('تدريب، كل سبت، من 10:00 لـ 16:00');
+    expect(screen.getByTestId(`review-weekly-spoken-${ITEM}`).props.accessibilityLabel).toBe('تدريب، كل سبت، من 10:00 إلى 16:00');
     expect(screen.getByTestId(`review-weekly-every-${ITEM}`).props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByTestId(`review-weekly-once-${ITEM}`).props.accessibilityState).toMatchObject({ selected: false });
     expect(textOf(`review-weekly-note-${ITEM}`)).toBe(ar.wbReviewWeeklyNote);
     // The one-off's date chip steps aside while it is weekly.
     expect(screen.queryByTestId(`review-when-${ITEM}`)).toBeNull();
-    expect(screen.getByTestId(`review-item-${ITEM}`).props.accessibilityLabel).toContain('كل سبت، من 10:00 لـ 16:00');
+    expect(screen.getByTestId(`review-item-${ITEM}`).props.accessibilityLabel).toContain('كل سبت، من 10:00 إلى 16:00');
   });
 
   it('keeps the radios outside the checkbox, so a screen reader can reach them', async () => {

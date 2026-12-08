@@ -325,10 +325,10 @@ describe('the words', () => {
   const LATENESS = /late|overdue|missed|behind|have to|must|تأخ|متأخر|فات|لازم|פספס|באיחור|מאחר|חייב/i;
 
   it('the owner\'s wording: what you want to do, and a deadline named as a deadline', () => {
-    expect(ar.chatFollowUpEvent).toBe('«{title}» {when} — طلع منه إشي بدك تعمله؟');
-    expect(ar.chatFollowUpDeadline).toBe('تسليم «{title}» كان {when} — تمّ؟');
+    expect(ar.chatFollowUpEvent).toBe('«{title}» {when} — هل نتج عنه شيء تريد فعله؟');
+    expect(ar.chatFollowUpDeadline).toBe('كان تسليم «{title}» {when} — هل تمّ؟');
     expect(ar.chatFollowUpDone).toBe('تمّ');
-    expect(ar.chatFollowUpNothingCame).toBe('ما طلع منه إشي، تمّت');
+    expect(ar.chatFollowUpNothingCame).toBe('لم ينتج عنه شيء، تمّت');
   });
 
   it.each([['en', en], ['ar', ar], ['he', he]] as [string, typeof en][])('%s: the question names the item and when, with no lateness word', (lang, copy) => {

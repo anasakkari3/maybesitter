@@ -175,13 +175,13 @@ describe('every failure line reads under a switch', () => {
 it('says nothing changed in every switch line, in ar, en and he', () => {
   const keys = ['toggleServerFailed', 'toggleConsentRequired', 'toggleQuietMode', 'toggleFeatureDisabled'] as const;
   for (const key of keys) {
-    expect(ar[key]).toContain('فما تغيّر إشي');
+    expect(ar[key]).toContain('لذلك لم يتغيّر شيء');
     expect(en[key]).toContain('so nothing changed');
     expect(he[key]).toContain('אז שום דבר לא השתנה');
   }
-  // Spelling (review m7): the shadda is written.
-  expect(ar.toggleServerFailed).toContain('عنّا');
-  expect(ar.toggleConsentRequired).toContain('أوّل');
+  // Spelling (review m7): the shadda and the tanween are written.
+  for (const key of keys) expect(ar[key]).toContain('يتغيّر');
+  expect(ar.toggleConsentRequired).toContain('أولًا');
 });
 
 describe('while a write is in flight', () => {

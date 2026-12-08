@@ -156,7 +156,7 @@ describe('the week', () => {
     const row = screen.getByTestId(`week-step-${STEP.itemId}`);
     expect(within(row).getByText(t.weekReasonDueEarlier)).toBeTruthy();
     expect(within(row).queryByText(t.weekReasonCarried)).toBeNull();
-    expect(strings.ar.weekReasonDueEarlier).toBe('موعدها قبل هاليوم');
+    expect(strings.ar.weekReasonDueEarlier).toBe('الموعد قبل هذا اليوم');
   });
 
   it('a step pulled ahead of its due day says it is due after this day, not «موعدها بهاليوم» (N3)', async () => {
@@ -174,7 +174,7 @@ describe('the week', () => {
     expect(within(row).getByText(t.weekReasonDueLater)).toBeTruthy();
     expect(within(row).queryByText(t.weekReasonDue)).toBeNull();
     expect([strings.ar.weekReasonDueLater, strings.en.weekReasonDueLater, strings.he.weekReasonDueLater])
-      .toEqual(['موعدها بعد هاليوم', 'Due after this day', 'המועד אחרי היום הזה']);
+      .toEqual(['الموعد بعد هذا اليوم', 'Due after this day', 'המועד אחרי היום הזה']);
   });
 
   it('a saved day keeps each row\'s due line, spoken with the row (N3, 174)', async () => {
@@ -478,7 +478,7 @@ describe('what the page promises (UAT round 6, #23)', () => {
    * يوم». The placement was the ruling; the promise was wrong.
    */
   it('names the one exception to a step a day: work due that same day', () => {
-    expect(strings.ar.weekBody).toContain('بنفس اليوم');
+    expect(strings.ar.weekBody).toContain('في اليوم نفسه');
     expect(strings.en.weekBody).toContain('that same day');
     expect(strings.he.weekBody).toContain('באותו יום');
   });

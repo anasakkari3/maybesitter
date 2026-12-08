@@ -43,7 +43,10 @@ const USER: AuthUser = {
 const OLD_NEXT_STEP_LABEL = '\u062e\u0637\u0648\u062a\u0643 \u0627\u0644\u062a\u0627\u0644\u064a\u0629';
 const OLD_PROPOSAL_NOTE = '\u0647\u0630\u0627 \u0627\u0642\u062a\u0631\u0627\u062d. \u0644\u0645 \u064a\u062a\u063a\u064a\u0651\u0631 \u0623\u064a \u0634\u064a\u0621 \u0628\u0639\u062f.';
 const OLD_EVIDENCE = ['\u0644\u0627\u0632\u0645 \u062e\u0644\u0627\u0644 \u064a\u0648\u0645', '\u0628\u0631\u0651\u0627 \u0623\u0648\u0642\u0627\u062a\u0643 \u0627\u0644\u0645\u0639\u062a\u0627\u062f\u0629', '\u0641\u064a \u0648\u0642\u062a \u0642\u0628\u0644 \u0645\u0627 \u062a\u0633\u062a\u062d\u0642'] as const;
-const ESTIMATED_IMPORTANCE = '\u0627\u0644\u0623\u0647\u0645\u064a\u0629 \u0645\u0642\u0631\u0648\u0621\u0629 \u0645\u0646 \u0643\u0644\u0627\u0645\u0643';
+// The same reasons and the estimated-importance line as the app words them now
+// (simplified MSA, 2026-12): the reasons stay in the expander, never on the face.
+const NOW_EVIDENCE = ['\u0645\u0648\u0639\u062f\u0647 \u062e\u0644\u0627\u0644 \u064a\u0648\u0645', '\u062e\u0627\u0631\u062c \u0623\u0648\u0642\u0627\u062a\u0643 \u0627\u0644\u0645\u0639\u062a\u0627\u062f\u0629', '\u064a\u0648\u062c\u062f \u0648\u0642\u062a \u0642\u0628\u0644 \u0645\u0648\u0639\u062f\u0647'] as const;  // «موعده خلال يوم» «خارج أوقاتك المعتادة» «يوجد وقت قبل موعده»
+const ESTIMATED_IMPORTANCE = '\u0627\u0644\u0623\u0647\u0645\u064a\u0629 \u0645\u0633\u062a\u0646\u062a\u062c\u0629 \u0645\u0646 \u0643\u0644\u0627\u0645\u0643';  // «الأهمية مستنتجة من كلامك»
 
 let client: QueryClient;
 let repository: ReturnType<typeof createFakeAuthRepository>;
@@ -150,7 +153,7 @@ it('A3 today next-step card: struck evidence chips and the old proposal footer l
   await showProposal();
   const card = within(screen.getByTestId('next-step-card'));
 
-  for (const old of OLD_EVIDENCE) expect(card.queryByText(old)).toBeNull();
+  for (const old of [...OLD_EVIDENCE, ...NOW_EVIDENCE]) expect(card.queryByText(old)).toBeNull();
   expect(card.queryByText(OLD_PROPOSAL_NOTE)).toBeNull();
   expect(card.queryByTestId('next-step-note')).toBeNull();
   expect(card.queryByText(OLD_NEXT_STEP_LABEL)).toBeNull();
@@ -159,7 +162,7 @@ it('A3 today next-step card: struck evidence chips and the old proposal footer l
   await act(async () => { await fireEvent.press(card.getByTestId('next-step-why-toggle')); });
   await waitFor(() => expect(screen.queryByTestId('next-step-why')).not.toBeNull());
   const reasons = within(screen.getByTestId('next-step-why'));
-  for (const old of OLD_EVIDENCE) expect(reasons.getByText(`· ${old}`)).toBeTruthy();
+  for (const reason of NOW_EVIDENCE) expect(reasons.getByText(`· ${reason}`)).toBeTruthy();
 });
 
 it('A3 today next-step card: estimated importance remains visible at an accessibility text size independently of evidence chips', async () => {
@@ -168,7 +171,7 @@ it('A3 today next-step card: estimated importance remains visible at an accessib
 
   expect(card.getByText(ESTIMATED_IMPORTANCE)).toBeTruthy();
   expect(card.queryByTestId('next-step-evidence')).toBeNull();
-  for (const old of OLD_EVIDENCE) expect(card.queryByText(old)).toBeNull();
+  for (const old of [...OLD_EVIDENCE, ...NOW_EVIDENCE]) expect(card.queryByText(old)).toBeNull();
 });
 
 it('A3 today next-step card: only proposals replace the old next-step badge; fallback and quiet cards keep it', async () => {

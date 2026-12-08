@@ -90,7 +90,7 @@ describe('weekly blocks on the Calendar tab', () => {
     await waitFor(() => expect(screen.queryByTestId(`calendar-busy-bar-${TOMORROW}`)).not.toBeNull());
     await fireEvent.press(screen.getByTestId(`calendar-day-${TOMORROW}`));
     const row = await screen.findByTestId('calendar-weekly-train');
-    expect(row.props.accessibilityLabel).toBe(`تدريب، ${ar.wbFixedTag}، من 10:00 لـ 16:00`);
+    expect(row.props.accessibilityLabel).toBe(`تدريب، ${ar.wbFixedTag}، من 10:00 إلى 16:00`);
     expect(screen.getByText('تدريب')).toBeTruthy();
     expect(stripIsolates(String(screen.getByTestId('calendar-weekly-train-time').props.children))).toBe('10:00–16:00');
     // Not a to-do: no «تمّت» on it.

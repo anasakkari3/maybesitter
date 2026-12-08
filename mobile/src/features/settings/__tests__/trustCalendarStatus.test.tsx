@@ -224,10 +224,10 @@ describe('the calendar switch while the phone refuses', () => {
   });
 
   it('says reading is blocked as well as adding, in every language', () => {
-    // The card sits under a switch about reading; «فما بنقدر نضيف إشي» alone
+    // The card sits under a switch about reading; «لا يمكننا الإضافة إليه» alone
     // told half of it.
-    expect(ar.calendarPermissionDenied).toMatch(/نقرا/);
-    expect(ar.calendarPermissionDenied).toMatch(/نضيف/);
+    expect(ar.calendarPermissionDenied).toMatch(/القراءة/);
+    expect(ar.calendarPermissionDenied).toMatch(/الإضافة/);
     expect(en.calendarPermissionDenied).toMatch(/\bread\b/);
     expect(en.calendarPermissionDenied).toMatch(/\badd\b/);
     expect(he.calendarPermissionDenied).toMatch(/לקרוא/);

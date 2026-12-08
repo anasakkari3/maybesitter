@@ -1,13 +1,15 @@
 /**
- * The Arabic copy is plain spoken Levantine, and short (UAT 2026-09-26, #17).
+ * The Arabic copy is simplified Modern Standard Arabic (owner decision
+ * 2026-12-08, ARABIC_STYLE_GUIDE.md).
  *
- * The UAT found formal MSA sentences mixed into the spoken UI — «هذا اقتراح.
- * لم يتغيّر أي شيء بعد.» on every proposal, «النص يُرسل لخادمنا لنفهمه، ولا
- * نحتفظ به.» under the composer — and explanatory bodies long enough that the
- * calendar and personalization screens read like terms of service.
+ * Until then the bundle was spoken Levantine («إشي», «هلّق», «عم بسمعك», «شو»,
+ * «بدك», «مش», «هاد», «منعمل»), and every Arabic speaker outside the Levant who
+ * saw it said "this is not how we say things". This test used to refuse MSA;
+ * it now refuses the dialect, so a single Levantine string put back in
+ * `ar.json` fails here.
  *
- * The proposal note has since gone back to its fusha wording by the owner's
- * copy direction (#687); it is the one exact exception below.
+ * Diacritics are stripped before matching, so «بدّك» and «بدك», «هلّق» and
+ * «هلق», «لسّا» and «لسا» are one word each.
  */
 import { describe, expect, it } from '@jest/globals';
 import ar from '../locales/ar.json';
@@ -16,66 +18,104 @@ import he from '../locales/he.json';
 
 type Bundle = Record<string, unknown>;
 
-/** Constructions spoken Levantine does not use. */
-const MSA: readonly RegExp[] = [
-  // Each also with a و-/ف- prefix: «ولم», «وهذا».
-  /(^|[\s«({])[وف]?(لم|لن|سوف|ليس|لدينا|لديك|لديه)\s/, // negation / possession
-  /(^|[\s«({])[وف]?(هذا|هذه|الذي|التي|الذين)([\s.،؟]|$)/, // demonstratives / relatives
-  /(^|[\s«({])[وف]?[يت]ُ/, // passive: «يُحفظ», «تُصمَّم»
-  /(^|\s)[وف]?(يتم|سيتم|تم)\s/, // «تم» without the shadda is the formal passive
-  /(^|[\s«({])جاري\s/, // «جاري التحديث»
-  /(اثنان|اثنتان|شيئان|شيئًا)/, // formal numerals and duals
-  /(دقيقتان|ساعتان)/, // CX1.6: the spoken dual is «دقيقتين», «ساعتين»
+/** Arabic letters, without the harakat (those are stripped first). */
+const L = '\\u0621-\\u063A\\u0641-\\u064A';
+const DIACRITICS = /[ً-ْٰ]/g;
+
+/** A whole word, with an optional و-/ف- in front: «ومش», «فبدك». */
+const word = (alternatives: readonly string[]) =>
+  new RegExp(`(?<![${L}])[وف]?(${alternatives.join('|')})(?![${L}])`);
+
+/** Levantine words with no place in MSA UI copy (written without harakat). */
+const DIALECT_WORDS = [
+  'إشي', 'اشي', 'إشيين', 'هلق', 'هلأ', 'شو', 'شوي', 'شوية', 'مش', 'هاد', 'هاي', 'هدول', 'هيك', 'هيدا', 'هيدي',
+  'بدك', 'بدي', 'بده', 'بدها', 'بدنا', 'بدكم', 'لسا', 'لسه', 'كمان', 'بعدين', 'هون', 'ليش', 'إمتى', 'امتى',
+  'اللي', 'يلي', 'بكرا', 'بكرة', 'مبارح', 'عشان', 'منشان', 'زي', 'متل', 'لحد', 'كتير', 'كتار', 'منيح', 'منيحة',
+  'فاضي', 'فاضية', 'رح', 'إنت', 'انت', 'إلك', 'تاني', 'تانية', 'كيفك', 'شغلة', 'بضل', 'زبط', 'بزبط', 'مرق',
+  'خلي', 'خليه', 'خليها', 'شيل', 'شيلها', 'بس', 'ياه', 'ياها', 'احكي', 'بحكي', 'يلا',
+];
+
+/** b-prefixed present tense («بتقدر», «بنحفظ»), the ones this bundle used. */
+const B_PRESENT = [
+  'بتقدر', 'بنقدر', 'بيقدر', 'بيفتح', 'بتفتح', 'بيرجع', 'بترجع', 'بنرجع', 'بيبين', 'بتبين', 'بيضل', 'بتضل',
+  'بيصير', 'بتصير', 'بنحفظ', 'بينحفظ', 'بتنحفظ', 'بنضيف', 'بيضيف', 'بتضيف', 'بنشوف', 'بيشوف', 'بتشوفه',
+  'بيعرف', 'بنعرفه', 'بيمسح', 'بيحذف', 'بينحذف', 'بنرسل', 'بنبعت', 'بيوصل', 'بيسأل', 'بيسألك', 'بتحكي',
+  'بتحكيه', 'بتكتب', 'بتكتبه', 'بتختار', 'بتختاره', 'بتعمل', 'بيعمله', 'بتحب', 'بيفهم', 'بنفهم', 'بنفهمها',
+  'بيقرا', 'بنقرا', 'بتقرا', 'بيستنى', 'بتستنى', 'بيطلع', 'بتطلع', 'بياخد', 'بتاخد', 'بيجي', 'بتيجي', 'بنحط',
+  'بيحط', 'بنخلي', 'بتخلي', 'بيتذكر', 'بيتذكره', 'بيلاقي', 'بتلاقي', 'بيناسبك', 'بناسبك', 'بيهمك', 'بتهمك',
+  'بيزعجك', 'بيرن', 'بيروح', 'بتروح', 'بتنحسب', 'بيرتب', 'بيرتبه', 'بيذكرك', 'بنذكرك', 'بيقترح', 'بنقترح',
+  'بيلغي', 'بنلغي', 'بيستعمل', 'بتستعمل', 'بنستعمل', 'بيوقف', 'بنوقف', 'بيمسك',
+];
+
+/** م(ن)-prefixed first person plural («منعمل», «منحفظ»). */
+const MN_PRESENT = [
+  'منعمل', 'منعملها', 'منحفظ', 'منحطه', 'منحط', 'منبلش', 'منرتب', 'منرتبلك', 'منعرف', 'منقدر', 'منعطيك',
+  'منستعمل', 'منخلي', 'منكمل', 'منبعت', 'منبعتلك', 'منسأل', 'منقرأ', 'منشوف', 'منرجع', 'منضيف',
+];
+
+const DIALECT: readonly { name: string; re: RegExp }[] = [
+  { name: 'dialect word', re: word(DIALECT_WORDS) },
+  { name: 'b- present tense', re: word(B_PRESENT) },
+  { name: 'mn- first person plural', re: word(MN_PRESENT) },
+  // «عم بسمعك», «عم نجهّز»: the progressive particle before a verb.
+  { name: '«عم» + verb', re: new RegExp(`(?<![${L}])عم\\s+[بيتنأ][${L}]+`) },
+  // «هالأسبوع», «بهالجلسة»: the spoken demonstrative prefix («هالة» is a word).
+  { name: '«هال-» demonstrative', re: new RegExp(`(?<![${L}])[وفبل]?هال(?!ة(?![${L}])|ك(?![${L}]))[${L}]{2,}`) },
 ];
 
 /**
- * Labels this lane does not own. `todayGroupShould` is the priority level's
- * name; the priority lane (CL1) decides it.
+ * Keys allowed a match, each with the reason. Empty: the product-contract
+ * words that used to be dialect («لسّا») were replaced by the owner on
+ * 2026-12-08. «احكيها», the capture feature's name, matches nothing here.
  */
-const ALLOWED = new Set(['todayGroupShould']);
+const ALLOWED: Readonly<Record<string, string>> = {};
 
-/**
- * One sentence allowed in MSA, and only word for word. The proposal note is a
- * product-contract sentence (mobile/AGENTS.md): the owner's copy direction
- * behind #687 is simple fusha with light Levantine, and it keeps this line in
- * fusha (ARABIC_STYLE_GUIDE.md). Any other wording of the key, and MSA in any
- * other key, is still refused.
- */
-const ALLOWED_EXACT: Readonly<Record<string, string>> = {
-  suggestionNote: 'هذا اقتراح. لم يتغيّر أي شيء بعد.',
-  // Owner rule of 2026-12-08: new and changed Arabic copy is written in
-  // simplified MSA; the rest of the bundle moves in its own lane, which retires
-  // this guard. Until then these strings of the trust and calendar decisions
-  // are allowed word for word, and any other wording of them is still refused.
-  obRecBody: "يختار الخطوة التالية من التزاماتك وأهدافك ومواعيدك (وقد يستعين بـGemini)، ويعرض اقتراحات من متابعاتك. عند إيقافه تبقى بطاقة «خطوتك التالية» وتعرض أول عنصر في قائمتك. لا يُضاف أي شيء قبل تأكيدك.",
-  obNotifOff: "الإشعارات متوقفة من إعدادات التلفون، لذلك لن تصل التذكيرات.",
-  trustRevokeEmailAutoAdd: "والالتزام الذي تمت الموافقة عليه بالرد من الإيميل قد يضيفه MaybeSitter تلقائيًا إذا كان «تقويم التلفون» مفعّلًا والوقت متاحًا، ويمكن إزالته بلمسة واحدة.",
-  trustStopSharingPartial: "توقفت الاقتراحات والتعلّم، لكن مشاركة الاستخدام المجهول ما زالت مفعّلة. يُرجى المحاولة مرة أخرى.",
-  calendarDisconnectBody: "يوقف قراءة التقويم ويحذف الأوقات المشغولة القادمة منه، من هذا التلفون ومن حسابك.",
-  calendarDisconnectBodyOff: "يحذف أي أوقات مشغولة محفوظة من التقويم، من هذا التلفون ومن حسابك.",
-  calendarDisconnectDone: "تم الفصل. حُذفت أوقات التقويم المشغولة من التلفون ومن حسابك.",
-  calendarDisconnectConfirmBody: "سنوقف قراءة تقويمك ونحذف الأوقات المشغولة القادمة من التلفون ومن الروابط، من هذا التلفون ومن حسابك. تبقى روابط التقويم، لكنها تتوقف حتى يُعاد تشغيلها. وتبقى المواعيد المُدخلة يدويًا والثابت الأسبوعي والتزاماتك ومواعيد تقويمك كما هي.",
-};
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : typeof value === 'string' ? [value] : []);
+
+function dialectIn(bundle: Bundle): string[] {
+  return Object.entries(bundle).flatMap(([key, value]) => {
+    if (key in ALLOWED) return [];
+    return strings(value).flatMap((text) => {
+      const plain = text.replace(DIACRITICS, '');
+      return DIALECT.filter(({ re }) => re.test(plain)).map(({ name, re }) => `${key} (${name} «${plain.match(re)![0].trim()}»)`);
+    });
+  });
+}
 
 describe('Arabic register', () => {
-  it('no Arabic string is written in formal MSA', () => {
-    const offenders = Object.entries(ar as Bundle)
-      .filter(([key, value]) => !ALLOWED.has(key) && ALLOWED_EXACT[key] !== value && typeof value === 'string' && MSA.some((re) => re.test(value)))
-      .map(([key, value]) => `${key}: ${String(value).slice(0, 60)}`);
-    expect(offenders).toEqual([]);
+  it('no Arabic string is written in spoken dialect', () => {
+    expect(dialectIn(ar as Bundle)).toEqual([]);
   });
-});
 
-describe('one spelling for "now"', () => {
-  // The bundle said «هلّق», «هلق», «هلأ» and «هلا» for the same word, sometimes
-  // on one screen («مش هلّق» beside «مش هلأ»). It is «هلّق».
-  it('every Arabic "now" is «هلّق»', () => {
-    const letters = '\u0621-\u064A\u064B-\u0652';
-    const variant = new RegExp(`(?<![${letters}])ل?هل(ق|أ|ا)(?![${letters}])`);
-    const offenders = Object.entries(ar as Bundle)
-      .filter(([, value]) => typeof value === 'string' && variant.test(value))
-      .map(([key]) => key);
-    expect(offenders).toEqual([]);
+  // The patterns themselves, so a refactor of this file cannot quietly turn
+  // the check above into a no-op.
+  it('refuses each kind of dialect marker and passes plain MSA', () => {
+    const refused = [
+      'لسّا ما في إشي.',
+      'شو بدك تعمل هلّق؟',
+      'هاد مش التزام.',
+      'عم بسمعك.',
+      'جرّب كمان مرّة بعدين.',
+      'بيبيّن هون.',
+      'منعمل خطة هالأسبوع.',
+      'اللي بتكتبه بضل معك.',
+    ];
+    for (const text of refused) expect({ text, found: dialectIn({ k: text }).length > 0 }).toEqual({ text, found: true });
+
+    const passed = [
+      'لا شيء حتى الآن.',
+      'ماذا تريد أن تفعل الآن؟',
+      'هذا ليس التزامًا بعد.',
+      'جارٍ الاستماع.',
+      'حاول مرة أخرى لاحقًا.',
+      'يظهر هنا.',
+      'نعدّ خطة هذا الأسبوع.',
+      'ما تكتبه يبقى معك.',
+      'وضع الهدوء مفعّل منذ منتصف الليل في المنزل.',
+      'احكيها',
+      'بيانات حسابك بتاريخ اليوم بين 9 و10.',
+    ];
+    for (const text of passed) expect({ text, found: dialectIn({ k: text }) }).toEqual({ text, found: [] });
   });
 });
 

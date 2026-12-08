@@ -72,7 +72,7 @@ function rowText(): Record<string, Host> {
     kind1: byId('understood-kind-i:bank'), text1: byId('understood-text-i:bank'),
     kind2: byId('understood-kind-i:sami'), text2: byId('understood-text-i:sami'), when2: byId('understood-when-i:sami'),
     badge2: within(screen.getByTestId('understood-line-2')).getByText('2'),
-    edit2: within(screen.getByTestId('understood-edit-2')).getByText('عدّل'),
+    edit2: within(screen.getByTestId('understood-edit-2')).getByText('تعديل'),
   };
 }
 
@@ -109,7 +109,7 @@ describe('the understood card re-measures after a live text-size change', () => 
     const fresh = rowText();
     const names = accessibleNames();
     expect(pairDirection()).toBe('row');
-    const restoreFresh = which.removedItems ? screen.getByText('رجّعها') : null;
+    const restoreFresh = which.removedItems ? screen.getByText('استرجاع') : null;
 
     await act(async () => { setFontScale(AX5); });
     const atAx5 = rowText();
@@ -122,7 +122,7 @@ describe('the understood card re-measures after a live text-size change', () => 
     // native measures each from scratch at the default size, not the AX5
     // measurement the old ones carried.
     for (const key of Object.keys(back)) expect(back[key]!).not.toBe(atAx5[key]!);
-    if (restoreFresh) expect(screen.getByText('رجّعها')).not.toBe(restoreFresh);
+    if (restoreFresh) expect(screen.getByText('استرجاع')).not.toBe(restoreFresh);
     // …and the card takes the layout it has opened fresh at the default size.
     expect(pairDirection()).toBe('row');
     expect(screen.queryByTestId('understood-edit-indent-2', { includeHiddenElements: true })).toBeNull();

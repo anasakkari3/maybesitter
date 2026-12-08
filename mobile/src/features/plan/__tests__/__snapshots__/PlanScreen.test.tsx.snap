@@ -626,7 +626,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                           ]
                         }
                       >
-                        بتتحرّك
+                        قابل للنقل
                       </Text>
                     </View>
                   </View>
@@ -816,7 +816,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                           ]
                         }
                       >
-                        بتتحرّك
+                        قابل للنقل
                       </Text>
                     </View>
                   </View>
@@ -1006,7 +1006,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                           ]
                         }
                       >
-                        بتتحرّك
+                        قابل للنقل
                       </Text>
                     </View>
                   </View>
@@ -1032,7 +1032,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
               testID="plan-why"
             >
               <View
-                accessibilityLabel="ليش هيك رتّبناها"
+                accessibilityLabel="لماذا رتّبناها هكذا"
                 accessibilityRole="button"
                 accessibilityState={
                   {
@@ -1095,7 +1095,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     ]
                   }
                 >
-                  ليش هيك رتّبناها
+                  لماذا رتّبناها هكذا
                 </Text>
                 <Text
                   style={
@@ -1183,7 +1183,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     ]
                   }
                 >
-                  لما تقبلها: بتنزل الأوقات على يومك، وبنذكّرك حسب إعداداتك.
+                  عند القبول: نضيف الأوقات إلى يومك، ونذكّرك حسب إعداداتك.
                 </Text>
               </View>
             </View>
@@ -1201,7 +1201,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 testID="plan-accept-slot"
               >
                 <View
-                  accessibilityLabel="اقبل الخطة"
+                  accessibilityLabel="قبول الخطة"
                   accessibilityRole="button"
                   accessibilityState={
                     {
@@ -1267,7 +1267,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                       ]
                     }
                   >
-                    اقبل الخطة
+                    قبول الخطة
                   </Text>
                 </View>
               </View>
@@ -1369,7 +1369,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                   }
                 >
                   <View
-                    accessibilityLabel="مش اليوم"
+                    accessibilityLabel="ليس اليوم"
                     accessibilityRole="button"
                     accessibilityState={
                       {
@@ -1435,7 +1435,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         ]
                       }
                     >
-                      مش اليوم
+                      ليس اليوم
                     </Text>
                   </View>
                 </View>
@@ -1456,7 +1456,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 }
                 testID="plan-regenerate-left"
               >
-                ضلّت 4 طلبات اليوم
+                بقيت 4 طلبات اليوم
               </Text>
             </View>
           </View>

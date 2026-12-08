@@ -61,7 +61,7 @@ describe('the clarify box placeholder', () => {
   });
 
   it('every language says "a day" in its own words', () => {
-    expect(ar.orTypeDay).toBe('أو اكتب يوم');
+    expect(ar.orTypeDay).toBe('أو اكتب يومًا');
     expect(he.orTypeDay).toBe('או להקליד יום');
     for (const bundle of [en, ar, he]) expect(bundle.orTypeDay).not.toBe(bundle.orTypeTime);
   });

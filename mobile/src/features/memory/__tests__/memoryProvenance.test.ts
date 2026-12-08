@@ -274,9 +274,9 @@ describe('an imported fact names where it came from', () => {
   // Review of #880: a record that names no assistant must read as another
   // assistant, never as the raw template or an empty name.
   it('a record with no assistant reads «مساعد تاني»', () => {
-    expect(sourceLabelText(imported(), LOCALES.ar!)).toBe('إنت جبته من مساعد تاني');
+    expect(sourceLabelText(imported(), LOCALES.ar!)).toBe('نقلته من مساعد آخر');
     expect(sourceLabelText({ sourceLabel: 'you_brought_from_ai', provenance: null } as unknown as Pick<MemoryItem, 'sourceLabel' | 'provenance'>, LOCALES.ar!))
-      .toBe('إنت جبته من مساعد تاني');
+      .toBe('نقلته من مساعد آخر');
     expect(sourceLabelText(imported(), LOCALES.en!)).toBe('You brought this from another assistant');
   });
 
