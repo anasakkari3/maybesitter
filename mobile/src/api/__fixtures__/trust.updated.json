@@ -7,6 +7,7 @@
     "recommendationConsent": false,
     "analyticsConsent": true,
     "calendarConsent": false,
+    "icsConsent": true,
     "firstValueAt": "2026-08-09T09:00:00.000Z",
     "quietMode": false,
     "revokedAt": null,

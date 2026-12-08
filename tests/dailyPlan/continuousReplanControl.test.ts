@@ -74,7 +74,7 @@ import {
 } from '../../src/contracts/v1/planningContracts.ts';
 import { DAILY_PLAN_CONFIG, dailyPlanScheduleSources } from '../../lib/services/dailyPlan/buildDailyPlan.ts';
 import { reconcileScheduleBlocks } from '../../lib/planning/scheduler/index.ts';
-import { seedLiveAccount } from '../support/liveAccount.ts';
+import { grantPhoneCalendar } from '../support/liveAccount.ts';
 
 const BASE = 'http://127.0.0.1:4321';
 const DATE = '2026-11-09';
@@ -192,7 +192,7 @@ async function seedSyncedAccount(
   await storage.set(userDoc(uid), { timezone: TZ, locale: 'en', ...userDocument });
   // #772: the trust record authentication writes, merged in after the root so
   // the legacy fields under test stay exactly as the caller gave them.
-  await seedLiveAccount(uid, storage);
+  await grantPhoneCalendar(uid, storage);
   await storage.set(userSubDoc(uid, PROVIDER_CONNECTIONS, CONNECTION.connectionId), { ...CONNECTION });
 
   const state: DomainState = { ...createEmptyDomainState(), commitments: { 'com-1': commitmentFor('com-1') } };
@@ -603,7 +603,7 @@ test('a replanning-only write leaves the morning delivery exactly as stored, on 
   });
   try {
     // Armed on one day; the replanning write arrives a day later.
-    await seedLiveAccount(uid, storage); // the settings write re-reads the deletion fence (#772)
+    await grantPhoneCalendar(uid, storage); // the settings write re-reads the deletion fence (#772)
     await savePlanSettings(uid, { enabled: true, deliveryLocalTime: '07:30' }, new Date('2026-08-08T12:00:00.000Z'), { storage });
     const armed = await readPlanSettings(uid, { storage });
     assert.ok(armed.nextRunAt, 'the fixture must start armed');
@@ -646,7 +646,7 @@ test('C12.9 (d): a time-only write moves the delivery and leaves the morning swi
     body: JSON.stringify(body),
   });
   try {
-    await seedLiveAccount(uid, storage);
+    await grantPhoneCalendar(uid, storage);
     await savePlanSettings(uid, { enabled: true, deliveryLocalTime: '07:30' }, new Date('2026-08-08T12:00:00.000Z'), { storage });
     const on = await settingsPut(request({ deliveryLocalTime: '08:00' }));
     assert.equal(on.status, 200);

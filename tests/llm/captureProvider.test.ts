@@ -19,7 +19,8 @@ import { LLMUnavailableError, structuredFromJson, type LlmProvider } from '../..
 import { captureLlmProvider, splitPrompt } from '../../lib/llm/captureProvider.ts';
 import type { LlmCallLog } from '../../lib/llm/llmLog.ts';
 import { attributedLlmCall, uidHash } from '../../lib/llm/llmLog.ts';
-import type { ReservationOutcome } from '../../lib/llm/usageGuard.ts';
+import { callsToday, reserveQuotaPermit, type ReservationOutcome } from '../../lib/llm/usageGuard.ts';
+import { createMemoryStorage } from '../../lib/storage/memoryAdapter.ts';
 
 const UID = 'user_capture_provider';
 const SECRET = 'سر123';
@@ -211,6 +212,93 @@ test('the production log line carries privacy-safe cost attribution', () => {
   const serialised = JSON.stringify(attributed);
   assert.equal(serialised.includes(UID), false);
   assert.equal(serialised.includes(SECRET), false);
+});
+
+/*
+ * V3-F04-22 (owner decision 2026-12-08): the simpler reading does not count
+ * against the day's limit. A call that was reserved but produced no answer —
+ * a provider error, a timeout, the capture's time budget — gives the person's
+ * daily call back. An answered call keeps it, a refused call never took one,
+ * and an M5a permit slot settles by its own rules.
+ */
+function releaser() {
+  const released: string[] = [];
+  const release = async (uid: string) => { released.push(uid); };
+  return { released, release: release as never };
+}
+
+test('a reserved call that produced no answer gives the daily call back', async () => {
+  for (const error of [new LLMUnavailableError('provider_error:500'), new LLMUnavailableError('timeout'), new Error('socket hang up')]) {
+    const { reserve } = reserver(['ok']);
+    const { released, release } = releaser();
+    await assert.rejects(() => captureLlmProvider(UID, { provider: failing(error), reserve, release, log: () => {}, consent: granted })(PROMPT));
+    assert.deepEqual(released, [UID], `a failed call (${error.message}) kept the day's call`);
+  }
+});
+
+test('a call that runs out of the capture time budget after reserving gives the daily call back', async () => {
+  const provider = answering('{"type":"task"}');
+  const { reserve } = reserver(['ok']);
+  const { released, release } = releaser();
+  await assert.rejects(
+    () => captureLlmProvider(UID, { provider, reserve, release, log: () => {}, consent: granted })(PROMPT, { timeoutMs: 1 }),
+    (error: unknown) => error instanceof LLMUnavailableError && error.reason === 'capture_time_budget',
+  );
+  assert.equal(provider.requests.length, 0);
+  assert.deepEqual(released, [UID]);
+});
+
+test('an answered call and a refused call give nothing back', async () => {
+  const answered = releaser();
+  await captureLlmProvider(UID, { provider: answering('{}'), reserve: reserver(['ok']).reserve, release: answered.release, log: () => {}, consent: granted })(PROMPT);
+  assert.deepEqual(answered.released, [], 'an answered call was refunded');
+
+  for (const outcome of ['user_cap', 'user_minute_cap', 'global_cap', 'unavailable'] as const) {
+    const refused = releaser();
+    await assert.rejects(() => captureLlmProvider(UID, { provider: answering('{}'), reserve: reserver([outcome]).reserve, release: refused.release, log: () => {}, consent: granted })(PROMPT));
+    assert.deepEqual(refused.released, [], `a call refused by ${outcome} was refunded a reservation it never had`);
+  }
+});
+
+test('a call the provider answered keeps its daily call even when the bookkeeping after it fails', async () => {
+  const { released, release } = releaser();
+  await assert.rejects(() => captureLlmProvider(UID, {
+    provider: answering('{}'), reserve: reserver(['ok']).reserve, release, log: () => {}, consent: granted,
+    commit: async () => { throw new Error('commit failed'); },
+  })(PROMPT));
+  assert.deepEqual(released, [], 'a call the model answered was refunded');
+});
+
+test('a failed call on an M5a permit slot does not release a daily call', async () => {
+  const store = createMemoryStorage();
+  const at = new Date('2026-09-12T10:00:00.000Z');
+  const { permit } = await reserveQuotaPermit(UID, 'capture_extraction', { owner: 'test', calls: 1, tokenBudget: 1_000 }, { storage: store, now: at });
+  assert.ok(permit);
+  const { calls, reserve } = reserver([]);
+  const { released, release } = releaser();
+  await assert.rejects(() => captureLlmProvider(UID, {
+    provider: failing(new LLMUnavailableError('timeout')), reserve, release, log: () => {}, consent: granted,
+    now: () => at, quotaPermit: { permit: permit!, slot: 0, storage: store },
+  })(PROMPT));
+  assert.deepEqual(calls, []);
+  assert.deepEqual(released, [], 'a permit slot released a daily call');
+});
+
+test('with the real usage guard, a failed call leaves the user counter where it was', async () => {
+  const store = createMemoryStorage();
+  const at = new Date('2026-09-12T10:00:00.000Z');
+  await assert.rejects(() => captureLlmProvider(UID, {
+    provider: failing(new LLMUnavailableError('timeout')), log: () => {}, consent: granted,
+    reserveOptions: { storage: store, now: at },
+  })(PROMPT));
+  // The day's call is back; the minute and the global counters keep it.
+  assert.deepEqual(await callsToday(UID, { storage: store, now: at }), { user: 0, global: 1, tokens: 0, minuteCalls: 1 });
+
+  await captureLlmProvider(UID, {
+    provider: answering('{}'), log: () => {}, consent: granted, commit: async () => {},
+    reserveOptions: { storage: store, now: at },
+  })(PROMPT);
+  assert.equal((await callsToday(UID, { storage: store, now: at })).user, 1, 'an answered call was refunded');
 });
 
 test('an account that has not agreed is never charged and never reaches the provider', async () => {

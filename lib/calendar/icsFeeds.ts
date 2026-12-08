@@ -70,6 +70,7 @@ import { hostHashOf, normalizeFeedUrl, safeFetch, SafeFetchError, type SafeFetch
 import { busyBlockId, deleteBusySource, listBusyBlocks, replaceBusyBlocks, type BusyBlock } from './busyBlocks';
 import { candidateClashes, readFreeSlotSchedule, runScheduleDecisionHook, type Clash } from '../planning/freeSlots';
 import { resolveExternalClashHold } from '../release/m4bCapabilities';
+import { icsConsentOf } from '../pilot/closedPilotControls';
 import { classifyIcsBounded, IcsTooComplexError } from './icsClassifyBounded';
 import {
   BUSY_WINDOW_DAYS,
@@ -439,6 +440,8 @@ type IcsIndexedUser = UserDocument & { icsNextFetchAt?: string };
 
 interface TrustLike {
   calendarConsent?: unknown;
+  /** The links' own switch since 2026-12-08; `icsConsentOf` reads both. */
+  icsConsent?: unknown;
   revokedAt?: unknown;
   deletedAt?: unknown;
 }
@@ -459,7 +462,7 @@ function accountRefusal(user: UserDocument | null, options: { requireConsent: bo
   if (!user) return 'account_gone';
   const trust = trustOf(user);
   if (trust.deletedAt) return 'account_gone';
-  if (options.requireConsent && (trust.calendarConsent !== true || trust.revokedAt)) return 'consent';
+  if (options.requireConsent && (!icsConsentOf(trust) || trust.revokedAt)) return 'consent';
   return null;
 }
 

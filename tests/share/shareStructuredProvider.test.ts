@@ -368,6 +368,32 @@ test('an account that has not agreed is refused before the reservation is spent'
   assert.deepEqual(inner.calls, []);
 });
 
+test('a reserved share call that produced no answer gives the daily call back; an answered or refused one does not', async () => {
+  // V3-F04-22: the same rule as the capture path (`captureProvider`).
+  const failingInner: LlmProvider = {
+    name: 'gemini',
+    async generateJson() { throw new LLMUnavailableError('timeout'); },
+    async generateStructured() { throw new LLMUnavailableError('timeout'); },
+  };
+  const released: string[] = [];
+  const release = (async (uid: string) => { released.push(uid); }) as never;
+  const base = { consent: async () => 'granted' as const, log: () => {}, commit: async () => {}, release };
+
+  await assert.rejects(() => shareLlmProvider(UID, { ...base, provider: failingInner, reserve: async () => 'ok' })(request([{ kind: 'text', text: 'x' }])));
+  assert.deepEqual(released, [UID], 'a failed share call kept the day’s call');
+
+  released.length = 0;
+  await shareLlmProvider(UID, { ...base, provider: recording(), reserve: async () => 'ok' })(request([{ kind: 'text', text: 'x' }]));
+  await assert.rejects(() => shareLlmProvider(UID, { ...base, provider: recording(), reserve: async () => 'user_cap' })(request([{ kind: 'text', text: 'x' }])));
+  assert.deepEqual(released, [], 'an answered or refused share call was refunded');
+
+  // Answered, then the bookkeeping after it failed: the call was still spent.
+  await assert.rejects(() => shareLlmProvider(UID, {
+    ...base, provider: recording(), reserve: async () => 'ok', commit: async () => { throw new Error('commit failed'); },
+  })(request([{ kind: 'text', text: 'x' }])));
+  assert.deepEqual(released, [], 'a share call the model answered was refunded');
+});
+
 test('a provider failure is reported as a reason, never as its message', async () => {
   const inner: LlmProvider = {
     name: 'gemini',

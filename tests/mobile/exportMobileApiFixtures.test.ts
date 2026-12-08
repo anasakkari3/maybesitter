@@ -3560,6 +3560,8 @@ test('exports a fixture for every /api/mobile call the React Native client makes
         proposedAt: '2026-11-15T08:00:00.000Z', provenanceRef: 'userState/readiness',
       });
     }
+    // The cards are suggestions: listed only while suggestions are on.
+    await setRecommendationConsent(WATCHER_USER, { state: 'granted', version: RECOMMENDATION_CONSENT_VERSION });
     const proposals = await record('watchers.proposals', 200, await watcherProposalsGet(
       request('/api/mobile/watchers/proposals', { uid: WATCHER_USER }),
     ));

@@ -14,6 +14,7 @@
  * deep in a fetch could carry the URL.
  */
 import { authorizeSchedulerRequest, schedulerAuthErrorResponse, type HeaderBearing, type OidcVerify } from '../auth/schedulerOidc';
+import { icsConsentOf } from '../pilot/closedPilotControls';
 import { readTrust } from '../pilot/pilotTrustStore';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../net/requestBody';
 import {
@@ -54,8 +55,10 @@ async function guarded(
 ): Promise<Response> {
   if (!icsFeedsEnabled(deps.env)) return refusal(new IcsFeedError('feature_disabled'));
   if (options.consent) {
+    // The links' own switch (owner decision 2026-12-08, V3-F19-04), not the
+    // phone calendar's; a record from before the split answers with the one.
     const trust = await readTrust(uid);
-    if (trust?.calendarConsent !== true) {
+    if (!icsConsentOf(trust)) {
       return Response.json(
         { success: false, error: 'calendar_consent_required', reason: 'calendar_consent_required' },
         { status: 403 },

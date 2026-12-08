@@ -28,6 +28,7 @@ import { useM4bCapabilities } from '../m4b/capabilities';
 import { LiveRegion } from '../../ui/liveRegion';
 import { useAnnounceOnIos } from '../../ui/announce';
 import type { IcsDeadline, IcsDeadlineAction, IcsFeed } from '../../api/schemas/icsFeeds';
+import { linksConsentAction, linksConsentOf } from '../../api/schemas/trust';
 
 /**
  * Settings → Calendar → Calendar links (UC-3.4, #188).
@@ -79,7 +80,9 @@ function FeedsBody({ rtl }: { rtl: boolean }) {
   const { t, p } = useApp();
   const feeds = useIcsFeeds();
   const trust = useTrust();
-  const consented = trust.data?.trust.calendarConsent === true;
+  // The links' own switch (owner decision 2026-12-08); the phone calendar's
+  // on an older server, where one switch covered both.
+  const consented = linksConsentOf(trust.data?.trust);
   const list = feeds.data?.feeds ?? [];
   const deadlines = feeds.data?.deadlines ?? [];
 
@@ -128,6 +131,7 @@ function FeedsBody({ rtl }: { rtl: boolean }) {
 function ConsentCard() {
   const { t, p } = useApp();
   const action = useTrustAction();
+  const trust = useTrust();
   // Any calendar-consent write for the account still on its way, from any
   // screen, keeps this one waiting (Codex M6B-R7-002).
   const writing = useCalendarConsentWritePending();
@@ -139,7 +143,7 @@ function ConsentCard() {
         label={t.icsFeedsConsentAction}
         testID="ics-consent-allow"
         busy={action.isPending || writing}
-        onPress={() => { if (!writing) action.mutate({ type: 'set_calendar_consent', granted: true }); }}
+        onPress={() => { if (!writing) action.mutate(linksConsentAction(trust.data?.trust, true)); }}
       />
       {action.isError ? (
         <Txt size={13} color={p.mu} lh={1.5} testID="ics-consent-error">{userFacingMessage(action.error, t)}</Txt>

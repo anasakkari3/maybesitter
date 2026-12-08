@@ -11,6 +11,9 @@ export const trustResponseSchema = z.object({
     recommendationConsent: z.boolean(),
     analyticsConsent: z.boolean(),
     calendarConsent: z.boolean(),
+    // The shared links' own switch (owner decision 2026-12-08); absent from an
+    // older server, where the phone calendar's switch covered the links too.
+    icsConsent: z.boolean().optional(),
     firstValueAt: isoDateTime.nullable(),
     quietMode: z.boolean(),
     revokedAt: isoDateTime.nullable(),
@@ -33,6 +36,25 @@ export const trustResponseSchema = z.object({
 
 export type TrustResponse = z.infer<typeof trustResponseSchema>;
 
+type CalendarSwitches = { readonly calendarConsent: boolean; readonly icsConsent?: boolean | undefined };
+
+/**
+ * The shared links' switch (owner decision 2026-12-08): its own when the
+ * server reports it, and the phone calendar's on an older server, where one
+ * switch covered both.
+ */
+export function linksConsentOf(trust: CalendarSwitches | undefined): boolean {
+  if (!trust) return false;
+  return typeof trust.icsConsent === 'boolean' ? trust.icsConsent : trust.calendarConsent === true;
+}
+
+/** The action that moves the links' switch, on the server this account talks to. */
+export function linksConsentAction(trust: CalendarSwitches | undefined, granted: boolean): TrustAction {
+  return typeof trust?.icsConsent !== 'boolean'
+    ? { type: 'set_calendar_consent', granted }
+    : { type: 'set_ics_consent', granted };
+}
+
 export const pilotIncidentResponseSchema = z.object({
   success: z.literal(true),
   incidentId: z.string(),
@@ -50,6 +72,7 @@ export type TrustAction =
   | { type: 'set_recommendation_consent'; granted: boolean }
   | { type: 'set_analytics_consent'; granted: boolean }
   | { type: 'set_calendar_consent'; granted: boolean }
+  | { type: 'set_ics_consent'; granted: boolean }
   | { type: 'set_quiet_mode'; enabled: boolean }
   | { type: 'revoke' }
   | { type: 'delete' };

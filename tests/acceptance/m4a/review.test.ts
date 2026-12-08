@@ -9,6 +9,7 @@ import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { replaceBusyBlocks } from '../../../lib/calendar/busyBlocks.ts';
 import { getStorage } from '../../../lib/storage/index.ts';
+import { applyTrustAction } from '../../../lib/pilot/pilotTrustStore.ts';
 import { BUSY_BLOCKS, ICS_FEEDS, userCol, userSubDoc } from '../../../lib/storage/paths.ts';
 import {
   DAYPART_IDS,
@@ -35,6 +36,8 @@ const DAY = 86_400_000;
 
 async function icsFeed(uid: string, feedId: string, status: 'ok' | 'paused' | 'error'): Promise<void> {
   const now = new Date().toISOString();
+  // A feed is only ever subscribed with the links switch on (its own since 2026-12-08).
+  await applyTrustAction(uid, { type: 'set_ics_consent', granted: true, at: now });
   await getStorage().set(userSubDoc(uid, ICS_FEEDS, feedId), {
     feedId, label: null, encryptedUrl: { v: 1, keyName: 'test', ciphertext: 'x', iv: 'x', tag: 'x' } as any, hostHash: 'h',
     autoAcceptDeadlines: false, status, consecutiveFailures: status === 'ok' ? 0 : 5, lastErrorCode: status === 'error' ? 'timeout' : null,

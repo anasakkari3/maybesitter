@@ -232,15 +232,20 @@ describe('pressing disconnect', () => {
     await waitFor(() => expect((trustEndpoints.getTrust as jest.Mock).mock.calls.length).toBeGreaterThan(before));
   });
 
-  it('warns before the tap that lecture times added by hand go too (CA10.5)', () => {
-    expect(en.calendarDisconnectConfirmBody).toMatch(/lecture times/i);
+  // CA10.5 warned that lecture times added by hand go too. The owner decision
+  // of 2026-12-08 (V3-F17-02) keeps them: only what came from a calendar goes,
+  // and the warning before the tap says so.
+  it('says before the tap that appointments typed by hand stay', () => {
+    expect(en.calendarDisconnectConfirmBody).toContain('Appointments you typed by hand');
+    expect(en.calendarDisconnectConfirmBody).not.toMatch(/lecture times/i);
+    expect(ar.calendarDisconnectConfirmBody).toContain('المواعيد اللي كتبتها بإيدك');
   });
 
   // Review 2 of B8: say that the links stay (paused) and the weekly fixed time stays.
   it('says calendar links stay but paused, and the weekly fixed time stays, in every language', () => {
     expect(en.calendarDisconnectConfirmBody).toContain('Calendar links stay, but paused');
     expect(en.calendarDisconnectConfirmBody).toContain(en.wbTitle.toLowerCase());
-    expect(ar.calendarDisconnectConfirmBody).toContain('روابط التقويم بتضل، بس موقوفة لحد ما ترجع تشغّله.');
+    expect(ar.calendarDisconnectConfirmBody).toContain('روابط التقويم بتضل، بس موقوفة لحد ما ترجع تشغّلها.');
     expect(ar.calendarDisconnectConfirmBody).toContain(ar.wbTitle);
     expect(he.calendarDisconnectConfirmBody).toContain('הקבוע השבועי');
   });

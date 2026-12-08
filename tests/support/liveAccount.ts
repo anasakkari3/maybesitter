@@ -22,7 +22,7 @@
 import { getStorage, userDoc } from '../../lib/storage/index.ts';
 import type { StorageAdapter } from '../../lib/storage/storageAdapter.ts';
 import { newUserDocument, type UserDocument } from '../../lib/storage/userDocument.ts';
-import { createPilotTrustState } from '../../lib/pilot/closedPilotControls.ts';
+import { createPilotTrustState, type PilotTrustState } from '../../lib/pilot/closedPilotControls.ts';
 
 export const TRUST_CREATED_AT = '2020-01-01T00:00:00.000Z';
 
@@ -38,5 +38,23 @@ export async function seedLiveAccount(
     const trust = createPilotTrustState(uid, at ?? TRUST_CREATED_AT);
     if (user) tx.merge<UserDocument>(path, { trust });
     else tx.set<UserDocument>(path, { ...newUserDocument(at ?? new Date().toISOString()), trust });
+  });
+}
+
+/**
+ * The phone calendar's switch turned on for a live account, as the calendar
+ * screen leaves it before the first upload. Phone and Google busy time is
+ * stored only under that switch (the busy route refuses it otherwise) and,
+ * since the owner decision of 2026-12-08, counts only while it is on: a test
+ * that writes such rows straight to storage needs the switch the real flow
+ * would have needed.
+ */
+export async function grantPhoneCalendar(uid: string, storage: StorageAdapter = getStorage()): Promise<void> {
+  await seedLiveAccount(uid, storage);
+  const path = userDoc(uid);
+  await storage.runTransaction(async (tx) => {
+    const user = await tx.get<UserDocument<PilotTrustState>>(path);
+    if (!user?.trust || user.trust.calendarConsent === true) return;
+    tx.merge<UserDocument<PilotTrustState>>(path, { trust: { ...user.trust, calendarConsent: true } });
   });
 }

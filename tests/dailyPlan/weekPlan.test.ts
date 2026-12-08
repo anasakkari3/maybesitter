@@ -67,7 +67,7 @@ import {
 import { GET as planGet } from '../../src/app/api/mobile/plans/[date]/route.ts';
 import { GET as weekGet, POST as weekPost } from '../../src/app/api/mobile/plans/week/route.ts';
 import { POST as weekAcceptPost } from '../../src/app/api/mobile/plans/week/accept/route.ts';
-import { seedLiveAccount } from '../support/liveAccount.ts';
+import { grantPhoneCalendar, seedLiveAccount } from '../support/liveAccount.ts';
 
 const BASE = 'http://127.0.0.1:4321';
 const TZ = 'Asia/Jerusalem';
@@ -807,6 +807,7 @@ const CALENDAR = 'device:calendar-1';
 
 /** A calendar sync that puts a meeting on `interval`, and the change row the tick drains. */
 async function meetingAt(storage: StorageAdapter, interval: { startsAt: string; endsAt: string }): Promise<void> {
+  await grantPhoneCalendar(USER, storage); // the phone's busy time counts only under its switch
   await replaceBusyBlocksAsFixture(
     USER,
     CALENDAR,

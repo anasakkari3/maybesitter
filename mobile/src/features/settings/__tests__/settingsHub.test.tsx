@@ -92,6 +92,25 @@ describe('the destinations', () => {
   });
 });
 
+describe('the language row', () => {
+  // V3-F01-01: the language was two levels down (Settings > App > Language),
+  // so somebody stuck in a language they cannot read had to guess twice.
+  it('comes first, names the current language in itself, and opens the language page', async () => {
+    await show({ uid: 'u5', email: 'a@b.c', emailVerified: true, displayName: null, providerIds: ['password'] });
+    await waitFor(() => expect(screen.queryByTestId('settings-hub-language')).not.toBeNull());
+    // The rendered tree, serialised in render order, says what comes first.
+    const tree = JSON.stringify(screen.toJSON());
+    const at = (id: string) => tree.indexOf(`"testID":"${id}"`);
+    const [language, day, app] = [at('settings-hub-language'), at('settings-category-day'), at('settings-category-app')];
+    expect(language).toBeGreaterThanOrEqual(0);
+    expect(language).toBeLessThan(day);
+    expect(day).toBeLessThan(app);
+    expect(screen.getByText('English')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('settings-hub-language'));
+    expect(screen.getByTestId('probe-screen').props.children).toBe('langAppearance');
+  });
+});
+
 describe('the account actions', () => {
   it('asks before signing out, and signs out only on the confirm', async () => {
     await show({ uid: 'u4', email: 'a@b.c', emailVerified: true, displayName: null, providerIds: ['password'] });

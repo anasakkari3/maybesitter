@@ -5,6 +5,7 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { replaceBusyBlocks } from '../../../lib/calendar/busyBlocks.ts';
+import { grantPhoneCalendar } from '../../support/liveAccount.ts';
 import { beginGoogle, connectGoogleCalendar, denseIntervals, endGoogle, syncGoogle } from './google.ts';
 import {
   DAYPART_IDS,
@@ -160,6 +161,7 @@ for (const source of ['commitments', 'busyBlocks', 'weeklyBlocks', 'routineProfi
 test('M4A-R6-002 a device busy block is avoided', async () => {
   const uid = begin();
   try {
+    await grantPhoneCalendar(uid); // the phone's busy time counts only under its switch
     const block: Slot = { startsAt: at(TOMORROW, '08:00'), endsAt: at(TOMORROW, '13:00') };
     await replaceBusyBlocks(uid, 'device:gate-m4a', { startsAt: at(TODAY, '00:00'), endsAt: at('2026-10-21', '00:00') },
       [{ blockId: 'dev-1', sourceId: 'device:gate-m4a', sourceKind: 'device', startAt: block.startsAt, endAt: block.endsAt, allDay: false } as any],
@@ -173,6 +175,7 @@ test('M4A-R6-002 a device busy block is avoided', async () => {
 test('M4A-R7-001 a slot is offered only inside every connected source\'s coverage', async () => {
   const uid = begin();
   try {
+    await grantPhoneCalendar(uid); // the phone's busy time counts only under its switch
     // The device window covers only up to tomorrow 12:00: later is unknown.
     await replaceBusyBlocks(uid, 'device:gate-m4a', { startsAt: at(TODAY, '00:00'), endsAt: at(TOMORROW, '12:00') }, [], { platform: 'ios', now: new Date() });
     const slots = slotsOf(untimed(await say(uid, BANK_TOMORROW), 'البنك'));
@@ -200,6 +203,7 @@ test('M4A-R7-001 a stale device source (its window ended last week) covers nothi
   const uid = begin();
   try {
     assert.ok(slotsOf(untimed(await say(uid, BANK_TOMORROW), 'البنك')).length >= 1, 'control: no device source, slots offered');
+    await grantPhoneCalendar(uid); // the phone's busy time counts only under its switch
     await inThePast(20, () => replaceBusyBlocks(uid, 'device:gate-m4a',
       { startsAt: new Date().toISOString(), endsAt: new Date(Date.now() + 14 * 86_400_000).toISOString() }, [], { platform: 'ios', now: new Date() }));
     assertDayParts(untimed(await say(uid, BANK_TOMORROW), 'البنك'), 'slots offered where the phone has no current coverage');

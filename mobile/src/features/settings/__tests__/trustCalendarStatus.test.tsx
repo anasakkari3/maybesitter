@@ -10,7 +10,7 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { AppState, type AppStateStatus } from 'react-native';
@@ -200,7 +200,7 @@ describe('the calendar switch while the phone refuses', () => {
     expect(toggle.props.disabled).toBe(true);
     // Said to VoiceOver/TalkBack too: off, dimmed, and named for what it is.
     expect(toggle.props.accessibilityState).toEqual({ checked: false, disabled: true });
-    expect(toggle.props.accessibilityLabel).toBe(en.trustCalendar);
+    expect(toggle.props.accessibilityLabel).toBe(en.trustCalendarPhone);
     // The account's consent is not touched: allowing access brings it back.
     expect(update).not.toHaveBeenCalled();
   });
@@ -232,5 +232,55 @@ describe('the calendar switch while the phone refuses', () => {
     expect(en.calendarPermissionDenied).toMatch(/\badd\b/);
     expect(he.calendarPermissionDenied).toMatch(/לקרוא/);
     expect(he.calendarPermissionDenied).toMatch(/להוסיף/);
+  });
+});
+
+/**
+ * Owner decision 2026-12-08 (QA v3 V3-F17-02, F19-04): the phone calendar and
+ * the shared links have a switch each, and each stops its own busy time.
+ */
+describe('the shared links have their own switch', () => {
+  function links(icsConsent: boolean | undefined, calendarConsent = true) {
+    const base = { ...trustState.trust, calendarConsent } as Record<string, unknown>;
+    if (icsConsent === undefined) delete base.icsConsent; else base.icsConsent = icsConsent;
+    return { ...trustState, trust: base };
+  }
+
+  it('reads its own answer, apart from the phone calendar\'s', async () => {
+    given();
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue(links(false) as never);
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('trust-calendar-links')).not.toBeNull());
+    expect(screen.getByTestId('trust-calendar-links').props.value).toBe(false);
+    expect(screen.getByTestId('trust-calendar').props.value).toBe(true);
+    expect(screen.getByText(en.trustCalendarLinks)).toBeTruthy();
+    expect(screen.getByText(en.trustCalendarLinksBody)).toBeTruthy();
+  });
+
+  it('turning it off sends the links\' own answer, and leaves the phone calendar alone', async () => {
+    given();
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue(links(true) as never);
+    const update = jest.spyOn(trustEndpoints, 'updateTrust').mockResolvedValue(links(false) as never);
+    await show();
+    await waitFor(() => expect(screen.getByTestId('trust-calendar-links').props.disabled).not.toBe(true));
+    await fireEvent(screen.getByTestId('trust-calendar-links'), 'valueChange', false);
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ type: 'set_ics_consent', granted: false }, expect.anything()));
+    expect(update).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'set_calendar_consent' }), expect.anything());
+  });
+
+  it('on an older server, with one switch for both, follows and moves the phone calendar\'s', async () => {
+    given();
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue(links(undefined, true) as never);
+    const update = jest.spyOn(trustEndpoints, 'updateTrust').mockResolvedValue(links(undefined, false) as never);
+    await show();
+    await waitFor(() => expect(screen.getByTestId('trust-calendar-links').props.disabled).not.toBe(true));
+    expect(screen.getByTestId('trust-calendar-links').props.value).toBe(true);
+    await fireEvent(screen.getByTestId('trust-calendar-links'), 'valueChange', false);
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: false }, expect.anything()));
+  });
+
+  it('the phone calendar\'s switch is named for the phone', () => {
+    expect(ar.trustCalendarPhone).toBe('تقويم التلفون');
+    expect(he.trustCalendarPhone).toBeTruthy();
   });
 });

@@ -161,6 +161,35 @@ export function hiddenCommitmentIds(
   return hidden;
 }
 
+/**
+ * The steps put off with «مش هلّق» that are still put off: commitment id and
+ * the instant it comes back (owner decision 2026-12-08). The app's fallback
+ * card reads it so a step does not come back after the app is killed. The
+ * same newest-first walk as `hiddenCommitmentIds`, so a later answer about
+ * the same item (done, dismiss, a new defer) wins. A preparation is never
+ * listed: putting it off defers the preparation, not the event.
+ */
+export function deferredCommitments(
+  decisions: readonly NextStepDecisionRecord[],
+  now: Date,
+): Array<{ commitmentId: string; until: string }> {
+  const settled = new Set<string>();
+  const out: Array<{ commitmentId: string; until: string }> = [];
+  for (const record of [...decisions].sort((left, right) => Date.parse(right.at) - Date.parse(left.at))) {
+    const id = record.commitmentId;
+    if (!id || settled.has(id)) continue;
+    settled.add(id);
+    if (record.decision !== 'defer' || isPreparationKey(id)) continue;
+    const until = record.deferUntil
+      ? Date.parse(record.deferUntil)
+      : Date.parse(record.at) + DEFER_DEFAULT_MS;
+    if (Number.isFinite(until) && now.getTime() < until) {
+      out.push({ commitmentId: id, until: new Date(until).toISOString() });
+    }
+  }
+  return out;
+}
+
 /** The window a `deferUntil` may name, so a client cannot hide an item forever. */
 export const DEFER_MAX_MS = 7 * 24 * 60 * 60 * 1000;
 

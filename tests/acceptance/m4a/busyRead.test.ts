@@ -32,6 +32,8 @@ function busy(uid: string, query: Record<string, string> = { from: FROM, to: TO 
 
 async function icsFeed(uid: string, feedId: string, status: 'ok' | 'paused' | 'error', lastFetchedAt: string | null): Promise<void> {
   const now = new Date().toISOString();
+  // A feed is only ever subscribed with the links switch on (its own since 2026-12-08).
+  await applyTrustAction(uid, { type: 'set_ics_consent', granted: true, at: now });
   await getStorage().set(userSubDoc(uid, ICS_FEEDS, feedId), {
     feedId, label: null, encryptedUrl: { v: 1, keyName: 'test', ciphertext: 'x', iv: 'x', tag: 'x' } as any, hostHash: 'h',
     autoAcceptDeadlines: false, status, consecutiveFailures: status === 'ok' ? 0 : 5, lastErrorCode: status === 'error' ? 'timeout' : null,
@@ -285,11 +287,13 @@ test('M4A-R18-002 flag-off parity of the manual route for well-formed input', as
 
 /* ── QA audit CA10.5 / NAPI-A10.1: «افصل وامسح» empties the account ── */
 // Owner decision (2026-11-16, option A): disconnecting deletes every
-// calendar's busy time from the account -- every phone, Google, the feeds,
-// lecture times added by hand (and their count) -- and turns consent off.
-// Feed subscriptions stay, paused, and fetch in full when consent returns.
-// Reads are NOT gated on consent (option B was declined): after the purge
-// there is simply nothing left to read.
+// calendar's busy time from the account -- every phone, Google, the feeds --
+// and turns consent off. Feed subscriptions stay, paused, and fetch in full
+// when consent returns.
+// Owner decision 2026-12-08 (V3-F17-02, V3-F19-04): the times the person
+// wrote by hand in the app are not a calendar, and stay (with their count);
+// the phone calendar and the shared links are two switches, and each one off
+// stops its own busy time counting at once, before any purge.
 
 /** A real feed id: the feed store refuses anything else. */
 const FEED = '5eed0000-0000-4000-8000-000000000001';
@@ -316,7 +320,7 @@ function disconnect(uid: string) {
   return call(uid, 'calendar/busy', 'DELETE', { query: { scope: 'account' } });
 }
 
-test('CA10.5: after «افصل وامسح» the busy GET serves no calendar block', async () => {
+test('CA10.5: after «افصل وامسح» the busy GET serves no calendar block, only the times written by hand', async () => {
   const uid = begin();
   try {
     await consent(uid, true);
@@ -328,29 +332,34 @@ test('CA10.5: after «افصل وامسح» the busy GET serves no calendar bloc
     assert.equal(done.status, 200, show(done.body));
     const after = await busy(uid);
     assert.equal(after.status, 200, show(after.body));
-    assert.deepEqual(after.body.blocks, [], `a disconnected account still serves busy time: ${show(after.body.blocks)}`);
-    assert.ok(after.body.sources.every((source: any) => source.status !== 'ok'), show(after.body.sources));
+    assert.deepEqual(after.body.blocks.map((row: any) => row.sourceKind), ['manual'], `a disconnected account still serves calendar busy time: ${show(after.body.blocks)}`);
+    // Decision 5: a disconnected calendar is said, not read as unknown.
+    assert.deepEqual(after.body.sources, [], show(after.body.sources));
+    assert.equal(after.body.calendarOff, true);
   } finally { end(); }
 });
 
-test('CA10.5: after «افصل وامسح» the daily plan reads only the weekly blocks and nothing clashes with a calendar', async () => {
+test('CA10.5: after «افصل وامسح» the daily plan reads only the weekly blocks and the times written by hand, and nothing clashes with a calendar', async () => {
   const uid = begin();
   try {
     await consent(uid, true);
     const { lecture } = await seedCalendars(uid);
     const window = { startsAt: at(TOMORROW, '00:00'), endsAt: at(TOMORROW, '23:59') };
-    const candidate = { dueAt: lecture[0], endAt: lecture[1], kind: 'scheduled_event' as const };
+    const candidate = { dueAt: at(TOMORROW, '17:00'), endAt: at(TOMORROW, '18:00'), kind: 'scheduled_event' as const };
     assert.equal(candidateClashes(await readFreeSlotSchedule(uid, window), candidate).state, 'clash');
 
     assert.equal((await disconnect(uid)).status, 200);
     const planning = await readBusyBlocksForPlanning(uid, window);
-    assert.deepEqual(planning.map((row) => row.blockId).sort(), ['w1'], `the plan still avoids a disconnected calendar: ${show(planning)}`);
+    assert.deepEqual(planning.map((row) => row.blockId).sort(), ['m1', 'w1'], `the plan still avoids a disconnected calendar: ${show(planning)}`);
     const decision = candidateClashes(await readFreeSlotSchedule(uid, window), candidate);
-    assert.notEqual(decision.state, 'clash', `a disconnected calendar still decides clashes: ${show(decision)}`);
+    assert.equal(decision.state, 'free', `a disconnected calendar still decides clashes, or makes the time unknown: ${show(decision)}`);
+    // The lecture time written by hand still counts.
+    const atLecture = { dueAt: lecture[0], endAt: lecture[1], kind: 'scheduled_event' as const };
+    assert.equal(candidateClashes(await readFreeSlotSchedule(uid, window), atLecture).state, 'clash');
   } finally { end(); }
 });
 
-test('CA10.5: the disconnect turns consent off, keeps the feed paused for a full fetch, resets the lecture count, and can run twice', async () => {
+test('CA10.5: the disconnect turns both switches off, keeps the feed paused for a full fetch, keeps the lecture times, and can run twice', async () => {
   const uid = begin();
   try {
     await consent(uid, true);
@@ -362,6 +371,7 @@ test('CA10.5: the disconnect turns consent off, keeps the feed paused for a full
 
     const user = await getStorage().get<any>(userDoc(uid));
     assert.equal(user.trust.calendarConsent, false);
+    assert.equal(user.trust.icsConsent, false, 'the links switch still reads on over paused feeds');
     const feed = await getStorage().get<any>(userSubDoc(uid, ICS_FEEDS, FEED));
     assert.ok(feed, 'the subscription itself must stay');
     assert.equal(feed.status, 'paused');
@@ -369,8 +379,8 @@ test('CA10.5: the disconnect turns consent off, keeps the feed paused for a full
     assert.equal(feed.lastModified, null);
     assert.equal(feed.lastFullFetchAt, null, 'the next fetch after consent returns must be a full one');
     const sources = (await getStorage().list<any>(userCol(uid, CALENDAR_SOURCES))).map((row) => row.data.sourceId).sort();
-    assert.deepEqual(sources, ['weekly-gym'], show(sources));
-    assert.equal(await getStorage().get(userSubDoc(uid, CALENDAR_CHOICE, 'manualBusy')), null, 'the lecture count was not reset');
+    assert.deepEqual(sources, ['manual-lectures', 'weekly-gym'], show(sources));
+    assert.ok(await getStorage().get(userSubDoc(uid, CALENDAR_CHOICE, 'manualBusy')), 'the lecture count went with the calendars');
   } finally { end(); }
 });
 
@@ -402,7 +412,7 @@ test('review 2: other phones stay registered; blocks a source record never got a
     assert.equal((await disconnect(uid)).status, 200);
     assert.ok(await getStorage().get(registration), 'another phone lost its registration');
     const left = (await getStorage().list<any>(userCol(uid, 'busyBlocks'))).map((row) => row.data.sourceId);
-    assert.deepEqual(left.filter((id: string) => !id.startsWith('weekly-')), [], show(left));
+    assert.deepEqual(left.filter((id: string) => !id.startsWith('weekly-') && !id.startsWith('manual-')), [], show(left));
     const audit = (await getStorage().list<any>(userCol(uid, AUDIT_EVENTS))).map((row) => row.data)
       .filter((event: any) => event.reasonCode === 'calendar_disconnect');
     assert.equal(audit.length >= 1, true, 'no audit line for the purge');
@@ -418,13 +428,53 @@ test('CA10.5: an account that is not live is refused, and nothing is written for
   } finally { end(); }
 });
 
-test('NAPI-A10.1: a feed reads paused, not ok, while calendar consent is off', async () => {
+test('NAPI-A10.1: a feed reads paused, not ok, while the links switch is off, whatever the phone switch says', async () => {
   const uid = begin();
   try {
     await consent(uid, true);
     await icsFeed(uid, 'feed1', 'ok', new Date().toISOString());
     assert.equal((await listIcsFeeds(uid))[0]!.status, 'ok');
     await consent(uid, false);
+    assert.equal((await listIcsFeeds(uid))[0]!.status, 'ok', 'the phone switch paused the links');
+    await applyTrustAction(uid, { type: 'set_ics_consent', granted: false, at: new Date().toISOString() });
     assert.equal((await listIcsFeeds(uid))[0]!.status, 'paused');
+  } finally { end(); }
+});
+
+// Owner decision 2026-12-08 (V3-F17-02, V3-F19-04): each switch off stops its
+// own source's busy time counting at once; the times written by hand stay.
+test('each calendar switch off stops its own busy time counting at once, and the times written by hand stay', async () => {
+  const uid = begin();
+  try {
+    await consent(uid, true);
+    await seedCalendars(uid);
+    const window = { startsAt: at(TOMORROW, '00:00'), endsAt: at(TOMORROW, '23:59') };
+    const ids = async () => (await readBusyBlocksForPlanning(uid, window)).map((row) => row.blockId).sort();
+    const atFeed = { dueAt: at(TOMORROW, '14:00'), endAt: at(TOMORROW, '15:00'), kind: 'scheduled_event' as const };
+    const atPhone = { dueAt: at(TOMORROW, '17:00'), endAt: at(TOMORROW, '18:00'), kind: 'scheduled_event' as const };
+    assert.equal((await ids()).length, 5, show(await ids()));
+
+    // The phone calendar off: the phone's and Google's busy time stop counting.
+    await applyTrustAction(uid, { type: 'set_calendar_consent', granted: false, at: new Date().toISOString() });
+    assert.deepEqual(await ids(), [`${FEED}-0`, 'm1', 'w1'], 'the phone calendar still counts after its switch went off');
+    assert.equal(candidateClashes(await readFreeSlotSchedule(uid, window), atPhone).state, 'free');
+    assert.equal(candidateClashes(await readFreeSlotSchedule(uid, window), atFeed).state, 'clash');
+
+    // The links off too: the feeds stop counting; what was written by hand stays.
+    await applyTrustAction(uid, { type: 'set_ics_consent', granted: false, at: new Date().toISOString() });
+    assert.deepEqual(await ids(), ['m1', 'w1'], 'the links still count after their switch went off');
+    // Decision 5: free, not unknown, while the links are off.
+    assert.equal(candidateClashes(await readFreeSlotSchedule(uid, window), atFeed).state, 'free');
+    const read = await busy(uid);
+    assert.equal(read.status, 200, show(read.body));
+    assert.deepEqual(read.body.blocks.map((row: any) => row.sourceKind), ['manual'], show(read.body.blocks));
+    assert.deepEqual(read.body.sources, []);
+    assert.equal(read.body.calendarOff, true);
+
+    // On again: the links count again without a purge having happened.
+    await applyTrustAction(uid, { type: 'set_ics_consent', granted: true, at: new Date().toISOString() });
+    const back = await busy(uid);
+    assert.equal(back.body.calendarOff, false);
+    assert.equal(back.body.sources.length, 1);
   } finally { end(); }
 });

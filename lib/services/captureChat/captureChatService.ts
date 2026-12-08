@@ -175,6 +175,12 @@ function addedPointIds(
 
 /** The refusals that mean the day's model allowance is spent (CA3.10); a minute cap is not one. */
 const DAILY_CAP_REASONS: ReadonlySet<string> = new Set(['cost_cap:user_daily', 'cost_cap:global_daily']);
+/**
+ * The refusals that mean a smart-reading limit was hit, the minute cap
+ * included (V3-F34-05, owner decision 2026-12-08): the answer is the simpler
+ * reading because of a limit, not because the model failed.
+ */
+const SIMPLER_READING_REASONS: ReadonlySet<string> = new Set(['cost_cap:user_minute', 'cost_cap:user_daily', 'cost_cap:global_daily']);
 
 export type CaptureChatErrorReason = 'message_required' | 'invalid_conversation_id' | 'conversation_not_found' | 'edit_invalid' | 'invalid_body';
 
@@ -231,6 +237,14 @@ export interface CaptureChatResponse {
    * then; never which counter, never a number.
    */
   dailyAiLimitReached?: true;
+  /**
+   * V3-F34-05 / V3-F04-22: a smart-reading limit was hit — the person's
+   * minute or daily cap, or the service's daily one — so this answer came
+   * from the simpler (rules) reading. Present only then; never which
+   * counter, never a number. `dailyAiLimitReached` keeps its own meaning for
+   * older app builds.
+   */
+  simplerReading?: true;
 }
 
 /** The edit lost its proposal revision; the route returns this answer verbatim in a 409. */
@@ -569,6 +583,8 @@ export async function chatMobileCapture(
   let modelKindHints: Array<'habit' | 'goal'> = [];
   // CA3.10: set when the model was refused for a spent daily allowance.
   let dailyAiLimitReached = false;
+  // V3-F34-05: set when the model was refused for any smart-reading limit.
+  let simplerReading = false;
 
   /**
    * The answer: the proposal with its clashes on each item, and the reply
@@ -621,6 +637,7 @@ export async function chatMobileCapture(
     const answer: CaptureChatResponse = {
       conversationId: conversation.conversationId, reply, asked, engine, proposal, turns: kept, ...(followUp ? { followUp } : {}),
       ...(dailyAiLimitReached && engine === 'rules' ? { dailyAiLimitReached: true as const } : {}),
+      ...(simplerReading && engine === 'rules' ? { simplerReading: true as const } : {}),
     };
     const receiptProposal = proposal ? await readMobileChatProposal(proposal.proposalId, uid) : null;
     await conversations.put(uid, {
@@ -710,6 +727,7 @@ export async function chatMobileCapture(
         // produced nothing, so nothing is paid for twice.
         answer = null;
         if (error instanceof LLMUnavailableError && DAILY_CAP_REASONS.has(error.reason)) dailyAiLimitReached = true;
+        if (error instanceof LLMUnavailableError && SIMPLER_READING_REASONS.has(error.reason)) simplerReading = true;
         if (attempt > 0 || !(error instanceof LLMUnavailableError) || !CHAT_RETRY_REASONS.has(error.reason)) break;
       }
     }

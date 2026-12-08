@@ -851,8 +851,8 @@ export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: Capt
             <Txt size={13} color={p.mu} testID="capture-ai-disclosure-body">{isolateLatinRuns(t.aiDisclosure)}</Txt>
             <Txt size={13} color={p.mu}>{t.aiDisclosureKept}</Txt>
           </View> : null}
-          {/* CA3.10: the day's model allowance is spent; said once, calmly,
-              while the rules keep answering. */}
+          {/* CA3.10: the smart reading's allowance is spent, for the day or
+              the minute; said once, calmly, while the rules keep answering. */}
           <LiveRegion>{state.dailyAiLimitReached ? (
             <Txt size={13} color={p.mu} lh={1.5} testID="capture-ai-daily-limit">{t.chatAiDailyLimit}</Txt>
           ) : null}</LiveRegion>

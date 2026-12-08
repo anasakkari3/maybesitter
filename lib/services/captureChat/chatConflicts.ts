@@ -36,7 +36,8 @@ import type { WeeklyBlockOccurrenceContract } from '../../../src/contracts/v1/we
 import type { TimeInterval } from '../../../src/contracts/v1/planningContracts';
 import { instantFromLocal, localTimeSpecFor } from '../../../src/extraction/timeLexicon';
 import { intervalsOverlap } from '../../planning/shared/time';
-import { listBusyBlocks, type BusyBlock, type BusySourceKind } from '../../calendar/busyBlocks';
+import { listBusyBlocks, readBusyKindCounts, type BusyBlock, type BusySourceKind } from '../../calendar/busyBlocks';
+import { getStorage } from '../../storage';
 import { listWeeklyBlockOccurrences } from '../../weeklyBlocks/weeklyBlockService';
 import { listActiveFixtureCommitments } from '../../football/projectFixtures';
 import { getParticipantStateSnapshot } from '../mobile/participantState';
@@ -86,17 +87,19 @@ export async function readPersonSchedule(uid: string, now: Date): Promise<Person
     startsAt: new Date(now.getTime() - DAY_MS).toISOString(),
     endsAt: new Date(now.getTime() + SCHEDULE_AHEAD_DAYS * DAY_MS).toISOString(),
   };
-  const [state, fixtures, weekly, busy] = await Promise.all([
+  const [state, fixtures, weekly, busy, counts] = await Promise.all([
     orNothing(() => getParticipantStateSnapshot(uid), null),
     orNothing(() => listActiveFixtureCommitments(uid), []),
     orNothing(() => listWeeklyBlockOccurrences(uid, window), []),
     orNothing(() => listBusyBlocks(uid, window), []),
+    // A calendar whose switch is off names no clash (owner decision 2026-12-08).
+    orNothing(() => readBusyKindCounts(getStorage(), uid), () => false),
   ]);
   return {
     commitments: state ? Object.values(state.commitments) : [],
     fixtureIds: new Set(fixtures.map((fixture) => fixture.commitmentId)),
     weekly,
-    busy: busy.filter((block) => !block.allDay && SERVER_CALENDAR_KINDS.has(block.sourceKind)),
+    busy: busy.filter((block) => !block.allDay && SERVER_CALENDAR_KINDS.has(block.sourceKind) && counts(block.sourceKind)),
   };
 }
 

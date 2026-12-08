@@ -2139,6 +2139,14 @@ export function useTrustAction() {
       }
       void client.invalidateQueries({ queryKey: queryKeys.trust(forUid) }, { cancelRefetch: true });
       void client.invalidateQueries({ queryKey: ['user', forUid, 'nextStep'] });
+      // A calendar switch stops or restarts its busy time at once on the server
+      // (owner decision 2026-12-08): the busy read, the links and the plan
+      // built on them are stale from here.
+      if (action.type === 'set_calendar_consent' || action.type === 'set_ics_consent') {
+        void client.invalidateQueries({ queryKey: ['user', forUid, 'calendar', 'serverBusy'] });
+        void client.invalidateQueries({ queryKey: queryKeys.icsFeeds(forUid) });
+        void client.invalidateQueries({ queryKey: ['user', forUid, 'plan'] });
+      }
     },
   });
 }
@@ -2252,11 +2260,17 @@ export function useSetRecommendationConsent() {
         recommendations: { ...saved.recommendations, asked: true },
       } : current);
     },
-    onSettled: () => {
+    onSettled: (saved) => {
       void client.invalidateQueries({ queryKey: queryKeys.consents(uid) });
       // The next step is gated on this answer, so it is wrong the moment it
       // changes.
       void client.invalidateQueries({ queryKey: ['user', uid, 'nextStep'] });
+      // So are a watcher's suggestion cards (owner decision 2026-12-08): after
+      // «وقّف» they go at once, not at the next read.
+      if (saved?.recommendations.state === 'declined') {
+        client.setQueryData<{ success: true; proposals: unknown[] }>(['user', uid, 'watcherProposals'], (current) => (current ? { ...current, proposals: [] } : current));
+      }
+      void client.invalidateQueries({ queryKey: ['user', uid, 'watcherProposals'] });
     },
   });
 }

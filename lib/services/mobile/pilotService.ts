@@ -23,6 +23,7 @@ import {
 } from './nextStepAccess';
 import {
   appendNextStepDecision,
+  deferredCommitments,
   hiddenCommitmentIds,
   listRecentNextStepDecisions,
   preparationKey,
@@ -69,6 +70,7 @@ type MobileTrustAction =
   | { type: 'set_recommendation_consent'; granted?: unknown }
   | { type: 'set_analytics_consent'; granted?: unknown }
   | { type: 'set_calendar_consent'; granted?: unknown }
+  | { type: 'set_ics_consent'; granted?: unknown }
   | { type: 'set_quiet_mode'; enabled?: unknown }
   | { type: 'revoke' }
   | { type: 'delete' };
@@ -133,6 +135,7 @@ function trustAction(value: unknown, at: string): PilotTrustAction {
       if (typeof action.granted !== 'boolean') throw new Error('granted must be boolean');
       return { type: action.type, granted: action.granted, at };
     case 'set_calendar_consent':
+    case 'set_ics_consent':
       if (typeof action.granted !== 'boolean') throw new Error('granted must be boolean');
       return { type: action.type, granted: action.granted, at };
     case 'set_quiet_mode':
@@ -287,7 +290,19 @@ export async function nextStepContextFor(
   };
 }
 
+/**
+ * The next-step answer, with the steps the person put off (owner decision
+ * 2026-12-08): «مش هلّق» lives on the server, so a killed app's fallback card
+ * still knows what not to bring back. Every answer carries it, silent ones
+ * too: the fallback card is drawn whatever the exposure says.
+ */
 export async function getMobileNextStep(participantId: string, input: MobilePilotSource) {
+  const answer = await nextStepAnswer(participantId, input);
+  const now = new Date();
+  return { ...answer, deferredSteps: deferredCommitments(await listRecentNextStepDecisions(participantId, now), now) };
+}
+
+async function nextStepAnswer(participantId: string, input: MobilePilotSource) {
   const now = new Date();
   const at = now.toISOString();
   const access = await nextStepAccessFor(participantId, at);
@@ -659,13 +674,22 @@ export async function updateMobilePilotTrust(participantId: string, input: Mobil
   const action = trustAction(input.action, at);
   if (action.type === 'revoke') {
     await stopSuggestionsAndLearning(participantId, at);
+    // Owner decision 2026-12-08: the stop also turns the anonymous usage
+    // analytics off — never the account, the plan, quiet mode or reminders.
+    // After the two consents, so a failure here leaves less switched on.
+    const trust = await applyTrustAction(participantId, { type: 'set_analytics_consent', granted: false, at }, {
+      stampAtApply: true,
+      audit: createPilotAuditEvent({
+        version: 'v1', eventType: 'consent_changed', participantId, occurredAt: at, outcome: 'recorded', reasonCode: 'stop_sharing',
+      }),
+    });
     return {
       success: true,
       participantId,
-      trust: access.trust,
-      exposure: access.decision,
+      trust,
+      exposure: exposureFor(trust),
       whatKnows: buildWhatMaybeSitterKnows({
-        trust: access.trust,
+        trust,
         confirmedCommitmentCount: await confirmedCommitmentCount(participantId),
       }),
     };
@@ -730,6 +754,20 @@ async function stoppedByTheAccount(participantId: string, revokedAt: string): Pr
   return (await listAuditEvents(participantId)).some((event) => event.eventType === 'revoked'
     && event.reasonCode === 'revoke'
     && Math.abs(lockedAt - Date.parse(event.occurredAt)) <= SELF_STOP_LINE_WINDOW_MS);
+}
+
+/**
+ * Quiet mode as it was before the old «وقّف» forced it on (owner decision
+ * 2026-12-08). The trust record kept no copy, but every switch of quiet mode
+ * wrote one `quiet_mode_changed` line and the switch only ever sends the
+ * opposite of what it shows, from off at creation: an odd count of lines
+ * before the lock means it was on. Unknown (no line) is off.
+ */
+async function quietModeBeforeLock(participantId: string, revokedAt: string): Promise<boolean> {
+  const lockedAt = Date.parse(revokedAt);
+  const switches = (await listAuditEvents(participantId)).filter((event) => event.eventType === 'quiet_mode_changed'
+    && Date.parse(event.occurredAt) <= lockedAt).length;
+  return switches % 2 === 1;
 }
 
 function operatorRevoked(): MobilePilotError {
@@ -812,7 +850,7 @@ export async function resumeRevokedAccount(participantId: string, options: Resum
   }
   let trust: PilotTrustState;
   try {
-    trust = await applyTrustAction(participantId, { type: 'resume', at }, {
+    trust = await applyTrustAction(participantId, { type: 'resume', at, quietMode: await quietModeBeforeLock(participantId, lockedAt) }, {
       stampAtApply: true,
       audit: createPilotAuditEvent({
         version: 'v1',

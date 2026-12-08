@@ -598,6 +598,10 @@ export const captureChatSchema = z.object({
   // CA3.10: present (true) only when the day's model allowance is spent and
   // this answer came from the rules; absent from an older server.
   dailyAiLimitReached: z.literal(true).optional(),
+  // Present (true) when the smart reading's minute or day allowance is spent
+  // and the rules read this turn (owner decision 2026-12-08). Older servers
+  // send only `dailyAiLimitReached`.
+  simplerReading: z.literal(true).optional(),
 }).transform(({ asked, followUp: rawFollowUp, ...rest }): typeof rest & {
   asked?: CaptureChatAsked | null | undefined; followUp?: CaptureChatFollowUp;
 } => {

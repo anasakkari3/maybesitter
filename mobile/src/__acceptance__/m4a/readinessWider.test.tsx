@@ -216,6 +216,31 @@ describe('M4a readiness fails closed', () => {
     },
   );
 
+  // Owner decision 2026-12-08 (QA v3 V3-F17-02): a calendar whose switch is
+  // off is said to be disconnected, not unknown, and its time is not busy.
+  it('a calendar switched off reads as disconnected, and the day is free, not unknown', async () => {
+    harness = await prepareCalendar((scenario) => {
+      scenario.busy = { status: 200, body: { ...completeBusy, sources: [], calendarOff: true } };
+    });
+    await renderCalendar(harness);
+    await press('calendar-day-2030-03-30');
+    await press('calendar-filter-free');
+
+    await waitFor(() => expect(screen.queryByTestId('calendar-off')).not.toBeNull());
+    expect(screen.getByText(en.yCalendarOff)).toBeTruthy();
+    expect(screen.queryByTestId('calendar-free-unknown')).toBeNull();
+    expectGapEnding('2030-03-30', '08:00', '22:00');
+  });
+
+  it('says nothing of a disconnected calendar while the server does not', async () => {
+    harness = await prepareCalendar(() => {});
+    await renderCalendar(harness);
+    await press('calendar-day-2030-03-30');
+    await press('calendar-filter-free');
+    expectGapEnding('2030-03-30', '08:00', '22:00');
+    expect(screen.queryByTestId('calendar-off')).toBeNull();
+  });
+
   it('M4A-R10-002 a manual block outside the selected day does not make that day incomplete', async () => {
     harness = await prepareCalendar((scenario) => {
       scenario.busy = {

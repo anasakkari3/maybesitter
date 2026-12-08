@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import { seedLiveAccount } from '../../support/liveAccount.ts';
 import { applyParticipantCommands, readParticipantState } from '../../../lib/services/mobile/participantState.ts';
 import { replaceBusyBlocks } from '../../../lib/calendar/busyBlocks.ts';
+import { applyTrustAction } from '../../../lib/pilot/pilotTrustStore.ts';
 import { createWeeklyBlock } from '../../../lib/weeklyBlocks/weeklyBlockService.ts';
 import { PERSONALIZATION_CONSENT_VERSION, setPersonalizationConsent } from '../../../lib/consents/personalizationConsentService.ts';
 import { upsertFixtures } from '../../../lib/football/fixtureStore.ts';
@@ -197,6 +198,9 @@ export async function allCommitments(uid: string): Promise<any[]> {
  */
 export async function addDeviceBusy(uid: string, blocks: Interval[], window?: Interval, sourceId = 'device:gate-m4b'): Promise<void> {
   const coverage = window ?? { startsAt: at(TODAY, '00:00'), endsAt: at('2026-10-28', '00:00') };
+  // The phone calendar's busy time is stored and counted only under its
+  // switch (owner decision 2026-12-08); the real route refuses it otherwise.
+  await applyTrustAction(uid, { type: 'set_calendar_consent', granted: true, at: new Date().toISOString() });
   await replaceBusyBlocks(uid, sourceId, coverage,
     blocks.map((block, index) => ({ blockId: `${sourceId}-${index}`, sourceId, sourceKind: 'device', startAt: block.startsAt, endAt: block.endsAt, allDay: false }) as any),
     { platform: 'ios', now: new Date() } as any);

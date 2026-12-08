@@ -42,5 +42,6 @@
   "exposure": {
     "allowed": true,
     "reason": "authorized"
-  }
+  },
+  "deferredSteps": []
 }

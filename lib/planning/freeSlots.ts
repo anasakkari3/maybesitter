@@ -18,6 +18,7 @@ import type { IntegrationConnectionRecord } from '../../src/contracts/v1/integra
 import type { IcsFeedDocument } from '../calendar/icsFeeds';
 import { icsFeedReadStatus, type IcsFeedReadStatus } from '../calendar/icsFeedStatus';
 import {
+  readBusyKindCounts,
   readCalendarSource,
   readPlanningBusyState,
   type BusySourceReplacementFence,
@@ -250,9 +251,11 @@ async function defaultScheduleReader(
   now: string = new Date().toISOString(),
 ): Promise<FreeSlotSchedule> {
   try {
+    // The switches once, for both the rows and the sources below.
+    const counts = await readBusyKindCounts(storage, uid);
     const [commitments, planningBusy, weeklyBlocks, routineProfile, feeds, google, googleFence] = await Promise.all([
       sourceRead('commitments', async () => Object.values((await loadDomainState(storage, uid)).commitments)),
-      sourceRead('busyBlocks', () => readPlanningBusyState(uid, window, { storage })),
+      sourceRead('busyBlocks', () => readPlanningBusyState(uid, window, { storage, kindCounts: counts })),
       sourceRead('weeklyBlocks', () => listWeeklyBlockScheduleOccurrences(uid, window, { storage, now: new Date(now) })),
       sourceRead('routineProfile', () => readRoutineProfile(uid, { storage })),
       storage.list<IcsFeedDocument>(userCol(uid, ICS_FEEDS), { limit: 5 }),
@@ -264,7 +267,10 @@ async function defaultScheduleReader(
       ...feeds.map(({ data: feed }) => readCalendarSource(uid, `ics:${feed.feedId}`, { storage })),
     ]);
     const registrations = new Map(planningBusy.registrations.map((row) => [row.sourceId, row] as const));
-    const deviceSources = planningBusy.sources.filter((source) => source.kind === 'device');
+    // A source whose switch is off is not a source this answer waits on (owner
+    // decision 2026-12-08, V3-F17-02): the calendar is disconnected, its busy
+    // time does not count, and the time is not «unknown» because of it.
+    const deviceSources = counts('device') ? planningBusy.sources.filter((source) => source.kind === 'device') : [];
     const coverage: FreeSlotCoverage[] = deviceSources.map((source) => {
       const registration = registrations.get(source.sourceId);
       const generationMatches = planningBusy.choice === null || source.choiceGeneration === planningBusy.choice.generation;
@@ -282,10 +288,10 @@ async function defaultScheduleReader(
         coverageStatus: source.coverageStatus,
       };
     });
-    if (planningBusy.choice?.state === 'purging') {
+    if (counts('device') && planningBusy.choice?.state === 'purging') {
       coverage.push({ sourceId: 'device:purging', kind: 'device', windowStart: null, windowEnd: null, lifecycle: 'uploading' });
     }
-    if (liveGoogle(google)) {
+    if (counts('google') && liveGoogle(google)) {
       const certificate = googleSource?.m5Certificate;
       const certificateValid = planningBusy.choice === null || Boolean(certificate
         && certificate.v === 1
@@ -300,7 +306,7 @@ async function defaultScheduleReader(
         coverageStatus: certificateValid ? googleSource?.coverageStatus : 'stale',
       });
     }
-    for (let index = 0; index < feeds.length; index += 1) {
+    for (let index = 0; counts('ics') && index < feeds.length; index += 1) {
       const feed = feeds[index]!.data;
       const sourceId = `ics:${feed.feedId}`;
       const source = icsSources[index] ?? null;

@@ -6,10 +6,17 @@ import {
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
 import { readCalendarChoice } from '../../../../../../lib/calendar/calendarChoice';
+import { icsConsentOf } from '../../../../../../lib/pilot/closedPilotControls';
 
 export const dynamic = 'force-dynamic';
 
-async function projectCalendarChoice(uid: string, request: Request, response: Awaited<ReturnType<typeof getMobilePilotTrust>>) {
+/**
+ * The links switch is always answered (owner decision 2026-12-08, V3-F19-04):
+ * a record that never answered it apart follows the calendar's, and the app is
+ * told the result rather than left to guess it from a projected calendar value.
+ */
+async function projectCalendarChoice(uid: string, request: Request, raw: Awaited<ReturnType<typeof getMobilePilotTrust>>) {
+  const response = { ...raw, trust: { ...raw.trust, icsConsent: icsConsentOf(raw.trust) } };
   if (request.headers.get('x-maybesitter-calendar-choice') === '1' || !(await readCalendarChoice(uid))) return response;
   return {
     ...response,

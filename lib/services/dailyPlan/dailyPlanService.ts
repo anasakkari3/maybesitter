@@ -108,7 +108,7 @@ import { materializeHabitOccurrences } from '../../habits/materialize';
 import type { HabitDefinition, HabitHorizon, HabitOccurrence } from '../../../src/contracts/v1/habitContracts';
 import { createHabitServices } from '../habits/habitService';
 import { buildHabitPlanningRequest } from '../habits/habitPlanningAdapter';
-import { readBusyBlocksForPlanning } from '../../calendar/busyBlocks';
+import { busyKindCounts, readBusyBlocksForPlanning, type BusySourceKind } from '../../calendar/busyBlocks';
 import { explanationFactsFrom } from './explanationValidator';
 import { explainPlan, type ExplanationDeps } from './explanationService';
 import {
@@ -214,8 +214,8 @@ function storageOf(deps: DailyPlanDeps): StorageAdapter {
  * planner that treated one as blocking would answer "nothing fits" for a day
  * the user is perfectly able to work in.
  */
-function storedBusyBlocks(storage: StorageAdapter): BusyBlockReader {
-  return (uid, window) => readBusyBlocksForPlanning(uid, window, { storage });
+function storedBusyBlocks(storage: StorageAdapter, kindCounts?: (kind: BusySourceKind) => boolean): BusyBlockReader {
+  return (uid, window) => readBusyBlocksForPlanning(uid, window, { storage, ...(kindCounts ? { kindCounts } : {}) });
 }
 
 export interface DeliveryClaim {
@@ -529,6 +529,8 @@ export interface DailyPlanRequestPreload {
   /** Habit rules and stored outcomes for the dates this preload will compose. */
   readonly habitDefinitions: readonly HabitDefinition[];
   readonly habitOccurrences: readonly HabitOccurrence[];
+  /** The calendar switches from the same user document (owner decision 2026-12-08). */
+  readonly busyKindCounts?: (kind: BusySourceKind) => boolean;
 }
 
 export interface PlanMemoryFocus {
@@ -611,6 +613,7 @@ export async function preloadDailyPlanRequest(
     memoryFocus,
     habitDefinitions,
     habitOccurrences,
+    busyKindCounts: busyKindCounts((userDocument as { trust?: { calendarConsent?: unknown; icsConsent?: unknown } } | null)?.trust ?? null),
   };
 }
 
@@ -709,7 +712,7 @@ export async function composeDailyPlanRequest(
       habitServices.occurrences.listInRange(uid, date, date),
     ]);
   }
-  const busyBlocks = await (deps.busyBlocks ?? storedBusyBlocks(storage))(uid, dayHorizon(date, timezone));
+  const busyBlocks = await (deps.busyBlocks ?? storedBusyBlocks(storage, deps.preloaded?.busyKindCounts))(uid, dayHorizon(date, timezone));
 
   const { constraints: commitmentConstraints, config } = buildDailyPlanInput({
     uid,

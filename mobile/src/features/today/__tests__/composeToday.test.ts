@@ -5,7 +5,7 @@
  * name a different thing to do. These cases pin the reconciliation.
  */
 import { describe, expect, it } from '@jest/globals';
-import { composeToday, nextRecomposeAt, type NextStepInput, type PlanInput } from '../composeToday';
+import { composeToday, mergeDeferredSteps, nextRecomposeAt, type NextStepInput, type PlanInput } from '../composeToday';
 import { nextEventEndAfter } from '../../commitments/eventEnded';
 import { groupForToday, type CommitmentView, type TodayGroups } from '../../commitments/model';
 import type { Commitment } from '../../../api/schemas/common';
@@ -122,6 +122,34 @@ describe('a suggestion put off until later is not the fallback card either (V3-F
       deferredSteps: new Map([['a', '2026-11-19T09:47:00.000Z']]),
     });
     expect(m.primary).toMatchObject({ kind: 'fallback', item: { id: 'a' } });
+  });
+});
+
+describe('steps put off, kept on the server (owner decision 2026-12-08)', () => {
+  const NOW = new Date('2026-11-19T09:47:00.000Z');
+
+  it('after a cold start the server list alone keeps the step off the card', () => {
+    const deferredSteps = mergeDeferredSteps(new Map(), [{ commitmentId: 'a', until: '2026-11-19T15:00:00.000Z' }]);
+    const m = composeToday({
+      groups: groups({ must: [item('a', 'must')], should: [item('b')] }),
+      next: next(), plan: plan(), upcoming: [], now: NOW, deferredSteps,
+    });
+    expect(m.primary).toMatchObject({ kind: 'fallback', item: { id: 'b' } });
+  });
+
+  it('keeps the later time of the two, and a step only this session knows', () => {
+    const merged = mergeDeferredSteps(
+      new Map([['a', '2026-11-19T12:00:00.000Z'], ['c', '2026-11-19T13:00:00.000Z']]),
+      [{ commitmentId: 'a', until: '2026-11-19T15:00:00.000Z' }, { commitmentId: 'b', until: '2026-11-19T11:00:00.000Z' }],
+    );
+    expect(Object.fromEntries(merged)).toEqual({
+      a: '2026-11-19T15:00:00.000Z', b: '2026-11-19T11:00:00.000Z', c: '2026-11-19T13:00:00.000Z',
+    });
+  });
+
+  it('an older server, with no list, leaves the session\'s own', () => {
+    const local = new Map([['a', '2026-11-19T12:00:00.000Z']]);
+    expect(mergeDeferredSteps(local, undefined)).toBe(local);
   });
 });
 

@@ -43,6 +43,12 @@ const OLD = {
   declinedNote: '\u0627\u0644\u0627\u062c\u062a\u0645\u0627\u0639 \u0627\u0644\u0644\u064a \u0631\u0641\u0636\u062a\u0647 \u0628\u064a\u0636\u0644\u0651 \u0645\u062d\u0633\u0648\u0628 \u0645\u0634\u063a\u0648\u0644.',  // «الاجتماع اللي رفضته بيضلّ محسوب مشغول.»
   disconnectBody: '\u0628\u064a\u0648\u0642\u0651\u0641 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u062a\u0642\u0648\u064a\u0645 \u0648\u0628\u064a\u0645\u0633\u062d \u0627\u0644\u0623\u0648\u0642\u0627\u062a \u0627\u0644\u0645\u0634\u063a\u0648\u0644\u0629 \u0645\u0646 \u0647\u0627\u062f \u0627\u0644\u062a\u0644\u0641\u0648\u0646 \u0648\u0645\u0646 \u062d\u0633\u0627\u0628\u0643.',  // «بيوقّف قراءة التقويم وبيمسح الأوقات المشغولة من هاد التلفون ومن حسابك.»
 } as const;
+/**
+ * The disconnect sentence since the owner decision of 2026-12-08: only what
+ * came from the calendar goes; what was typed by hand stays. The why behind the
+ * disconnect button holds this one, not `OLD.disconnectBody`.
+ */
+const DISCONNECT_BODY = '\u0628\u064a\u0648\u0642\u0651\u0641 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u062a\u0642\u0648\u064a\u0645 \u0648\u0628\u064a\u0645\u0633\u062d \u0627\u0644\u0623\u0648\u0642\u0627\u062a \u0627\u0644\u0645\u0634\u063a\u0648\u0644\u0629 \u0627\u0644\u0644\u064a \u0625\u062c\u062a \u0645\u0646\u0647\u060c \u0645\u0646 \u0647\u0627\u062f \u0627\u0644\u062a\u0644\u0641\u0648\u0646 \u0648\u0645\u0646 \u062d\u0633\u0627\u0628\u0643.';  // `calendarDisconnectBody`
 /** The display name the plan fixes for an Android resource-id calendar name. */
 const PHONE_CALENDAR = '\u062a\u0642\u0648\u064a\u0645 \u0627\u0644\u062a\u0644\u0641\u0648\u0646';  // «تقويم التلفون»
 /** `calendarBusyCount` filled with `n`. */
@@ -271,11 +277,11 @@ describe('B2 calendar: the declined note and the disconnect explanation sit behi
   it('B2 calendar (Android): hidden until a why near the disconnect button is opened; the button and its confirm still work', async () => {
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
     await showReading();
-    expect(screenTexts().filter(text => text.includes(OLD.disconnectBody) || text.includes(OLD.declinedNote))).toEqual([]);
+    expect(screenTexts().filter(text => text.includes(DISCONNECT_BODY) || text.includes(OLD.declinedNote))).toEqual([]);
 
     await openEveryWhy();
     const bodies = screen.queryAllByTestId(/-why-body$/);
-    const disconnectWhy = bodies.find(body => hostText(body).includes(OLD.disconnectBody));
+    const disconnectWhy = bodies.find(body => hostText(body).includes(DISCONNECT_BODY));
     const declinedWhy = bodies.find(body => hostText(body).includes(OLD.declinedNote));
     expect(disconnectWhy).toBeDefined();
     expect(declinedWhy).toBeDefined();

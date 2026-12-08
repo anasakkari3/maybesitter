@@ -1,4 +1,5 @@
 import { ClarityConsent } from '../../clarity/ClarityConsent';
+import { useClarityConsent } from '../../clarity/ClarityProvider';
 import React, { useState } from 'react';
 import { ActivityIndicator, Linking, Platform, View } from 'react-native';
 import { useApp } from '../../state/AppContext';
@@ -24,7 +25,7 @@ import { SectionLabel, TextLink } from '../../ui/chrome';
 import { toggleFailureKey, userFacingMessage, type UserFacingKey } from '../../api/ui/userFacingMessage';
 import { useAnnounceOnIos } from '../../ui/announce';
 import { LiveRegion } from '../../ui/liveRegion';
-import type { PilotIncidentInput } from '../../api/schemas/trust';
+import { linksConsentAction, linksConsentOf, type PilotIncidentInput } from '../../api/schemas/trust';
 import { deviceCalendar } from '../calendar/deviceCalendar';
 import { useCalendarConnection } from '../calendar/calendarConnection';
 import { exportPhaseCopy, useExportMyData } from '../account/useExportMyData';
@@ -80,6 +81,22 @@ const INCIDENT_CATEGORIES: readonly PilotIncidentInput['category'][] = ['reliabi
  * next-step and the pattern-learning consents, through the same endpoints as
  * the switches above — and once both are off it offers them back. It never
  * sends `revoke`; the revoked screen stays for an account already locked.
+ *
+ * ── «وقّف مشاركتك» stops sharing too ─────────────────────────────
+ *
+ * Owner decision 2026-12-08: the card also turns off the usage counts (the
+ * analytics consent) and session recording (Clarity, stopped on this phone
+ * at the confirm). It still does not lock the account, the day plan or the
+ * reminders. Turning suggestions and learning back on does not turn sharing
+ * back on: those have their own switches above.
+ *
+ * ── Two calendar switches ────────────────────────────────────────
+ *
+ * Owner decision 2026-12-08 (QA v3 V3-F17-02, F19-04): the phone calendar
+ * and the shared links each have a switch, and each stops its busy time
+ * counting in the plan at once. Appointments typed by hand in the app stay.
+ * On an older server the links follow the phone calendar's switch
+ * (`linksConsentOf`).
  */
 export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: () => void }) {
   const { t, p, lang, actions } = useApp();
@@ -89,6 +106,7 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
   const uid = useAuth().user?.uid ?? null;
   const setPersonalization = useSetPersonalizationConsent();
   const trustAction = useTrustAction();
+  const clarity = useClarityConsent();
   const report = useReportPilotIncident();
   const exportData = useExportMyData();
   const [confirmRevoke, setConfirmRevoke] = useState(false);
@@ -158,6 +176,8 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
     setStopFailure(null);
     setLanded(null);
     setResumeOffered(state === 'granted');
+    // Recording stops on this phone at the confirm, whatever the server says.
+    if (state === 'declined') clarity?.setConsent(false);
     const suggestions = () => setRecommendations.mutateAsync({ state, version: versions.recommendations, ...context });
     const learning = () => asksPersonalization
       ? setPersonalization.mutateAsync({ state, version: versions.personalization!, ...context })
@@ -182,6 +202,17 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
       toggleFailureKey(error);
       setStopFailure(partial);
       return;
+    }
+    // Then the usage counts, which a stop turns off and a resume leaves alone.
+    // Unknown (the trust read failed) is sent too: off is what was asked.
+    if (state === 'declined' && trust.data?.trust.analyticsConsent !== false) {
+      try {
+        await trustAction.mutateAsync({ type: 'set_analytics_consent', granted: false });
+      } catch (error) {
+        toggleFailureKey(error);
+        setStopFailure('trustStopSharingPartial');
+        return;
+      }
     }
     if (state === 'declined') setLanded('stopped');
     else {
@@ -344,10 +375,11 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
           {state ? (
           <ServerToggle
             testID="trust-calendar"
-            title={t.trustCalendar}
+            title={t.trustCalendarPhone}
             // What is actually connected, not a fixed «مش موصول من هون»
-            // (UAT round 6, D-d, shot 845). A refusal is the card below.
-            body={calendarLine}
+            // (UAT round 6, D-d, shot 845); with nothing to report, what
+            // turning it off does. A refusal is the card below.
+            body={calendarLine ?? t.trustCalendarPhoneBody}
             // Off and still while the phone refuses, the same as Settings →
             // Calendar: consent alone reads and adds nothing, and a switch on
             // over the refusal card is a switch that lies (UAT round 6, shots
@@ -365,6 +397,18 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
               if (next) calendar.setAccess(await deviceCalendar.requestAccess());
               return record(trustAction.mutateAsync({ type: 'set_calendar_consent', granted: next }));
             }}
+          />
+          ) : null}
+          {state ? (
+          <ServerToggle
+            testID="trust-calendar-links"
+            title={t.trustCalendarLinks}
+            body={t.trustCalendarLinksBody}
+            value={linksConsentOf(state)}
+            // An older server has one switch for both: this one then moves
+            // the phone calendar's, so it waits on the same writes.
+            disabled={calendarWritePending}
+            onChange={next => record(trustAction.mutateAsync(linksConsentAction(state, next)))}
           />
           ) : null}
           {calendar.access === 'denied' ? (

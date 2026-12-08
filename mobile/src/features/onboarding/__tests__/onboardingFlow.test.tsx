@@ -21,7 +21,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { Linking, Platform, Text } from 'react-native';
 import * as notifications from 'expo-notifications';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
@@ -761,6 +761,27 @@ describe('finishing', () => {
     await pressTestId('onboarding-notifications-later');
     await waitFor(() => expect(screen.queryByText('THE APP')).not.toBeNull());
     expect(request).not.toHaveBeenCalled();
+  });
+
+  // Owner decision 2026-12-08: notifications the phone will not ask about
+  // again are said on the last step, with the way to the phone's settings.
+  it('says notifications are off, and opens the phone settings, when the phone will not ask again', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    jest.spyOn(notifications, 'getPermissionsAsync')
+      .mockResolvedValue({ status: 'denied', granted: false, canAskAgain: false, expires: 'never' } as never);
+    const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined as never);
+    await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, 'notifications');
+    await mountApp();
+    await waitFor(() => expect(screen.queryByTestId('onboarding-notifications-off')).not.toBeNull());
+    expect(screen.getByText(en.obNotifOff)).toBeTruthy();
+    await pressTestId('onboarding-notifications-open-settings');
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing about it while the phone can still ask', async () => {
+    await reachReminders();
+    await waitFor(() => expect(notifications.getPermissionsAsync).toHaveBeenCalled());
+    expect(screen.queryByTestId('onboarding-notifications-off')).toBeNull();
   });
 
   it('asks from the reminders step and from nowhere else in onboarding', () => {

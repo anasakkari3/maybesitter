@@ -7,6 +7,7 @@ import {
   createPilotTrustState,
   createPilotTrustIncident,
   decidePilotExposure,
+  icsConsentOf,
   requirePilotParticipantId,
   requirePilotTrustState,
 } from '../../lib/pilot/closedPilotControls.ts';
@@ -214,6 +215,52 @@ test('resume: clears a revoke with everything still off, is a no-op when not rev
   // Deleted is not revoked.
   const deleted = applyPilotTrustAction(revoked, { type: 'delete', at: after });
   assert.throws(() => applyPilotTrustAction(deleted, { type: 'resume', at: after }), /deleted pilot state/);
+});
+
+// Owner decision 2026-12-08: «رجّع حسابي» brings quiet mode back to what it was.
+test('resume: restores the quiet mode the account had before the old stop', () => {
+  const initial = createPilotTrustState('pilot-1', AT);
+  const later = new Date(Date.parse(AT) + 60_000).toISOString();
+  const after = new Date(Date.parse(AT) + 120_000).toISOString();
+  const revoked = applyPilotTrustAction(initial, { type: 'revoke', at: later });
+  assert.equal(revoked.quietMode, true, 'the old stop forced quiet mode on');
+  assert.equal(applyPilotTrustAction(revoked, { type: 'resume', at: after, quietMode: true }).quietMode, true);
+  assert.equal(applyPilotTrustAction(revoked, { type: 'resume', at: after, quietMode: false }).quietMode, false);
+  // Unknown is off, as before: the reminders of the person's own commitments come back.
+  assert.equal(applyPilotTrustAction(revoked, { type: 'resume', at: after }).quietMode, false);
+});
+
+// Owner decision 2026-12-08 (V3-F19-04): the phone calendar and the shared
+// calendar links are two switches.
+test('links consent: its own switch, following the calendar answer until it is set', () => {
+  const initial = createPilotTrustState('pilot-1', AT);
+  assert.equal(icsConsentOf(initial), false);
+  const t1 = new Date(Date.parse(AT) + 60_000).toISOString();
+  const t2 = new Date(Date.parse(AT) + 120_000).toISOString();
+  const t3 = new Date(Date.parse(AT) + 180_000).toISOString();
+  // A record from before the split: one switch answered both.
+  const legacy = { ...applyPilotTrustAction(initial, { type: 'set_calendar_consent', granted: true, at: t1 }) } as Record<string, unknown>;
+  delete legacy.icsConsent;
+  assert.equal(icsConsentOf(legacy as never), true);
+  assert.equal(icsConsentOf(requirePilotTrustState(legacy)), true, 'the reader keeps the old answer');
+  // Turning the phone calendar off keeps the links answer.
+  const phoneOff = applyPilotTrustAction(legacy as never, { type: 'set_calendar_consent', granted: false, at: t2 });
+  assert.equal(phoneOff.calendarConsent, false);
+  assert.equal(phoneOff.icsConsent, true);
+  // Turning the links off keeps the phone answer.
+  const linksOff = applyPilotTrustAction(
+    applyPilotTrustAction(phoneOff, { type: 'set_calendar_consent', granted: true, at: t3 }),
+    { type: 'set_ics_consent', granted: false, at: new Date(Date.parse(AT) + 240_000).toISOString() },
+  );
+  assert.equal(linksOff.calendarConsent, true);
+  assert.equal(linksOff.icsConsent, false);
+  assert.equal(requirePilotTrustState(JSON.parse(JSON.stringify(linksOff))).icsConsent, false);
+  // An older build only knows the one switch: turning it on reaches the links too.
+  assert.equal(icsConsentOf(applyPilotTrustAction(initial, { type: 'set_calendar_consent', granted: true, at: t1 })), true);
+  // A stop, a resume and a delete turn both off.
+  const later = new Date(Date.parse(AT) + 300_000).toISOString();
+  assert.equal(applyPilotTrustAction(phoneOff, { type: 'revoke', at: later }).icsConsent, false);
+  assert.equal(applyPilotTrustAction(phoneOff, { type: 'delete', at: later }).icsConsent, false);
 });
 
 // Review of #883: the operator's revoke is marked, and the account cannot undo it.

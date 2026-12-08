@@ -1680,6 +1680,44 @@ for (const [reason, flagged] of [
   });
 }
 
+/*
+ * V3-F34-05 / V3-F04-22 (owner decision 2026-12-08): when the smart reading
+ * is refused for a limit — the minute cap as well as either daily one — the
+ * rules answer says so with `simplerReading: true`. Never for a provider
+ * failure, never which counter, never a number. `dailyAiLimitReached` keeps
+ * its own meaning for older app builds (above).
+ */
+for (const [reason, flagged] of [
+  ['cost_cap:user_minute', true], ['cost_cap:user_daily', true], ['cost_cap:global_daily', true],
+  ['timeout', false], ['rate_limited', false], ['server_error', false],
+] as const) {
+  test(`a chat refused by ${reason} ${flagged ? 'marks the answer as the simpler reading' : 'does not mark the simpler reading'}`, async () => {
+    const model = scripted(new LLMUnavailableError(reason), new LLMUnavailableError(reason));
+    begin({ llmProviderFor: () => model.provider });
+    try {
+      const body = await chat(uidFor(`ChatSimpler${reason.length}${flagged}`), 'Remind me to call the dentist tomorrow at 5pm') as ChatBody & { simplerReading?: boolean };
+      assert.equal(body.engine, 'rules');
+      if (flagged) assert.equal(body.simplerReading, true);
+      else assert.equal('simplerReading' in body, false);
+      assert.equal(/\d/.test(JSON.stringify(body.simplerReading ?? '')), false, 'the flag carried a number');
+    } finally {
+      end();
+    }
+  });
+}
+
+test('a chat the model answered never carries the simpler-reading flag', async () => {
+  const model = scripted(answer('Dentist tomorrow at 5pm. Confirm below.', 'propose', [item('Call the dentist', TOMORROW, '17:00')]));
+  begin({ llmProviderFor: () => model.provider });
+  try {
+    const body = await chat(uidFor('ChatSimplerModel'), 'Remind me to call the dentist tomorrow at 5pm');
+    assert.equal(body.engine, 'model');
+    assert.equal('simplerReading' in body, false);
+  } finally {
+    end();
+  }
+});
+
 test('the retry is one call, and only while the budget still has room for it', async () => {
   const twice = scripted(new LLMUnavailableError('server_error'), new LLMUnavailableError('server_error'), answer('unused', 'propose', []));
   begin({ llmProviderFor: () => twice.provider });

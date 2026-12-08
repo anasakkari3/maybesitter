@@ -102,6 +102,12 @@ export const nextStepResponseSchema = z.object({
   exposure: exposureSchema.optional(),
   /** M5b-1 (R4.3): the fresh reading, and whether it made the pick lighter. */
   energy: nextStepEnergySchema.optional(),
+  /**
+   * The steps put off with «مش هلّق» that are still put off (owner decision
+   * 2026-12-08): kept on the server, so a fresh start still knows them.
+   * Absent from an older server.
+   */
+  deferredSteps: z.array(z.object({ commitmentId: z.string(), until: isoDateTime })).optional(),
 });
 
 export const nextStepDecisionResponseSchema = z.object({

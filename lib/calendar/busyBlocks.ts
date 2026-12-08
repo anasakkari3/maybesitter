@@ -101,6 +101,7 @@ import {
   userSubDoc,
 } from '../storage/paths';
 import { resolveM5aCapabilities } from '../release/m5aControls';
+import { icsConsentOf } from '../pilot/closedPilotControls';
 
 export { BUSY_BLOCKS, CALENDAR_SOURCES };
 
@@ -213,6 +214,12 @@ export interface BusyBlockDeps {
   storage?: StorageAdapter;
   /** Re-read inside every chunk and metadata transaction for fenced writers. */
   transactionGuard?: (tx: StorageTransaction) => Promise<void>;
+  /**
+   * The account's calendar switches, already read (`busyKindCounts`), for a
+   * caller holding the user document: a week's compose reads it once, not
+   * once per day. Absent, the planning read reads them itself.
+   */
+  kindCounts?: (kind: BusySourceKind) => boolean;
 }
 
 function storageOf(deps: BusyBlockDeps): StorageAdapter {
@@ -507,10 +514,33 @@ function visibleDeviceSource(
 }
 
 /**
+ * Which kinds of busy time the account's switches let count right now (owner
+ * decision 2026-12-08, QA v3 V3-F17-02 / V3-F19-04): the phone calendar's
+ * switch for the phone and Google, the links' own switch for the feeds. A
+ * switch off stops its rows counting at once, whatever is still stored; the
+ * times written by hand in the app and the weekly blocks are not a calendar
+ * and always count.
+ */
+export function busyKindCounts(
+  trust: { readonly calendarConsent?: unknown; readonly icsConsent?: unknown } | null | undefined,
+): (kind: BusySourceKind) => boolean {
+  const phone = trust?.calendarConsent === true;
+  const links = icsConsentOf(trust);
+  return (kind) => (kind === 'device' || kind === 'google' ? phone : kind === 'ics' ? links : true);
+}
+
+/** `busyKindCounts` for an account, from its user document. */
+export async function readBusyKindCounts(reader: StorageReader, uid: string): Promise<(kind: BusySourceKind) => boolean> {
+  const user = await reader.get<{ trust?: { calendarConsent?: unknown; icsConsent?: unknown } }>(userDoc(uid));
+  return busyKindCounts(user?.trust ?? null);
+}
+
+/**
  * The canonical planning snapshot. Display readers intentionally keep using
  * `listBusyBlocks`; this reader removes only device rows that M5a has not made
  * visible yet (or has revoked), while preserving old rows during a settled
- * source's conservative refresh/clear.
+ * source's conservative refresh/clear — and every row whose switch is off
+ * (`busyKindCounts`).
  */
 export async function readPlanningBusyState(
   uid: string,
@@ -518,11 +548,12 @@ export async function readPlanningBusyState(
   deps: BusyBlockDeps = {},
 ): Promise<PlanningBusyState> {
   const storage = storageOf(deps);
-  const [blocks, sourceRows, rawChoice, registrationRows] = await Promise.all([
+  const [blocks, sourceRows, rawChoice, registrationRows, counts] = await Promise.all([
     allBlocks(uid, deps),
     storage.list<CalendarSource>(userCol(uid, CALENDAR_SOURCES), { where: [['kind', '==', 'device']] }),
     storage.get<CalendarChoiceSnapshot>(calendarChoicePath(uid)),
     storage.list<DeviceRegistrationSnapshot>(userCol(uid, REGISTERED_DEVICE_SOURCES), { limit: 21 }),
+    deps.kindCounts ?? readBusyKindCounts(storage, uid),
   ]);
   const choice = validChoice(rawChoice);
   const sources = sourceRows.map((row) => row.data);
@@ -531,6 +562,7 @@ export async function readPlanningBusyState(
   const registrationBySource = new Map(registrations.map((row) => [row.sourceId, row] as const));
   return {
     blocks: blocks.filter((block) => (window === null || overlaps(block, window))
+      && counts(block.sourceKind)
       && (block.sourceKind !== 'device'
         || visibleDeviceSource(sourceById.get(block.sourceId), choice, registrationBySource.get(block.sourceId)))),
     sources,

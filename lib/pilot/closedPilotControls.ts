@@ -34,6 +34,16 @@ export interface PilotTrustState {
   recommendationConsent: boolean;
   analyticsConsent: boolean;
   calendarConsent: boolean;
+  /**
+   * The shared calendar links (ICS feeds), a switch of their own since the
+   * owner decision of 2026-12-08 (QA v3 V3-F19-04): until then the one
+   * `calendarConsent` answered for the phone's calendar and the links alike.
+   * Absent until the links are answered apart — a record written before the
+   * split, or one whose phone switch only ever went on — and then it follows
+   * `calendarConsent` (`icsConsentOf`). Written when the links switch moves,
+   * and when the phone's goes off, so the links do not follow it.
+   */
+  icsConsent?: boolean;
   firstValueAt: string | null;
   quietMode: boolean;
   revokedAt: string | null;
@@ -56,6 +66,8 @@ export type PilotTrustAction =
   | { type: 'set_analytics_consent'; granted: boolean; at: string }
   | { type: 'record_first_value'; at: string }
   | { type: 'set_calendar_consent'; granted: boolean; at: string }
+  /** The shared calendar links' own switch (owner decision 2026-12-08). */
+  | { type: 'set_ics_consent'; granted: boolean; at: string }
   | { type: 'set_quiet_mode'; enabled: boolean; at: string }
   /** `by: 'operator'` only from `revokeAccountAsOperator` (lib/pilot/operatorRevoke.ts). */
   | { type: 'revoke'; at: string; by?: 'operator' }
@@ -63,8 +75,10 @@ export type PilotTrustAction =
    * «رجّع حسابي» (QA v3): clears a `revokedAt` stamped by the old «وقّف»
    * (before #873). Never reachable from `POST /api/mobile/pilot/trust`; only
    * `POST /api/mobile/account/resume` sends it, for the caller's own account.
+   * `quietMode`: what quiet mode was before that stop forced it on (owner
+   * decision 2026-12-08); unknown is off.
    */
-  | { type: 'resume'; at: string }
+  | { type: 'resume'; at: string; quietMode?: boolean }
   | { type: 'delete'; at: string };
 
 export interface PilotExposureDecision {
@@ -157,6 +171,15 @@ export function requirePilotParticipantId(value: string): string {
   return requireUserId(value);
 }
 
+/**
+ * Whether the shared calendar links may be read and counted. A record written
+ * before the links had their own switch answers with the calendar's.
+ */
+export function icsConsentOf(trust: { readonly calendarConsent?: unknown; readonly icsConsent?: unknown } | null | undefined): boolean {
+  if (!trust) return false;
+  return typeof trust.icsConsent === 'boolean' ? trust.icsConsent : trust.calendarConsent === true;
+}
+
 export function createPilotTrustState(participantId: string, at: string): PilotTrustState {
   requirePilotParticipantId(participantId);
   requireIsoTime(at);
@@ -180,10 +203,12 @@ export function requirePilotTrustState(value: unknown): PilotTrustState {
   }
   requireIsoTime(state.updatedAt);
   if (state.revokedBy !== undefined && state.revokedBy !== 'operator') throw new Error('revokedBy must be operator when present');
+  if (state.icsConsent !== undefined && typeof state.icsConsent !== 'boolean') throw new Error('icsConsent must be boolean when present');
   return {
     version: 'v1', participantId: state.participantId,
     recommendationConsent: state.recommendationConsent, analyticsConsent: state.analyticsConsent,
-    calendarConsent: state.calendarConsent, firstValueAt: state.firstValueAt,
+    calendarConsent: state.calendarConsent, ...(state.icsConsent !== undefined ? { icsConsent: state.icsConsent } : {}),
+    firstValueAt: state.firstValueAt,
     quietMode: state.quietMode, revokedAt: state.revokedAt,
     ...(state.revokedBy === 'operator' ? { revokedBy: 'operator' as const } : {}),
     deletedAt: state.deletedAt,
@@ -238,27 +263,39 @@ export function applyPilotTrustAction(state: PilotTrustState, action: PilotTrust
       // Settings, Trust or the calendar-feed screen. Refusing it left a new
       // account unable to connect its calendar at all. The revoke/delete and
       // backdating guards above still order it.
-      return { ...state, calendarConsent: action.granted, updatedAt: action.at };
+      // The links keep their own answer: when the phone's goes off and the
+      // links were never answered apart, their answer is written down first,
+      // so they do not follow it off. Going on leaves an unanswered links
+      // switch following, so a build that only knows the one switch (the
+      // links screen of every installed app sends this action) still works.
+      return {
+        ...state,
+        ...(!action.granted && state.icsConsent === undefined ? { icsConsent: icsConsentOf(state) } : {}),
+        calendarConsent: action.granted, updatedAt: action.at,
+      };
+    case 'set_ics_consent':
+      return { ...state, icsConsent: action.granted, updatedAt: action.at };
     case 'set_quiet_mode':
       return { ...state, quietMode: action.enabled, updatedAt: action.at };
     case 'revoke':
       return {
-        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false,
+        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: false,
         quietMode: true, revokedAt: state.revokedAt ?? action.at, updatedAt: action.at,
         ...(action.by === 'operator' ? { revokedBy: 'operator' as const } : {}),
       };
     case 'resume':
       // Back to a working account, with nothing switched on that the person
-      // did not turn on again themselves: the three consents stay off. Quiet
-      // mode goes back off because the old revoke forced it on, and it is what
-      // silences the reminders of the person's own commitments (pushAccess).
+      // did not turn on again themselves: the consents stay off. Quiet mode
+      // goes back to what it was before the old revoke forced it on (owner
+      // decision 2026-12-08); unknown is off, because it is what silences the
+      // reminders of the person's own commitments (pushAccess).
       return {
-        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false,
-        quietMode: false, revokedAt: null, updatedAt: action.at,
+        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: false,
+        quietMode: action.quietMode ?? false, revokedAt: null, updatedAt: action.at,
       };
     case 'delete':
       return {
-        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false,
+        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: false,
         quietMode: true, deletedAt: action.at, updatedAt: action.at,
       };
   }

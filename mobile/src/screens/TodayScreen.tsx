@@ -29,7 +29,7 @@ import { busyAt } from '../features/calendar/conflicts';
 import type { DeviceBusyBlock } from '../features/calendar/busyBlocks';
 import { TodayPlanRow } from '../features/plan/TodayPlanRow';
 import { drawnAt, drawnClockAt, drawnWhenLine, dueAsideText, laterWhen, placeView, savedPlacements, withAcceptedPlan } from '../features/plan/savedPlacement';
-import { composeToday, isPostponedAway, nextRecomposeAt, type Primary } from '../features/today/composeToday';
+import { composeToday, isPostponedAway, mergeDeferredSteps, nextRecomposeAt, type Primary } from '../features/today/composeToday';
 import { Btn, Pill, SaidWords, Txt } from '../ui/primitives';
 import { forbiddenReason, userFacingMessage } from '../api/ui/userFacingMessage';
 import { AvatarButton, SectionLabel, Tag, TextLink, priorityTagKind } from '../ui/chrome';
@@ -169,7 +169,9 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
   // …and at the next instant a postponed item comes back (CA2.1): then it is
   // the card again and its row stops saying «بترجع».
   // …and when a step put off with «مش هلّق» may be the card again (V3-F11-04).
-  const deferredSteps = useDeferredNextSteps();
+  const sessionDeferred = useDeferredNextSteps();
+  const serverDeferred = next.data?.deferredSteps;
+  const deferredSteps = useMemo(() => mergeDeferredSteps(sessionDeferred, serverDeferred), [sessionDeferred, serverDeferred]);
   const nextEnd = useMemo(() => nextRecomposeAt({
     open: [...groups.must, ...groups.should, ...groups.nice], upcoming: upcomingViews, deferredSteps, nowMs: clockMs,
   }), [groups, upcomingViews, clockMs, deferredSteps]);
