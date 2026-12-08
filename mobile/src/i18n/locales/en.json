@@ -316,6 +316,7 @@
   "obContinue": "Continue",
   "obBack": "Back",
   "obSkip": "Skip for now",
+  "obSkipRest": "Skip the rest",
   "obConsentTitle": "What may MaybeSitter use?",
   "obConsentLede": "Each choice is separate, and you can change it in Settings.",
   "obRecTitle": "Suggest one next step",

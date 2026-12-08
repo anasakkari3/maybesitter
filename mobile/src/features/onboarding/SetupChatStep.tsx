@@ -147,6 +147,7 @@ export function SetupChatStep({
       [question.id]: toggleChipAmong(current[question.id], label, chipSeparator(lang), chipRule),
     }));
 
+  const skipLabel = next !== null ? t.obSkipRest : t.obSkip;
   const primary = next !== null
     ? { label: t.obSetupNext, onPress: () => onIndexChange(next), disabled: overCap }
     : answered > 0
@@ -235,14 +236,16 @@ export function SetupChatStep({
         </Txt>
       </View>
 
+      {/* It ends the whole setup, not this one question (V3-F03-02): while
+          questions remain after this one, it says it skips the rest. */}
       <Btn
         testID="setup-skip"
-        label={t.obSkip}
+        label={skipLabel}
         onPress={onSkip}
         scaleTo={0.98}
         style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Txt size={15} color={p.mu}>{t.obSkip}</Txt>
+        <Txt size={15} color={p.mu}>{skipLabel}</Txt>
       </Btn>
     </OnboardingChrome>
   );
