@@ -1108,19 +1108,18 @@ export function useCommitmentAction() {
 export function useLocalCompletion() {
   const client = useQueryClient();
   const uid = useUid();
+  const change = (id: string, fields: Record<string, unknown>) => {
+    client.setQueriesData({ queryKey: ['user', uid, 'commitments'] }, (data: unknown) => {
+      if (!data || typeof data !== 'object' || !Array.isArray((data as { items?: unknown }).items)) return data;
+      const list = data as { items: { id?: unknown }[] };
+      return { ...list, items: list.items.map((item) => (item && item.id === id ? { ...item, ...fields } : item)) };
+    });
+  };
   return {
-    mark: (id: string, now: Date = new Date()) => {
-      client.setQueriesData({ queryKey: ['user', uid, 'commitments'] }, (data: unknown) => {
-        if (!data || typeof data !== 'object' || !Array.isArray((data as { items?: unknown }).items)) return data;
-        const list = data as { items: { id?: unknown }[] };
-        return {
-          ...list,
-          items: list.items.map((item) => (item && item.id === id
-            ? { ...item, status: 'completed', completedAt: now.toISOString() }
-            : item)),
-        };
-      });
-    },
+    mark: (id: string, now: Date = new Date()) => change(id, { status: 'completed', completedAt: now.toISOString() }),
+    // The same window for a drop and a postpone (QA v3 V3-F12-01, V3-F11-02).
+    markDropped: (id: string, now: Date = new Date()) => change(id, { status: 'dropped', droppedAt: now.toISOString() }),
+    markPostponed: (id: string, until: string) => change(id, { currentAckState: 'postponed', postponedUntil: until }),
     restore: (id: string) => invalidateCommitments(client, uid, id),
   };
 }
@@ -2711,9 +2710,22 @@ export function usePatchMemory() {
     patchMemory(input.id, input.content, asAccount(uid)), (input) => input.id);
 }
 
+/**
+ * A goal's delete also takes its plan's open steps and habits (V3-F22-12), so
+ * the lists that show them are read again after it.
+ */
 export function useDeleteMemory() {
+  const client = useQueryClient();
   const uid = useUid();
-  return useMemoryMutation((id: string) => deleteMemory(id, asAccount(uid)), (id) => id);
+  return useMemoryMutation(async (input: string | { id: string; keepHabits?: boolean }) => {
+    const target = typeof input === 'string' ? { id: input } : input;
+    const result = await deleteMemory(target.id, { ...asAccount(uid), ...(target.keepHabits ? { keepHabits: true } : {}) });
+    invalidateCommitments(client, uid);
+    void client.invalidateQueries({ queryKey: queryKeys.habits(uid) });
+    void client.invalidateQueries({ queryKey: ['user', uid, 'plan'] });
+    void client.invalidateQueries({ queryKey: ['user', uid, 'goalExecution'] });
+    return result;
+  }, (input) => (typeof input === 'string' ? input : input.id));
 }
 
 export function useDeleteAllMemory() {

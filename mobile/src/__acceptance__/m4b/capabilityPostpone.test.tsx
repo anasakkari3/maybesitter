@@ -1,6 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, screen, waitFor } from '@testing-library/react-native';
+import { flushPendingCommits } from '../../state/undoWindow';
 import { TodayScreen } from '../../screens/TodayScreen';
 import {
   ITEM_ID,
@@ -19,6 +20,12 @@ import {
   type RecordedRequest,
   type RouteReply,
 } from './harness';
+
+/** Sends what the toast's «رجّعها» window holds (QA v3, owner decision A). */
+async function releaseHeld(): Promise<void> {
+  await act(async () => { await flushPendingCommits(); });
+}
+
 
 jest.mock('expo-localization', () => ({
   getCalendars: jest.fn(() => [{ timeZone: 'Asia/Jerusalem' }]),
@@ -80,6 +87,7 @@ describe('M4b capability fail closed', () => {
     await showToday(request => request.path === '/api/mobile/capabilities/m4b' ? probe : undefined);
     await accessibilityAction(`today-item-${ITEM_ID}`, 'postpone');
 
+    await releaseHeld();
     await waitFor(() => expect(harness!.server.matching('POST', new RegExp(`/commitments/${ITEM_ID}/actions$`))).toHaveLength(1));
     expectLegacyPostpone(firstRequest(harness!, 'POST', new RegExp(`/commitments/${ITEM_ID}/actions$`)));
     expect(harness!.server.matching('GET', /\/capabilities\/m4b$/)).not.toHaveLength(0);
@@ -96,6 +104,7 @@ describe('M4b capability fail closed', () => {
     await accessibilityAction(`today-item-${ITEM_ID}`, 'postpone');
     expect(harness!.server.matching('POST', new RegExp(`/commitments/${ITEM_ID}/actions$`))).toHaveLength(0);
     await act(async () => { jest.advanceTimersByTime(1_501); });
+    await releaseHeld();
     await waitFor(() => expect(harness!.server.matching('POST', new RegExp(`/commitments/${ITEM_ID}/actions$`))).toHaveLength(1));
     expectLegacyPostpone(firstRequest(harness!, 'POST', new RegExp(`/commitments/${ITEM_ID}/actions$`)));
   });
@@ -111,6 +120,7 @@ describe('M4b capability fail closed', () => {
 
     await accessibilityAction(`today-item-${ITEM_ID}`, 'postpone');
     await waitFor(() => expect(harness!.server.matching('GET', /\/capabilities\/m4b$/)).toHaveLength(2));
+    await releaseHeld();
     await waitFor(() => expect(harness!.server.matching('POST', new RegExp(`/commitments/${ITEM_ID}/actions$`))).toHaveLength(1));
     expect(screen.queryByTestId('postpone-sheet')).toBeNull();
   });
@@ -154,6 +164,7 @@ describe('R3.3 smart postpone', () => {
     expect(screen.queryByTestId('postpone-slot-3')).toBeNull();
     expect(screen.queryByTestId('postpone-custom')).not.toBeNull();
     await press('postpone-slot-1');
+    await releaseHeld();
     await waitFor(() => expect(harness!.server.matching('POST', new RegExp(`/commitments/${ITEM_ID}/actions$`))).toHaveLength(1));
     expect(firstRequest(harness, 'POST', new RegExp(`/commitments/${ITEM_ID}/actions$`)).body).toMatchObject({
       action: 'postpone', postponedUntil: SLOTS[1]!.startsAt, fromSlot: true, slotToken: SLOTS[1]!.slotToken,
@@ -182,6 +193,7 @@ describe('R3.3 smart postpone', () => {
     await waitFor(() => expect(screen.queryByTestId('postpone-custom-confirm')).not.toBeNull());
     await press('postpone-custom-confirm');
 
+    await releaseHeld();
     await waitFor(() => expect(harness!.server.matching('POST', new RegExp(`/commitments/${ITEM_ID}/actions$`))).toHaveLength(1));
     const body = firstRequest(harness, 'POST', new RegExp(`/commitments/${ITEM_ID}/actions$`)).body;
     expect(body).toMatchObject({ action: 'postpone' });

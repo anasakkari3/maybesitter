@@ -2336,5 +2336,18 @@
   "rsUndoHint": "يمكنك إعادته كما كان خلال 24 ساعة.",
   "rsUndone": "أعدناه كما كان.",
   "rsLineOtherTimeMixed": "فاتك أكثر من مرة، فجرّبنا وقتًا آخر: {to}.",
-  "rsDecline": "لا، شكرًا"
+  "rsDecline": "لا، شكرًا",
+  "toastPostponedTo": "نقلنا الموعد إلى {when}.",
+  "toastStarted": "سجّلنا أنك بدأت.",
+  "toastPlanAccepted": "اعتمدنا خطة اليوم.",
+  "toastGoalDeleted": "حذفنا الهدف.",
+  "goalEdit": "تعديل",
+  "goalStop": "إيقاف الهدف",
+  "goalDeleteTitle": "حذف الهدف؟",
+  "goalDeleteGoes": "سنحذف معه:",
+  "goalDeleteNothing": "لا شيء آخر مرتبط به.",
+  "goalDeleteDoneStays": "الخطوات التي أنجزتها تبقى في السجل.",
+  "goalDeleteConfirm": "حذف الهدف",
+  "goalDeleteKeepHabits": "حذف مع إبقاء العادات",
+  "goalDeadline": "الموعد النهائي: {date}"
 }

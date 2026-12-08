@@ -2339,5 +2339,18 @@
   "rsUndoHint": "אפשר להחזיר את זה למה שהיה במשך 24 שעות.",
   "rsUndone": "הוחזר למה שהיה.",
   "rsLineOtherTimeMixed": "התפספס יותר מפעם אחת, אז ננסה זמן אחר: {to}.",
-  "rsDecline": "לא, תודה"
+  "rsDecline": "לא, תודה",
+  "toastPostponedTo": "הזזנו ל־{when}.",
+  "toastStarted": "סימנו שהתחלת.",
+  "toastPlanAccepted": "קבענו את התוכנית להיום.",
+  "toastGoalDeleted": "מחקנו את היעד.",
+  "goalEdit": "עריכה",
+  "goalStop": "עצירת היעד",
+  "goalDeleteTitle": "למחוק את היעד?",
+  "goalDeleteGoes": "אלה יימחקו איתו:",
+  "goalDeleteNothing": "שום דבר אחר לא מקושר אליו.",
+  "goalDeleteDoneStays": "צעדים שסיימת נשארים בהיסטוריה.",
+  "goalDeleteConfirm": "מחיקת היעד",
+  "goalDeleteKeepHabits": "מחיקה והשארת ההרגלים",
+  "goalDeadline": "תאריך יעד: {date}"
 }

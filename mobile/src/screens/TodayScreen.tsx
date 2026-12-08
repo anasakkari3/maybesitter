@@ -7,7 +7,8 @@ import { useApp } from '../state/AppContext';
 import { isValidTimeZone, useTimeZone } from '../i18n/timezone';
 import { dayKey, formatDate, formatRelativeDay, formatTime } from '../i18n/format';
 import { fill, ltr, type Lang } from '../i18n/strings';
-import { useCategoryPreferences, useCommitmentAction, useConsents, useDeferredNextSteps, useHabits, useHabitsToday, useNextStep, usePlan, useProfile, useSavedWeek, useToday, useUpcoming } from '../api/queries';
+import { useUndoableAction } from '../features/commitments/useUndoableAction';
+import { useCategoryPreferences, useConsents, useDeferredNextSteps, useHabits, useHabitsToday, useNextStep, usePlan, useProfile, useSavedWeek, useToday, useUpcoming } from '../api/queries';
 import { quietHoursEndAt } from '../features/today/quietHoursEnd';
 import { QueryBoundary } from '../api/ui/QueryBoundary';
 import { ForbiddenError } from '../api/errors';
@@ -625,7 +626,8 @@ function FallbackCard({ item, strings, timezone, lang, busy, onPostpone }: {
 }) {
   const { t, actions } = useApp();
   const p = useReferencePalette();
-  const act = useCommitmentAction();
+  // Done offers «رجّعها» like everywhere else (QA v3 V3-F12-01).
+  const run = useUndoableAction();
   const stacked = useLayoutMode() !== 'normal';
   const why = whyFirstLine(item.reasonCodes, strings);
   const drawn = drawnClockAt(item);
@@ -675,7 +677,7 @@ function FallbackCard({ item, strings, timezone, lang, busy, onPostpone }: {
       {why ? <Txt size={15} color={p.mu} lh={1.6} testID="today-why-first">{why}</Txt> : null}
       <BusyConflictChip blocks={drawn ? busyAt(drawn, busy) : []} testID={`today-busy-${item.id}`} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, borderTopWidth: 1, borderTopColor: p.ln, paddingTop: 10 }}>
-        <Btn testID={`today-primary-complete`} label={t.nextStepDone} onPress={() => act.mutate({ id: item.id, action: 'complete' })}
+        <Btn testID={`today-primary-complete`} label={t.nextStepDone} onPress={() => run({ id: item.id, action: 'complete' })}
           style={{ flexGrow: 1, flexBasis: 130, minHeight: 48, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 999, backgroundColor: p.ac, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' }}>
           <CheckIcon size={16} color={p.onAccent} />
           <Txt size={15} weight={600} color={p.onAccent}>{t.nextStepDone}</Txt>
@@ -781,7 +783,8 @@ function Row({ item, timezone, lang, busy, football }: {
 }) {
   const { t, actions } = useApp();
   const p = useReferencePalette();
-  const act = useCommitmentAction();
+  // Done and the one-hour «مش هلّق» offer «رجّعها» (QA v3 V3-F12-01, V3-F11-02).
+  const run = useUndoableAction();
   const compact = useLayoutMode() !== 'normal';
 
   /**
@@ -793,7 +796,7 @@ function Row({ item, timezone, lang, busy, football }: {
   const deciding = useRef(false);
   const freshCapability = useFreshM4bCapability();
   const rowActions = useRowActions(item, {
-    complete: () => act.mutate({ id: item.id, action: 'complete' }),
+    complete: () => run({ id: item.id, action: 'complete' }),
     // M4b R3.3: with smart postpone on (a fresh answer, never a cached one),
     // the row opens the free-time sheet and nothing moves until a time is
     // picked. Otherwise — off, killed, failed, or no answer in 1.5 s — it is
@@ -805,7 +808,7 @@ function Row({ item, timezone, lang, busy, football }: {
       deciding.current = true;
       void freshCapability('smartPostpone').then((smart) => {
         if (smart) openPostponeSheet(item.id);
-        else act.mutate({ id: item.id, action: 'postpone', postponedUntil: postponeTo('oneHour', new Date(), timezone) });
+        else run({ id: item.id, action: 'postpone', postponedUntil: postponeTo('oneHour', new Date(), timezone) });
       }).finally(() => { deciding.current = false; });
     },
   });
@@ -844,7 +847,7 @@ function Row({ item, timezone, lang, busy, football }: {
         ) : (
           // The circle is the row's own done affordance; the swipe and the
           // assistive action do the same thing. 44 × 44 to press, 22 to see.
-          <Btn label={t.doneS} testID={`today-row-done-${item.id}`} onPress={() => act.mutate({ id: item.id, action: 'complete' })}
+          <Btn label={t.doneS} testID={`today-row-done-${item.id}`} onPress={() => run({ id: item.id, action: 'complete' })}
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
             <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: p.lnStrong }} />
           </Btn>

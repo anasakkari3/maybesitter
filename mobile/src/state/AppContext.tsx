@@ -255,7 +255,13 @@ function useAppModel() {
      * bottom that fades on its own, carrying undo when the write can be
      * taken back. It replaces Round 1's blocking OK sheet.
      */
-    toast: (message: string, undo?: () => void) => set({ toast: { id: Date.now(), text: message, undo } }),
+    toast: (message: string, undo?: () => void): number => {
+      // The id is returned so a screen that leaves can take its own «رجّعها»
+      // away once the held write is sent (V3-F26-06).
+      const id = Date.now();
+      set({ toast: { id, text: message, undo } });
+      return id;
+    },
     dismissToast: (id: number) => set(st => (st.toast?.id === id ? { toast: null } : null)),
 
     // preferences

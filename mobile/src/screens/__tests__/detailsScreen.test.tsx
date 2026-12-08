@@ -265,6 +265,9 @@ describe('not now', () => {
     await waitFor(() => expect(screen.queryByTestId('postpone-tomorrowMorning')).not.toBeNull());
     const before = new Date();
     await fireEvent.press(screen.getByTestId('postpone-tomorrowMorning'));
+    // Held for the toast's «رجّعها» window (QA v3 V3-F11-02), then sent.
+    expect(act).not.toHaveBeenCalled();
+    await act_(async () => { await flushPendingCommits(); });
     await waitFor(() => expect(act).toHaveBeenCalled());
 
     expect(act.mock.calls[0]![1]).toBe('postpone');
@@ -287,8 +290,26 @@ describe('drop and delete are not the same thing', () => {
     expect(act).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('confirm-drop'));
+    // Held for the toast's «رجّعها» window (QA v3 V3-F12-01), then sent.
+    await waitFor(() => expect(screen.getByTestId('toast-text').props.children).toBe(en.toastDrop));
+    expect(screen.queryByTestId('toast-undo')).not.toBeNull();
+    expect(act).not.toHaveBeenCalled();
+    await act_(async () => { await flushPendingCommits(); });
     await waitFor(() => expect(act).toHaveBeenCalled());
     expect(act.mock.calls[0]![1]).toBe('cancel');
+  });
+
+  it('«رجّعها» after a drop sends nothing', async () => {
+    const act = jest.spyOn(commitmentEndpoints, 'actOnCommitment')
+      .mockResolvedValue({ data: { success: true, id: ID, commitment: commitment({ status: 'dropped' }) }, etag: 'W/"v2"' } as never);
+    await show();
+    await fireEvent.press(screen.getByTestId('details-drop'));
+    await waitFor(() => expect(screen.queryByTestId('confirm-drop')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('confirm-drop'));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
+    await act_(async () => { await flushPendingCommits(); });
+    expect(act).not.toHaveBeenCalled();
   });
 
   it('asks before deleting, and says what is different about it', async () => {

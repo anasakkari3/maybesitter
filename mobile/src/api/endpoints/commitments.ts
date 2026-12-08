@@ -88,9 +88,11 @@ export function patchCommitment(
 
 /**
  * `aware` is a tap on a reminder notification (#200): it records
- * `reminder_acknowledged` and changes nothing the user sees.
+ * `reminder_acknowledged` and changes nothing the user sees. `reopen` is the
+ * reverse of `complete` and `cancel` (QA v3 V3-F12-01): «تراجع» after the
+ * undo window already sent them. The server refuses it (409) on anything else.
  */
-export type CommitmentAction = 'complete' | 'postpone' | 'cancel' | 'aware';
+export type CommitmentAction = 'complete' | 'postpone' | 'cancel' | 'aware' | 'reopen';
 
 export function actOnCommitment(
   id: string,

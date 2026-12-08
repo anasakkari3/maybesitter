@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useReopen } from '../commitments/useUndoableAction';
 import { View } from 'react-native';
 import { useApp } from '../../state/AppContext';
 import { fill } from '../../i18n/strings';
@@ -75,11 +76,14 @@ export function ChatFollowUpActions({ followUp, onSkip, onAnswered, onTell }: {
   const inFlight = useRef(false);
   const busy = act.isPending || dismiss.isPending;
 
-  const run = (id: string, work: () => Promise<unknown>, toast: string) => {
+  const reopen = useReopen();
+  // Done and drop offer «رجّعها» (QA v3 V3-F12-01): sent at once, as before,
+  // and reopened on the server when taken back.
+  const run = (id: string, work: () => Promise<unknown>, toast: string, undoable = false) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setFailed(null);
-    void work().then(() => { actions.toast(toast); onAnswered(id); }).catch((error: unknown) => {
+    void work().then(() => { actions.toast(toast, undoable ? reopen(id, refresh) : undefined); onAnswered(id); }).catch((error: unknown) => {
       // Already answered somewhere else: nothing left to ask about it.
       if (error instanceof ConflictError) { onAnswered(id); return; }
       markErrorShown(error);
@@ -103,19 +107,19 @@ export function ChatFollowUpActions({ followUp, onSkip, onAnswered, onTell }: {
                 ? <FollowUpAction kind="primary" testID={`chat-follow-up-tell-${id}`} label={t.chatFollowUpTell} item={item.title} disabled={busy}
                   onPress={() => { onAnswered(id); onTell(); }} />
                 : <FollowUpAction kind="primary" testID={`chat-follow-up-done-${id}`} label={t.chatFollowUpDone} item={item.title} disabled={busy}
-                  onPress={() => run(id, () => act.mutateAsync({ id, action: 'complete' }), t.toastDone)} />}
+                  onPress={() => run(id, () => act.mutateAsync({ id, action: 'complete' }), t.toastDone, true)} />}
               <FollowUpAction kind="secondary" testID={`chat-follow-up-more-${id}`} label={t.chatFollowUpMore} item={item.title} disabled={busy}
                 expanded={more} onPress={() => setMore((open) => !open)} />
             </View>
             {more ? <View testID={`chat-follow-up-options-${id}`} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
               {item.reason === 'event_ended'
                 ? <FollowUpAction kind="secondary" testID={`chat-follow-up-nothing-came-${id}`} label={t.chatFollowUpNothingCame} item={item.title} disabled={busy}
-                  onPress={() => run(id, () => act.mutateAsync({ id, action: 'complete' }), t.toastDone)} />
+                  onPress={() => run(id, () => act.mutateAsync({ id, action: 'complete' }), t.toastDone, true)} />
                 : null}
               <FollowUpAction kind="secondary" testID={`chat-follow-up-new-date-${id}`} label={t.unhandledNewDate} item={item.title} disabled={busy}
                 onPress={() => setPostponing({ id, title: item.title })} />
               <FollowUpAction kind="secondary" testID={`chat-follow-up-drop-${id}`} label={t.dropIt} item={item.title} disabled={busy}
-                onPress={() => run(id, () => act.mutateAsync({ id, action: 'cancel' }), t.toastDrop)} />
+                onPress={() => run(id, () => act.mutateAsync({ id, action: 'cancel' }), t.toastDrop, true)} />
               <FollowUpAction kind="text" testID={`chat-follow-up-dont-ask-${id}`} label={t.unhandledDontAsk} item={item.title} disabled={busy}
                 onPress={() => run(id, () => dismiss.mutateAsync(id), t.toastUnhandledDismissed)} />
             </View> : null}

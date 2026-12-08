@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useReopen } from '../commitments/useUndoableAction';
 import { View } from 'react-native';
 import { useApp } from '../../state/AppContext';
 import { fill } from '../../i18n/strings';
@@ -99,11 +100,14 @@ function UnhandledCard({ item, onNewDate }: { item: UnhandledItem; onNewDate: ()
   const inFlight = useRef(false);
   const busy = act.isPending || dismiss.isPending;
 
-  const run = (work: () => Promise<unknown>, toast: string) => {
+  const reopen = useReopen();
+  // Done and drop offer «رجّعها» (QA v3 V3-F12-01): sent at once, as before,
+  // and reopened on the server when taken back.
+  const run = (work: () => Promise<unknown>, toast: string, undoable = false) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setFailed(false);
-    void work().then(() => actions.toast(toast)).catch((error: unknown) => {
+    void work().then(() => actions.toast(toast, undoable ? reopen(id, refresh) : undefined)).catch((error: unknown) => {
       // Already answered somewhere else: the refetch takes it out of the list.
       if (error instanceof ConflictError) return;
       markErrorShown(error);
@@ -123,10 +127,10 @@ function UnhandledCard({ item, onNewDate }: { item: UnhandledItem; onNewDate: ()
         {failed ? <Txt size={13} color={p.wm} testID={`unhandled-failed-${id}`}>{t.errorsGeneric}</Txt> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <UnhandledAction testID={`unhandled-done-${id}`} item={item.commitment.title} label={t.done} disabled={busy}
-            onPress={() => run(() => act.mutateAsync({ id, action: 'complete' }), t.toastDone)} />
+            onPress={() => run(() => act.mutateAsync({ id, action: 'complete' }), t.toastDone, true)} />
           <UnhandledAction testID={`unhandled-new-date-${id}`} item={item.commitment.title} label={t.unhandledNewDate} disabled={busy} onPress={onNewDate} />
           <UnhandledAction testID={`unhandled-drop-${id}`} item={item.commitment.title} label={t.dropIt} disabled={busy}
-            onPress={() => run(() => act.mutateAsync({ id, action: 'cancel' }), t.toastDrop)} />
+            onPress={() => run(() => act.mutateAsync({ id, action: 'cancel' }), t.toastDrop, true)} />
           <UnhandledAction testID={`unhandled-dont-ask-${id}`} item={item.commitment.title} label={t.unhandledDontAsk} disabled={busy}
             onPress={() => run(() => dismiss.mutateAsync(id), t.toastUnhandledDismissed)} />
         </View>
