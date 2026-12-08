@@ -22,7 +22,7 @@ import { addedFromByCommitment } from '../../../../../../../lib/intelligence/aut
 
 export const dynamic = 'force-dynamic';
 
-const ACTIONS: readonly CommitmentActionName[] = ['complete', 'postpone', 'cancel', 'aware'];
+const ACTIONS: readonly CommitmentActionName[] = ['complete', 'postpone', 'cancel', 'aware', 'reopen'];
 const CLIENT_ACTION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export async function POST(
