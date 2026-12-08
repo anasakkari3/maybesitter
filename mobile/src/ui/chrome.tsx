@@ -172,7 +172,7 @@ export function SectionLabel({ children, testID }: { children: string; testID?: 
 export type TagKind = 'proposal' | 'saved' | 'started' | 'fixed' | 'estimated' | 'must' | 'should' | 'muted' | 'important' | 'nice';
 
 /**
- * The chip for an importance (Stitch): «لازم» coral, «مهم» amber, «حلو» green.
+ * The chip for an importance: «لازم» accent, «مهم» coral, «حلو» green.
  * Every chip is a tint with solid text on it, the contrast-tested pairs.
  */
 export function priorityTagKind(importance: 'must' | 'should' | 'nice' | null | undefined): TagKind {

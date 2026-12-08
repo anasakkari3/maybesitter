@@ -155,15 +155,17 @@ describe('every script the picker offers has a face that can draw it', () => {
   it('maps each script to the brand face: IBM Plex Sans Arabic for Arabic, Assistant for English and Hebrew', () => {
     expect(family(400, 'arabic')).toBe('IBMPlexSansArabic_400Regular');
     expect(family(500, 'arabic')).toBe('IBMPlexSansArabic_500Medium');
+    // A label (600) and a heading (700) stay two weights in Arabic too.
+    expect(family(600, 'arabic')).toBe('IBMPlexSansArabic_600SemiBold');
     expect(family(700, 'latin')).toBe('Assistant_700Bold');
     expect(family(600, 'hebrew')).toBe('Assistant_600SemiBold');
     expect(family(400, false)).toBe('Assistant_400Regular');
   });
 
-  it('bundles only the weights the identity names: Plex 400/500/700, Assistant 400/600/700', () => {
+  it('bundles the identity weights plus Plex 600 for labels: Plex 400/500/600/700, Assistant 400/600/700', () => {
     const weightsOf = (prefix: string) =>
       Object.keys(fontMap).filter((name) => name.startsWith(prefix)).map((name) => Number(name.split('_')[1]!.slice(0, 3))).sort();
-    expect(weightsOf('IBMPlexSansArabic_')).toEqual([400, 500, 700]);
+    expect(weightsOf('IBMPlexSansArabic_')).toEqual([400, 500, 600, 700]);
     expect(weightsOf('Assistant_')).toEqual([400, 600, 700]);
     expect(weightsOf('Inter_')).toEqual([300, 700]);
   });

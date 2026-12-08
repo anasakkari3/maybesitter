@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, Text, View } from 'react-native';
 import { useApp } from '../state/AppContext';
 import { WORDMARK_FONT } from '../theme/fonts';
+import { brandCore } from '../theme/tokens';
 import { Txt } from './primitives';
 import MARK from '../../assets/brand/mark.png';
 
@@ -42,7 +43,7 @@ export function BrandWordmark({ size = 22 }: { size?: number }) {
   const { p } = useApp();
   return <Txt latin size={size} testID="brand-wordmark"
     style={{ flexShrink: 1, fontFamily: WORDMARK_FONT.maybe, color: p.tx }}>
-    Maybe<Text style={{ fontFamily: WORDMARK_FONT.sitter, color: p.wm }}>Sitter</Text>
+    Maybe<Text style={{ fontFamily: WORDMARK_FONT.sitter, color: brandCore.warmCoral }}>Sitter</Text>
   </Txt>;
 }
 

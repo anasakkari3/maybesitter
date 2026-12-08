@@ -42,10 +42,10 @@ export function SettingsScreen() {
     screen: 'settingsDay' | 'settingsAlerts' | 'settingsConnections' | 'settingsPrivacy' | 'settingsApp';
     label: string; sub: string; glyph: SettingsGlyphName; tint: string; id: string;
   }[] = [
-    { screen: 'settingsDay', label: t.settingsCategoryDay, sub: t.financialTitle, glyph: 'calendar', tint: p.wm, id: 'settings-category-day' },
-    { screen: 'settingsAlerts', label: t.settingsCategoryAlerts, sub: t.settingsAlertsNotifications, glyph: 'bell', tint: p.wm, id: 'settings-category-alerts' },
+    { screen: 'settingsDay', label: t.settingsCategoryDay, sub: t.financialTitle, glyph: 'calendar', tint: p.ac, id: 'settings-category-day' },
+    { screen: 'settingsAlerts', label: t.settingsCategoryAlerts, sub: t.settingsAlertsNotifications, glyph: 'bell', tint: p.ac, id: 'settings-category-alerts' },
     { screen: 'settingsConnections', label: t.settingsCategoryConnections, sub: t.calendarWriteTitle, glyph: 'link', tint: p.acd, id: 'settings-category-connections' },
-    { screen: 'settingsPrivacy', label: t.settingsCategoryPrivacy, sub: t.settingsKnows, glyph: 'shield', tint: p.success, id: 'settings-category-privacy' },
+    { screen: 'settingsPrivacy', label: t.settingsCategoryPrivacy, sub: t.settingsKnows, glyph: 'shield', tint: p.acd, id: 'settings-category-privacy' },
     { screen: 'settingsApp', label: t.settingsCategoryApp, sub: t.settingsLangAppearance, glyph: 'sliders', tint: p.tx, id: 'settings-category-app' },
   ];
   const version = Constants.expoConfig?.version;

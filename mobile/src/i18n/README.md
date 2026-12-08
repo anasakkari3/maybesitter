@@ -135,6 +135,6 @@ reader better than correct English does, and hiding the language served nobody.
 It is **not** a claim that the copy is right. The review is a person's job and
 is tracked on its own issue; nothing in this repository can stand in for it.
 
-The other old blocker is gone. `src/theme/fonts.ts` now loads Noto Sans Hebrew
+The other old blocker is gone. `src/theme/fonts.ts` now loads Assistant (the 2026-12 brand face, which draws Hebrew)
 alongside the Latin and Arabic faces (Plus Jakarta Sans and Noto Kufi Arabic since the Stitch redesign; Outfit and Noto Naskh before it), so Hebrew draws glyphs rather than tofu
 (□□□). See "Scripts and faces" above.

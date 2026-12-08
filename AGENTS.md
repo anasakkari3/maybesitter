@@ -22,8 +22,8 @@ the new brand identity, recorded in `mobile/src/design/brand-2026-12.source.json
 (`mobile/src/design/stitch.source.json` keeps the Stitch palette as history). The coral/charcoal continuation it replaced is archived at
 tag `archive/pre-stitch-design` (`mobile/src/design/coral.source.json`,
 `docs/design/coral-continuation.md` are history). The Round-2 Claude Design export in
-`design/R2App.dc.html` remains the structural reference for navigation,
-typography and motion. The earlier Round-1 export and teal Round-2 palette are
+`design/R2App.dc.html` remains the structural reference for navigation
+and motion (type now follows the brand identity). The earlier Round-1 export and teal Round-2 palette are
 historical material, not the current product appearance.
 
 ## 3. No new product features in the legacy web UI

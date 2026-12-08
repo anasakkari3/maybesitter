@@ -188,9 +188,9 @@ describe('chat page details (UAT 2026-09-30)', () => {
   const PLUS_PATH = 'M12 5v14M5 12h14';
   const faces = {
     ...baseProps.fonts,
-    regular: 'IBMPlexSansArabic_400Regular', semibold: 'IBMPlexSansArabic_700Bold', lineRatio: 1.7,
+    regular: 'IBMPlexSansArabic_400Regular', semibold: 'IBMPlexSansArabic_600SemiBold', lineRatio: 1.7,
     forText: (value: string, weight: 'regular' | 'semibold') => /[\u0600-\u06FF]/.test(value) || !/[A-Za-z]/.test(value)
-      ? { fontFamily: weight === 'semibold' ? 'IBMPlexSansArabic_700Bold' : 'IBMPlexSansArabic_400Regular', lineRatio: 1.7 }
+      ? { fontFamily: weight === 'semibold' ? 'IBMPlexSansArabic_600SemiBold' : 'IBMPlexSansArabic_400Regular', lineRatio: 1.7 }
       : { fontFamily: weight === 'semibold' ? 'Assistant_600SemiBold' : 'Assistant_400Regular', lineRatio: 1.4 },
   };
 

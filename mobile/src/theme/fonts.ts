@@ -6,6 +6,7 @@ import {
 import {
   IBMPlexSansArabic_400Regular,
   IBMPlexSansArabic_500Medium,
+  IBMPlexSansArabic_600SemiBold,
   IBMPlexSansArabic_700Bold,
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import { Inter_300Light, Inter_700Bold } from '@expo-google-fonts/inter';
@@ -24,7 +25,7 @@ export type Script = 'latin' | 'arabic' | 'hebrew';
 
 /**
  * The brand's faces (src/design/brand-2026-12.source.json): IBM Plex Sans
- * Arabic 400/500/700 for Arabic, Assistant 400/600/700 for English and Hebrew,
+ * Arabic 400/500/600/700 for Arabic, Assistant 400/600/700 for English and Hebrew,
  * and Inter 300/700 for the wordmark alone («Maybe» light, «Sitter» bold).
  * Only the weights the identity names are bundled.
  */
@@ -34,6 +35,7 @@ export const fontMap = {
   Assistant_700Bold,
   IBMPlexSansArabic_400Regular,
   IBMPlexSansArabic_500Medium,
+  IBMPlexSansArabic_600SemiBold,
   IBMPlexSansArabic_700Bold,
   Inter_300Light,
   Inter_700Bold,
@@ -56,9 +58,10 @@ const ASSISTANT: Record<Weight, string> = {
 const PLEX_ARABIC: Record<Weight, string> = {
   400: 'IBMPlexSansArabic_400Regular',
   500: 'IBMPlexSansArabic_500Medium',
-  // The identity names 400/500/700 for Plex Arabic: a heading or a label that
-  // asks for 600 is set bold, as the identity's own Arabic headline is.
-  600: 'IBMPlexSansArabic_700Bold',
+  // The identity names 400/500/700 for Plex Arabic. 600 is bundled too: 207
+  // labels ask for it and 60 headings for 700, and setting both bold erased the
+  // one step that told a label from a heading (review of #899).
+  600: 'IBMPlexSansArabic_600SemiBold',
   700: 'IBMPlexSansArabic_700Bold',
 };
 

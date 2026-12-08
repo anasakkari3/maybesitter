@@ -13,8 +13,9 @@
 // neither is ever text on a light ground. In light the coral role is the
 // ladder's own deeper step (coral 800, #AD402C); in dark the brand coral and
 // Periwinkle sit on navy, where they are 7-10:1. `src/design/__tests__/
-// tokens.test.ts` holds every text pair to 4.5:1 and every meaningful
-// non-text edge to 3:1 in both schemes.
+// tokens.test.ts` holds every text pair to 4.5:1 and the listed non-text
+// edges (controls, chips, focus) to 3:1 in both schemes. Input fields still
+// rely on their fill alone (about 1.2:1), as they did before the brand.
 
 export type Scheme = 'light' | 'dark';
 
