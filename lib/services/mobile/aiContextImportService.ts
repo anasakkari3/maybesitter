@@ -130,6 +130,8 @@ export interface ImportOptions {
    * may have been charged.
    */
   onUnread?: (beforeProvider: boolean) => void;
+  /** Told when the paste was refused before the model: empty, or an injection. Nothing was sent. */
+  onRefused?: () => void;
 }
 
 /**
@@ -281,7 +283,11 @@ export async function importAiContext(
   // a profile of anybody, and paying for it would be paying to be attacked.
   if (paste === '' || detectPromptInjection(paste)) {
     await save(uid, proposal, options, fence.epoch);
-    return freeze(proposal);
+    // Nothing was sent, so nothing was spent: the route gives the day's
+    // import back, and the person is told which line to take out (QA v3,
+    // V3-F26-03, small decisions 2026-12-08 item 18).
+    options.onRefused?.();
+    return paste === '' ? freeze(proposal) : Object.freeze({ ...freeze(proposal), rejectedLine: firstRefusedLine(paste) });
   }
 
   const built = buildAiContextImportPrompt(
@@ -374,6 +380,17 @@ function summarise(candidates: readonly RawImportCandidate[]): ImportSummary {
 }
 
 /** The wire shape: indices resolved to ids, and no `existingIndex`. */
+/**
+ * The first line the guard refuses on its own, counted from 1. A pattern that
+ * only matches across lines names the first line of the paste: the person is
+ * still pointed somewhere, and the line is a number, never its text.
+ */
+function firstRefusedLine(paste: string): number {
+  const lines = paste.split(/\r\n|\r|\n/);
+  const index = lines.findIndex((line) => detectPromptInjection(line) !== null);
+  return index === -1 ? 1 : index + 1;
+}
+
 function freeze(proposal: StoredImportProposal, degraded = false): AiContextImportProposal {
   const candidates: ImportCandidate[] = proposal.candidates.map(({ relatesTo, ...rest }) => Object.freeze({
     ...rest,

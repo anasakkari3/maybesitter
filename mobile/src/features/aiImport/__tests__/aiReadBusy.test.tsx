@@ -79,3 +79,18 @@ describe('a model that never read the text (QA CXA1.4, CA8.1)', () => {
     expect(ar.aiImportReviewBusy).toContain('حاول مرة أخرى بعد قليل');
   });
 });
+
+describe('a paste the guard refused (QA v3, V3-F26-03)', () => {
+  it('names the refused line by number, not "nothing to bring"', async () => {
+    await render(importStep({ ...IMPORT, degraded: false, rejectedLine: 3 } as never));
+    expect(screen.getByTestId('ai-import-rejected')).toBeTruthy();
+    expect(screen.getAllByText(/\b3\b/).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId('ai-import-nothing')).toBeNull();
+    expect(screen.queryByTestId('ai-import-busy')).toBeNull();
+  });
+
+  it('an answer with no refused line keeps the old schema shape', () => {
+    expect(aiContextImportProposalSchema.parse(IMPORT).rejectedLine).toBeUndefined();
+    expect(aiContextImportProposalSchema.parse({ ...IMPORT, rejectedLine: 2 }).rejectedLine).toBe(2);
+  });
+});

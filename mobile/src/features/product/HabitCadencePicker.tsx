@@ -48,6 +48,13 @@ export function cadenceOf(draft: CadenceDraft): HabitCadence {
     : { kind: 'weekly_count', count: draft.count };
 }
 
+/** A saved cadence as the picker's draft, so editing starts from what is stored. */
+export function draftOf(cadence: HabitCadence): CadenceDraft {
+  return cadence.kind === 'weekdays'
+    ? { mode: 'days', count: Math.max(1, Math.min(7, cadence.weekdays.length)), weekdays: [...cadence.weekdays].sort((a, b) => a - b) }
+    : { mode: 'count', count: cadence.count, weekdays: [] };
+}
+
 /** Occurrences one full week asks for — the server's `cadenceOccurrencesPerPeriod`. */
 export function perWeekOf(draft: CadenceDraft): number {
   return draft.mode === 'days' ? draft.weekdays.length : draft.count;

@@ -98,10 +98,15 @@ export async function POST(request: Request) {
     // The phone's UI language (owner request 2026-09-30): the candidates are written in it.
     const locale = captureAppLocaleFrom(body.locale);
     let refundable = false;
+    let refused = false;
     const proposal = await importAiContext(user.uid, text, body.assistant, new Date(), {
       ...(locale ? { locale } : {}),
       onUnread: (beforeProvider) => { refundable = beforeProvider; },
+      onRefused: () => { refused = true; },
     });
+    // Refused by the guard before the model (QA v3, V3-F26-03): nothing was
+    // sent, so the attempt is given back, and `rejectedLine` says which line.
+    if (refused) await releaseDailyAction(user.uid, 'ai_context_import', { now: reservedAt });
     // Refused before any request left (QA CA8.1): a cap, no model, the kill
     // switch. The attempt is given back, so a busy model cannot use up the
     // person's three imports for the day. A timeout or a malformed answer was

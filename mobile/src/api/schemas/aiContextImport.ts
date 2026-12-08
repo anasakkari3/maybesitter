@@ -72,6 +72,11 @@ export const aiContextImportProposalSchema = z.object({
    * back. Optional so a server from before the field reads as not degraded.
    */
   degraded: z.boolean().optional(),
+  /**
+   * The guard refused the paste (QA v3, V3-F26-03): the first refused line,
+   * counted from 1. The server gave the day's import back. Absent otherwise.
+   */
+  rejectedLine: z.number().int().positive().optional(),
 });
 
 /** What actually happened, as opposed to what was offered. */

@@ -168,4 +168,10 @@ export interface AiContextImportProposal {
    * "busy, try again shortly", and the route gives the day's import back.
    */
   readonly degraded: boolean;
+  /**
+   * The injection guard refused the paste (QA v3, V3-F26-03): the first line,
+   * counted from 1, that it refused on its own. Present only on a refusal, and
+   * the route gives the day's import back. The line's text is never sent back.
+   */
+  readonly rejectedLine?: number;
 }

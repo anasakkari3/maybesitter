@@ -1,5 +1,5 @@
 import React from 'react';
-import { DEFAULT_CADENCE_DRAFT, HabitCadencePicker, cadenceOf, describeCadence, perWeekOf, type CadenceDraft } from './HabitCadencePicker';
+import { DEFAULT_CADENCE_DRAFT, HabitCadencePicker, cadenceOf, describeCadence, draftOf, perWeekOf, type CadenceDraft } from './HabitCadencePicker';
 import { AccessibilityInfo, TextInput, View } from 'react-native';
 import { useApp } from '../../state/AppContext';
 import { useAuth } from '../../auth/AuthProvider';
@@ -12,6 +12,7 @@ import {
   useHabitsToday,
   usePlan,
   usePlanAction,
+  useSetHabitCadence,
   useSetHabitStatus,
 } from '../../api/queries';
 import { ConflictError, PlanProposalRefusedError } from '../../api/errors';
@@ -361,8 +362,11 @@ export function HabitDetailScreen() {
   const chatHabits = !kinds.pending && kinds.entries.includes('habit');
   const status = useSetHabitStatus();
   const remove = useDeleteHabit();
+  const editDays = useSetHabitCadence();
   const today = useHabitsToday();
   const [deleting, setDeleting] = React.useState<string | null>(null);
+  // One habit's days open for editing at a time (QA v3, V3-F23-10).
+  const [editing, setEditing] = React.useState<{ habitId: string; draft: CadenceDraft } | null>(null);
   const [adding, setAdding] = React.useState(false);
   const [title, setTitle] = React.useState('');
   const [cadence, setCadence] = React.useState<CadenceDraft>(DEFAULT_CADENCE_DRAFT);
@@ -373,7 +377,13 @@ export function HabitDetailScreen() {
   // same ones (CA5.9). An archived habit has no action left here.
   const items = (query.data ?? []).filter(habit => habit.status !== 'archived');
   // A failed pause or delete is said under the habit it was for (CA5.8).
-  const failedHabitId = status.error ? status.variables?.id ?? null : remove.error ? remove.variables ?? null : null;
+  const failedHabitId = status.error ? status.variables?.id ?? null
+    : remove.error ? remove.variables ?? null
+    : editDays.error ? editDays.variables?.id ?? null : null;
+  const saveDays = () => {
+    if (editing === null) return;
+    editDays.mutate({ id: editing.habitId, cadence: cadenceOf(editing.draft) }, { onSuccess: () => setEditing(null) });
+  };
   const perWeek = perWeekOf(cadence);
   const save = () => create.mutate({
     title: title.trim(),
@@ -413,9 +423,17 @@ export function HabitDetailScreen() {
         {(today.data?.occurrences ?? []).filter(occurrence => occurrence.habitId === habit.habitId).map(occurrence =>
           <HabitTodayRow key={occurrence.occurrenceId} habit={habit} occurrence={occurrence} anyDay={(today.data?.anyDay ?? []).includes(occurrence.occurrenceId)} />)}
         <HabitWeekLine week={today.data?.weeks?.find(week => week.habitId === habit.habitId)} habitId={habit.habitId} />
-        {failedHabitId === habit.habitId ? <Txt testID={`habit-error-${habit.habitId}`} role="supporting" color={p.wm}>{userFacingMessage(status.error ?? remove.error, t)}</Txt> : null}
+        {failedHabitId === habit.habitId ? <Txt testID={`habit-error-${habit.habitId}`} role="supporting" color={p.wm}>{userFacingMessage(status.error ?? remove.error ?? editDays.error, t)}</Txt> : null}
+        {editing?.habitId === habit.habitId ? <>
+          <HabitCadencePicker value={editing.draft} onChange={draft => setEditing({ habitId: habit.habitId, draft })} testIDPrefix={`habit-edit-${habit.habitId}`} />
+          <ProductActions>
+            <Pill testID={`habit-edit-days-save-${habit.habitId}`} label={t.editSave} disabled={editDays.isPending} onPress={saveDays} />
+            <Pill label={t.cancel} kind="outline" disabled={editDays.isPending} onPress={() => { setEditing(null); editDays.reset(); }} />
+          </ProductActions>
+        </> : null}
         <ProductActions>
           <Pill testID={`habit-toggle-${habit.habitId}`} label={habit.status === 'paused' ? t.xResume : t.xPause} kind="outline" disabled={status.isPending || habit.status === 'archived'} onPress={() => status.mutate({ id: habit.habitId, status: habit.status === 'paused' ? 'active' : 'paused' })} />
+          {editing?.habitId === habit.habitId ? null : <Pill testID={`habit-edit-days-${habit.habitId}`} label={t.xEditHabitDays} kind="outline" disabled={habit.status === 'archived'} onPress={() => { editDays.reset(); setEditing({ habitId: habit.habitId, draft: draftOf(habit.cadence) }); }} />}
           <Pill testID={`habit-delete-${habit.habitId}`} label={t.memoryDelete} kind="outline" disabled={remove.isPending} onPress={() => setDeleting(habit.habitId)} />
         </ProductActions>
       </ProductSection>)}

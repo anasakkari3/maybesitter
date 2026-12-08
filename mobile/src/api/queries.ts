@@ -148,7 +148,7 @@ import type { GoalConfirmationSelection } from './endpoints/goals';
 import { getMemorySummary } from './endpoints/m5b';
 import type { MemorySummary } from './schemas/m5b';
 import type { GoalProgressPeriod } from './schemas/goals';
-import { createHabit, decideHabitOccurrence, deleteHabit, listHabits, listHabitsToday, setHabitStatus, undoHabitOccurrence } from './endpoints/habits';
+import { createHabit, decideHabitOccurrence, deleteHabit, listHabits, listHabitsToday, setHabitCadence, setHabitStatus, undoHabitOccurrence } from './endpoints/habits';
 import type { Habit, HabitOccurrenceDecision, HabitOccurrenceRef, NewHabitInput } from './schemas/habits';
 
 /**
@@ -587,6 +587,11 @@ function useHabitMutation<TInput, TData = unknown>(mutationFn: (input: TInput) =
 export function useSetHabitStatus() {
   const timezone = useTimeZone();
   return useHabitMutation((input: { id: string; status: Habit['status'] }) => setHabitStatus(input.id, input.status, timezone));
+}
+
+export function useSetHabitCadence() {
+  const timezone = useTimeZone();
+  return useHabitMutation((input: { id: string; cadence: NewHabitInput['cadence'] }) => setHabitCadence(input.id, input.cadence, timezone));
 }
 
 export function useCreateHabit() {
