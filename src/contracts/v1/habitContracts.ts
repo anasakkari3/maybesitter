@@ -198,6 +198,14 @@ export interface HabitDefinition {
   readonly status: HabitStatus;
   readonly source: HabitSource;
   readonly confirmation: HabitConfirmation;
+  /**
+   * The first local date the habit asks for (`YYYY-MM-DD`), or absent for
+   * "from the day it was made". A goal plan's habit for week 2 starts then
+   * (QA v3 V3-F22-09): before it, no day is asked for, so Today and the
+   * habits page offer no «تمّت» a week early. Set only by the goal-plan
+   * confirm; a patch keeps it.
+   */
+  readonly startsOn?: string;
 
   readonly createdAt: string;
   readonly updatedAt: string;

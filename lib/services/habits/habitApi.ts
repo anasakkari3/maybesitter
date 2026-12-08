@@ -199,6 +199,8 @@ export function presentHabit(definition: HabitDefinition) {
     status: definition.status,
     source: definition.source,
     confirmation: definition.confirmation,
+    // Only when the habit begins later than it was made (V3-F22-09).
+    ...(definition.startsOn ? { startsOn: definition.startsOn } : {}),
     createdAt: definition.createdAt,
     updatedAt: definition.updatedAt,
   };

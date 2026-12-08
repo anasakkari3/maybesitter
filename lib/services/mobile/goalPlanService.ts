@@ -1041,14 +1041,18 @@ function commitmentCommands(step: InternalStep, entry: GoalPlanTimesStep, id: st
   return [{ ...draft, commitment: { ...draft.commitment, id, timeSpec } }, { type: 'ConfirmCommitment', commitmentId: id, now }];
 }
 
-function habitFor(uid: string, goalId: string, step: InternalStep, entry: GoalPlanTimesStep, id: string, now: string): HabitDefinition {
+function habitFor(uid: string, goalId: string, step: InternalStep, entry: GoalPlanTimesStep, id: string, now: string, anchor: { localDate: string }, weekIndex?: number): HabitDefinition {
   const weekly = 'weekly' in entry ? entry.weekly : null;
-  return buildHabitDefinition(id, parseHabitDefinitionInput({ scopeId: uid, title: step.title,
+  const habit = buildHabitDefinition(id, parseHabitDefinitionInput({ scopeId: uid, title: step.title,
     cadence: weekly ? { kind: 'weekdays', weekdays: weekly.weekdays }
       : { kind: 'weekly_count', count: step.rhythm?.timesPerWeek ?? 1 }, durationMinutes: step.durationMinutes,
     preferredWindows: weekly ? [{ start: weekly.start, end: weekly.end }] : [], flexibility: weekly ? 'protected_flexible' : 'flexible',
     recoveryPolicy: 'recover_within_period', source: 'goal_confirmed',
     confirmation: { confirmedByUserAt: now, sourceRef: goalId, acceptedSuggestedValues: true } }), now);
+  // A habit whose week is later begins then (QA v3 V3-F22-09): the same
+  // offset its occurrences are written from, so nothing earlier is asked for.
+  const offset = weekIndex === undefined ? phaseWeekOffset(step) : (weekIndex - 1) * 7;
+  return offset > 0 ? Object.freeze({ ...habit, startsOn: addCivilDays(anchor.localDate, offset) }) : habit;
 }
 
 function habitOccurrences(habit: HabitDefinition, step: InternalStep, entry: GoalPlanTimesStep, anchor: { localDate: string; timezone: string }, weekIndex?: number): Array<HabitOccurrence & { placement?: { startsAt: string; endsAt: string; origin: 'accepted' } }> {
@@ -1155,7 +1159,7 @@ export async function confirmGoalPlan(uid: string, goalId: string, planId: strin
         if (when.kind === 'slot') affectedDates.add(localDateOf(when.startsAt, times.anchor.timezone));
         plannedWrites += 1;
       } else {
-        const habit = habitFor(uid, goalId, step, entry, entityId, new Date().toISOString());
+        const habit = habitFor(uid, goalId, step, entry, entityId, new Date().toISOString(), times.anchor, times.weekIndex);
         const occurrences = habitOccurrences(habit, step, entry, times.anchor, times.weekIndex);
         tx.set(path(uid, HABITS, habit.habitId), habit);
         for (const occurrence of occurrences) { tx.set(path(uid, HABIT_OCCURRENCES, occurrence.occurrenceId), occurrence); affectedDates.add(occurrence.localDate); }
