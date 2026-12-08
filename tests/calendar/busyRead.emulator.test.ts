@@ -18,6 +18,7 @@ import {
 } from '../../lib/storage/index.ts';
 import { BUSY_BLOCKS, CALENDAR_SOURCES, ICS_FEEDS, userCol, userDoc, userSubDoc } from '../../lib/storage/paths.ts';
 import { installFakeAuth, tokenFor, uidFor } from '../support/fakeAuth.ts';
+import { grantPhoneCalendar } from '../support/liveAccount.ts';
 import { GET as busyGet } from '../../src/app/api/mobile/calendar/busy/route.ts';
 
 const emulatorSkip = process.env.FIRESTORE_EMULATOR_HOST
@@ -78,6 +79,9 @@ async function withFirestoreCase(
   };
   try {
     await storage.set(userDoc(uid), { timezone: 'UTC', locale: 'en' });
+    // Phone and link busy time is stored and counted only under the calendar
+    // switch (owner decision 2026-12-08); the real flow turns it on first.
+    await grantPhoneCalendar(uid, storage);
     setStorageForTests(counted);
     await run({ uid, storage, counts, get });
   } finally {
