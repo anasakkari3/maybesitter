@@ -82,7 +82,7 @@ export const HARD_REMINDER_BATCH = 100;
  * keep the two identical.
  */
 export const HARD_REMINDER_COPY: Readonly<Record<DeviceLocale, { title: string; body: string }>> = Object.freeze({
-  ar: { title: 'في إشي ضروري بيبلش قريب', body: 'افتح MaybeSitter تشوفه.' },
+  ar: { title: 'اقترب موعد أمر ضروري', body: 'افتح MaybeSitter لعرضه.' },
   he: { title: 'משהו חובה מתחיל בקרוב', body: 'פתח את MaybeSitter כדי לראות.' },
   en: { title: 'A Must item starts soon', body: 'Open MaybeSitter to see it.' },
 });

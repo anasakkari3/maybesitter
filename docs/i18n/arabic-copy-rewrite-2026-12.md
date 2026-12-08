@@ -30,9 +30,9 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 ## Counts
 
 - Keys in `ar.json`: 2300
-- Changed: 1896
-- Unchanged: 388 (of which 12 carry no Arabic words — placeholders, brand names, ICU-only)
-- Kept as contract, unchanged: 16 (every key whose value is «احكيها»، «تمّت»، «خطوة مقترحة» or the suggestion note, plus the server-pinned `notifHardTitle`/`notifHardBody`, which `tests/reminders/hardReminderJob.test.ts` holds equal to the push the server sends)
+- Changed: 1899
+- Unchanged: 387 (of which 12 carry no Arabic words — placeholders, brand names, ICU-only)
+- Kept as contract, unchanged: 14 (every key whose value is «احكيها»، «تمّت»، «خطوة مقترحة» or the suggestion note)
 - Keys added or removed: 0 added, 0 removed (keys are unchanged byte for byte)
 
 ## Every changed string
@@ -400,6 +400,8 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `notifChannelHard` | تذكيرات الضروري | تذكيرات «ضروري» |
 | `notifActionLater` | بعدين · ساعة | لاحقًا · ساعة |
 | `notifActionDrop` | مش رح أعملها | لن أفعلها |
+| `notifHardTitle` | في إشي ضروري بيبلش قريب | اقترب موعد أمر ضروري |
+| `notifHardBody` | افتح MaybeSitter تشوفه. | افتح MaybeSitter لعرضه. |
 | `notifMustTitle` | تذكيرات الضروري | تذكيرات «ضروري» |
 | `notifMustBody` | لوين ممكن يوصل التذكير. بس الأشياء اللي حطّيتها ضرورية ممكن يرن التلفون عشانها. | إلى أي مدى يمكن أن يصل التذكير. لا يرنّ الهاتف إلا للالتزامات التي حدّدتها «ضروري». |
 | `notifCeilingSoft` | خفيف بس | خفيف فقط |
@@ -417,7 +419,7 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `feedbackHistoryTitle` | شو تعلّم منك | ما تعلّمه منك |
 | `feedbackHistoryEmpty` | ما في إشي لهلّق. أول ما تقبل أو تحرّك أو تسقط اقتراح، بيبيّن هون. | لا شيء حتى الآن. حين تقبل اقتراحًا أو تنقله أو تلغيه عن قصد، يظهر هنا. |
 | `feedbackHistoryUnavailable` | ما بنقدر نوصله هلّق. ما تغيّر إشي. | تعذّر عرض هذا الآن. لم يتغيّر شيء. |
-| `feedbackRevoke` | انسى هاد | نسيان هذا |
+| `feedbackRevoke` | انسى هاد | حذف من الذاكرة |
 | `feedbackRevoked` | انمسح | تم المسح |
 | `memoryTitle` | شو بيتذكّر | ما يتذكّره |
 | `memoryEmpty` | ما في إشي لهلّق. | لا شيء حتى الآن. |
@@ -1013,7 +1015,7 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `placeReminderPausedHint` | اسمح بالموقع «دائمًا» من إعدادات التلفون عشان يرجع يشتغل. | اسمح بالموقع «دائمًا» من إعدادات الهاتف لإعادة تشغيله. |
 | `placeReminderOtherPhone` | المكان محفوظ على تلفون تاني | هذا المكان محفوظ على هاتف آخر |
 | `placeReminderWaiting` | في كتير تذكيرات مكان، هاد رح يشتغل لما يخلص واحد منهم | تذكيرات الأماكن كثيرة، وسيبدأ هذا التذكير عند انتهاء أحدها |
-| `placeReminderFired` | رنّ مرّة، وما رح يرنّ تاني | وصل التذكير مرة واحدة، ولن يتكرّر |
+| `placeReminderFired` | رنّ مرّة، وما رح يرنّ تاني | وصل التذكير مرة واحدة، ولن يتكرّر. |
 | `placeReminderPlaceGone` | المكان انحذف، فالتذكير طافي | أُزيل المكان، لذلك توقف التذكير |
 | `placeReminderPickAnother` | اختار مكان تاني | اختيار مكان آخر |
 | `placeReminderArriveAt` | لما توصل: {place} | عند الوصول: {place} |
@@ -1258,7 +1260,7 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `xPropose` | اقترح التزام | اقتراح التزام |
 | `xContext` | حدّث السياق | تحديث السياق |
 | `xCreateWatch` | أنشئ متابعة | إنشاء متابعة |
-| `xHabitBody` | إشي متكرر بناسب حياتك، بدون سلاسل إنجاز أو ضغط. | شيء متكرر يناسب حياتك، بلا سلاسل إنجاز ولا ضغط. |
+| `xHabitBody` | إشي متكرر بناسب حياتك، بدون سلاسل إنجاز أو ضغط. | شيء متكرر يناسب حياتك، بلا ضغط ولا عدّاد للأيام المتتالية. |
 | `xCreateHabit` | اعمل عادة | إنشاء عادة |
 | `xTurnSelectedInto` | حوّل الخطوات المختارة إلى | تحويل الخطوات المختارة إلى |
 | `xHabitTitlePlaceholder` | شو بدك تعمل بشكل متكرر؟ | ماذا تريد أن تفعل بانتظام؟ |
@@ -1292,14 +1294,15 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `xPreviewDetails` | شوف المعاينة | عرض المعاينة |
 | `xEditLearningBody` | احفظ كلامك كتفضيل إنت حكيته. الاقتراح الأصلي بضلّ متاح لتحتفظ فيه أو تستبعده. | احفظ صياغتك تفضيلًا صرّحت به. يبقى الاقتراح الأصلي متاحًا للإبقاء عليه أو استبعاده. |
 | `xPreferenceSaved` | انحفظ تفضيلك. | تم حفظ تفضيلك. |
-| `memorySuggestionDeferDefault` | لمّا بتأجّل إشي لبعدين، غالباً بتأجّله {duration}. | حين تؤجّل شيئًا، تؤجّله غالبًا {duration}. |
+| `memorySuggestionDeferDefault` | لمّا بتأجّل إشي لبعدين، غالباً بتأجّله {duration}. | حين تؤجّل شيئًا، فالمدة في الغالب {duration}. |
 | `memorySuggestionDeferEvidence` | آخر مرات أجّلت فيها إشي: {total}. لنفس المدة تقريباً: {matching}. | آخر مرات أجّلت فيها شيئًا: {total}. بالمدة نفسها تقريبًا: {matching}. |
 | `memoryDurationHalfHour` | نص ساعة | نصف ساعة |
 | `memoryDurationHourAndHalf` | ساعة ونص | ساعة ونصف |
-| `memoryDurationTwoHoursAndHalf` | ساعتين ونص | ساعتين ونصف |
-| `memoryDurationHours` | {count, plural, one{ساعة} two{ساعتين} few{# ساعات} many{# ساعة} other{# ساعة}} | {count, plural, zero{# ساعة} one{ساعة} two{ساعتين} few{# ساعات} many{# ساعة} other{# ساعة}} |
-| `memoryDurationHoursAndHalf` | {count, plural, one{ساعة ونص} two{ساعتين ونص} few{# ساعات ونص} many{# ساعة ونص} other{# ساعة ونص}} | {count, plural, zero{نصف ساعة} one{ساعة ونصف} two{ساعتين ونصف} few{# ساعات ونصف} many{# ساعة ونصف} other{# ساعة ونصف}} |
-| `memoryDurationMinutes` | {count, plural, one{دقيقة} two{دقيقتين} few{# دقائق} many{# دقيقة} other{# دقيقة}} | {count, plural, zero{# دقيقة} one{دقيقة} two{دقيقتين} few{# دقائق} many{# دقيقة} other{# دقيقة}} |
+| `memoryDurationTwoHours` | ساعتين | ساعتان |
+| `memoryDurationTwoHoursAndHalf` | ساعتين ونص | ساعتان ونصف |
+| `memoryDurationHours` | {count, plural, one{ساعة} two{ساعتين} few{# ساعات} many{# ساعة} other{# ساعة}} | {count, plural, zero{# ساعة} one{ساعة} two{ساعتان} few{# ساعات} many{# ساعة} other{# ساعة}} |
+| `memoryDurationHoursAndHalf` | {count, plural, one{ساعة ونص} two{ساعتين ونص} few{# ساعات ونص} many{# ساعة ونص} other{# ساعة ونص}} | {count, plural, zero{نصف ساعة} one{ساعة ونصف} two{ساعتان ونصف} few{# ساعات ونصف} many{# ساعة ونصف} other{# ساعة ونصف}} |
+| `memoryDurationMinutes` | {count, plural, one{دقيقة} two{دقيقتين} few{# دقائق} many{# دقيقة} other{# دقيقة}} | {count, plural, zero{# دقيقة} one{دقيقة} two{دقيقتان} few{# دقائق} many{# دقيقة} other{# دقيقة}} |
 | `memoryWhyPatternDefer` | من المدة اللي بتأجّل فيها الأشياء: {duration} | من المدة التي تؤجّل بها الأشياء: {duration} |
 | `memoryWhyPatternPlanTime` | من الأوقات اللي فتحت فيها خطتك: حوالي {time} | من الأوقات التي فتحت فيها خطتك: نحو {time} |
 | `memoryWhyDeferNoPlanUse` | لسّا ما في إشي بخطتك بيستعمل هاد. بتقدر تمسحه بأي وقت. | لا شيء في خطتك يستخدم هذا بعد. يمكنك مسحه في أي وقت. |
@@ -1833,7 +1836,7 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `m5bSummaryDisclosure` | لنكتبلك الملخص، بنبعت اللي بنعرفه عنك لـGemini من Google (Vertex AI) بالاتحاد الأوروبي. بنحفظ آخر ملخص عنّا لنعرضه بدون ما نبعت من جديد، وبنمسحه أول ما تعدّل أو تمسح إشي من ذاكرتك، أو تمسح حسابك. | لكتابة هذا الملخص، نرسل ما يعرفه MaybeSitter عنك إلى Gemini من Google (Vertex AI) في الاتحاد الأوروبي. نحتفظ بآخر ملخص لنعرضه مرة أخرى دون إرسال أي شيء، ونمسحه فور تعديلك أو حذفك أي شيء من ذاكرتك، أو حذفك حسابك. |
 | `m5bSummaryMore` | {count, plural, zero{ما في إشي تاني بالقائمة الكاملة} one{وفي كمان إشي واحد بالقائمة الكاملة} two{وفي كمان إشيين بالقائمة الكاملة} few{وفي كمان # أشياء بالقائمة الكاملة} many{وفي كمان # إشي بالقائمة الكاملة} other{وفي كمان # إشي بالقائمة الكاملة}} | {count, plural, zero{لا يوجد شيء آخر في القائمة الكاملة} one{وهناك شيء آخر في القائمة الكاملة} two{وهناك شيئان آخران في القائمة الكاملة} few{وهناك # أشياء أخرى في القائمة الكاملة} many{وهناك # شيئًا آخر في القائمة الكاملة} other{وهناك # شيء آخر في القائمة الكاملة}} |
 | `m5bSummaryBusyNow` | طلبات كتير بسرعة، فما قدرنا نكتب الملخص هلّق. رح نجرّب كمان مرّة بعد دقيقة. | طلبات كثيرة في وقت قصير، لذلك تعذّرت كتابة الملخص الآن. سنحاول مرة أخرى بعد دقيقة. |
-| `m5bSummaryDailyCap` | خلص حد الذكاء الاصطناعي لليوم، فما في ملخص قبل بكرا. | استُنفد حدّ الذكاء الاصطناعي لليوم، لذلك لا يوجد ملخص قبل الغد. |
+| `m5bSummaryDailyCap` | خلص حد الذكاء الاصطناعي لليوم، فما في ملخص قبل بكرا. | وصلنا إلى حدّ الذكاء الاصطناعي لليوم، فلا ملخص قبل الغد. |
 | `m5bSummaryMonthlyCap` | خلصت حصة الملخص لهالشهر. بترجع أول الشهر الجاي. | نفدت حصة الملخص لهذا الشهر. تتجدّد في بداية الشهر القادم. |
 | `m5bSummaryNotIncluded` | الملخص مش مشغّل عندك. شوف «الميزات». | الملخص غير مفعّل لديك. راجع «الميزات». |
 | `m5bPlanBasisChanged` | في إشي تغيّر من وقت ما انبنت هالخطة (طاقتك أو قراية قديمة). ابنيها من جديد ليدخل التغيير. | تغيّر شيء منذ بناء هذه الخطة (طاقتك أو قراءة قديمة). أعد بناءها لتطبيق التغيير. |
@@ -2056,8 +2059,6 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `notifLead15` | ربع ساعة | already MSA |
 | `notifQuietTitle` | ساعات الهدوء | already MSA |
 | `notifActionDone` | تمّت | contract |
-| `notifHardTitle` | في إشي ضروري بيبلش قريب | server-pinned (lib/services/reminders/hardReminderJob.ts) |
-| `notifHardBody` | افتح MaybeSitter تشوفه. | server-pinned (lib/services/reminders/hardReminderJob.ts) |
 | `notifCeilingFollowUp` | خفيف + متابعة | already MSA |
 | `aboutVersion` | الإصدار | already MSA |
 | `memoryFromSurvey` | من الأسئلة الأولى | already MSA |
@@ -2254,7 +2255,6 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `xSortEarliest` | الأقرب أولًا | already MSA |
 | `xSortLatest` | الأبعد أولًا | already MSA |
 | `memoryDurationHour` | ساعة | already MSA |
-| `memoryDurationTwoHours` | ساعتين | already MSA |
 | `seedKindIdea` | فكرة | already MSA |
 | `financialTitle` | الوضع المالي | already MSA |
 | `financialCashAvailable` | المتاح | already MSA |
@@ -2345,9 +2345,9 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `chatFollowUpDone` | تمّ | already MSA |
 | `rsTag` | اقتراح | already MSA |
 
-## Server Arabic — not changed in this lane
+## Server Arabic
 
-`lib/**` and `src/extraction/**` were left untouched on purpose. Of the 149 server files that contain
+`lib/**` and `src/extraction/**` were left untouched on purpose, with one exception: the Must push in `lib/services/reminders/hardReminderJob.ts`, which must equal the app keys `notifHardTitle`/`notifHardBody`, moved to MSA together with them («اقترب موعد أمر ضروري» / «افتح MaybeSitter لعرضه.»). Of the 149 server files that contain
 Arabic, 70 have it in comments only. The rest fall into three groups.
 
 ### Emits user-visible Arabic (a follow-up lane can move these to MSA)
@@ -2355,7 +2355,7 @@ Arabic, 70 have it in comments only. The rest fall into three groups.
 | File | What the person sees | Register today |
 | --- | --- | --- |
 | `lib/push/watcherAlert.ts` | push: «في إشي بتتابعه تغيّر» | Levantine |
-| `lib/services/reminders/hardReminderJob.ts` | push for a Must item: «في إشي ضروري بيبلش قريب» | Levantine |
+| `lib/services/reminders/hardReminderJob.ts` | push for a Must item: «اقترب موعد أمر ضروري» | MSA (changed in this PR) |
 | `lib/services/dailyPlan/planReadyPush.ts` | push: «خطة اليوم جاهزة» / «افتح MaybeSitter لما يكون عندك دقيقة.» | mostly MSA, «لما» |
 | `lib/services/captureChat/chatReply.ts` | «احكيها» chat replies: «هيك فهمت…»، «تمام، غيّرتها…» | Levantine |
 | `lib/services/captureChat/captureChatService.ts` | chat reply after an edit: «تمام، عدّلتها…» | Levantine |

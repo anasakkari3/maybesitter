@@ -68,16 +68,12 @@ const DIALECT: readonly { name: string; re: RegExp }[] = [
 /**
  * Keys allowed a match, each with the reason. The product-contract words that
  * used to be dialect («لسّا») were replaced by the owner on 2026-12-08, and
- * «احكيها», the capture feature's name, matches nothing here.
- *
- * What is left is server-pinned: the server sends the Must push itself, and
- * `tests/reminders/hardReminderJob.test.ts` holds it equal to these two keys.
- * They move to MSA together with `lib/services/reminders/hardReminderJob.ts`.
+ * «احكيها», the capture feature's name, matches nothing here. The Must push,
+ * which the server sends with the same words (`notifHardTitle`/`notifHardBody`,
+ * held equal by `tests/reminders/hardReminderJob.test.ts`), moved to MSA on
+ * both sides. Empty, and the check below keeps any future entry honest.
  */
-const ALLOWED: Readonly<Record<string, string>> = {
-  notifHardTitle: 'server-pinned: HARD_REMINDER_COPY.ar.title in lib/services/reminders/hardReminderJob.ts',
-  notifHardBody: 'server-pinned: HARD_REMINDER_COPY.ar.body in lib/services/reminders/hardReminderJob.ts',
-};
+const ALLOWED: Readonly<Record<string, string>> = {};
 
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : typeof value === 'string' ? [value] : []);
 
