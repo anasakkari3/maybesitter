@@ -255,6 +255,15 @@ describe('later', () => {
     const upcoming = [item('a'), item('u1'), item('u2', 'nice'), item('u3'), item('u4'), item('done', 'should', 'done')];
     const m = composeToday({ groups: groups({ must: [item('a', 'must')] }), next: next({ recommendation: rec('u1') }), plan: plan(), upcoming });
     expect(m.later.map((c) => c.id)).toEqual(['u2', 'u3', 'u4']);
+    expect(m.laterMore).toBe(0);
+  });
+
+  // V3-F08-03: «بعدين» showed 2 of 4 tomorrow items and never said more were there.
+  it('counts what it does not show', () => {
+    const upcoming = [item('u1'), item('u2'), item('u3'), item('u4'), item('u5'), item('gone', 'should', 'done')];
+    const m = composeToday({ groups: groups({}), next: next(), plan: plan(), upcoming, laterLimit: 2 });
+    expect(m.later.map((c) => c.id)).toEqual(['u1', 'u2']);
+    expect(m.laterMore).toBe(3);
   });
 });
 

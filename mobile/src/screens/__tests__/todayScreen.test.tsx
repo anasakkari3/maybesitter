@@ -210,6 +210,28 @@ describe('the day comes from the account', () => {
   });
 });
 
+// V3-F08-03: «بعدين» showed 2 of 4 coming items and never said there were more.
+describe('later says how many it does not show', () => {
+  const ahead = (id: string, day: number) => item({
+    id, timeSpec: { kind: 'due_by', dueAt: `2099-03-${String(day).padStart(2, '0')}T12:00:00.000Z`, endAt: null, remindAt: null, allDay: false, timezone: 'UTC' } as Commitment['timeSpec'],
+  });
+
+  it('counts the rest beside the link to the week', async () => {
+    jest.spyOn(commitmentEndpoints, 'listUpcoming').mockResolvedValue({ items: [1, 2, 3, 4, 5].map((day) => ahead(`later-${day}`, day + 10)) } as never);
+    await show([item({ id: 'today-one' })]);
+    await waitFor(() => expect(screen.queryByTestId('today-later')).not.toBeNull());
+    expect(screen.getByTestId('today-later-more').props.children).toBe('and 2 more');
+    expect(screen.queryByTestId('today-later-all')).not.toBeNull();
+  });
+
+  it('says nothing more when every coming item is shown', async () => {
+    jest.spyOn(commitmentEndpoints, 'listUpcoming').mockResolvedValue({ items: [ahead('later-1', 11)] } as never);
+    await show([item({ id: 'today-one' })]);
+    await waitFor(() => expect(screen.queryByTestId('today-later')).not.toBeNull());
+    expect(screen.queryByTestId('today-later-more')).toBeNull();
+  });
+});
+
 describe('ranking', () => {
   it('orders by rank inside a group', async () => {
     await show([

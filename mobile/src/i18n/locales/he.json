@@ -1084,6 +1084,7 @@
   "todayRestTitle": "שאר היום",
   "todayLaterTitle": "אחר כך",
   "todayLaterSeeAll": "לשבוע המלא",
+  "todayLaterMore": "{n, plural, one{ועוד אחד} other{ועוד #}}",
   "todayAllDoneTitle": "אין כאן משהו פתוח כרגע.",
   "todayAllDoneBody": "אירועים מלוח שנה לא מחובר עשויים שלא להופיע כאן.",
   "todayQuietModeOn": "מצב שקט פועל. לא נציע כלום עד שתכבו אותו.",

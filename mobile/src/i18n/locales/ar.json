@@ -1081,6 +1081,7 @@
   "todayRestTitle": "بقية اليوم",
   "todayLaterTitle": "لاحقًا",
   "todayLaterSeeAll": "عرض الأسبوع",
+  "todayLaterMore": "{n, plural, one{والتزام آخر} two{والتزامان آخران} few{و# التزامات أخرى} many{و# التزامًا آخر} other{و# التزام آخر}}",
   "todayAllDoneTitle": "لا شيء مفتوح هنا الآن.",
   "todayAllDoneBody": "قد لا تظهر هنا مواعيد التقاويم غير المتصلة.",
   "todayQuietModeOn": "وضع الهدوء مفعّل. لن نقترح شيئًا حتى توقفه.",

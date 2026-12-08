@@ -392,7 +392,11 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
                     {later.map((item, index) => (
                       <LaterRow key={item.id} item={item} first={index === 0} timezone={timezone} lang={lang} />
                     ))}
-                    <View style={{ paddingHorizontal: 18, paddingVertical: 8, borderTopWidth: 1, borderTopColor: p.ln }}>
+                    <View style={{ paddingHorizontal: 18, paddingVertical: 8, borderTopWidth: 1, borderTopColor: p.ln, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 4 }}>
+                      {/* How many more the week holds (V3-F08-03): «بعدين» showed 2 of 4 with no count. */}
+                      {model.laterMore > 0 ? (
+                        <Txt size={13} color={p.mu} testID="today-later-more">{tr('todayLaterMore', { n: model.laterMore })}</Txt>
+                      ) : null}
                       <TextLink label={t.todayLaterSeeAll} onPress={() => actions.go('calendar')} testID="today-later-all" size={13} />
                     </View>
                   </ReferenceCard>
