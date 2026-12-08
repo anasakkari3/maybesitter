@@ -181,9 +181,8 @@ export interface FixtureTeams {
   readonly awayTeamName: string;
 }
 
-function teamName(teamId: string | null | undefined, providerName: string, language: ClubLanguage): string {
-  const club = teamId ? clubByProviderTeamId(teamId) : null;
-  return club ? club.names[language] : providerName;
+function curatedClub(teamId: string | null | undefined): Club | null {
+  return teamId ? clubByProviderTeamId(teamId) : null;
 }
 
 /**
@@ -192,7 +191,8 @@ function teamName(teamId: string | null | undefined, providerName: string, langu
  * A curated club is named the way the chosen language names it (the Arabic
  * and Hebrew names in `footballClubs.json` were checked against sports
  * coverage in those languages); any other team keeps the provider's own name,
- * because a transliteration invented here would be a guess. Home first, the
+ * because a transliteration invented here would be a guess — and then its
+ * curated opponent does too, so one title is in one language (V3-F29-03). Home first, the
  * way a fixture list prints it in all three languages.
  *
  * Used by the server projection to write `Commitment.title` and by the mobile
@@ -200,7 +200,14 @@ function teamName(teamId: string | null | undefined, providerName: string, langu
  * differently.
  */
 export function fixtureTitle(teams: FixtureTeams, language: ClubLanguage): string {
-  return `${teamName(teams.homeTeamId, teams.homeTeamName, language)} – ${teamName(teams.awayTeamId, teams.awayTeamName, language)}`;
+  const home = curatedClub(teams.homeTeamId);
+  const away = curatedClub(teams.awayTeamId);
+  // One language per title (V3-F29-03, small decisions 2026-12-08): «ريال
+  // مدريد – RC Celta de Vigo» mixed two. Both sides curated: the chosen
+  // language's names. Either side not curated: both under the provider's own
+  // names, rather than one Arabic name beside one Latin one.
+  if (home && away) return `${home.names[language]} – ${away.names[language]}`;
+  return `${teams.homeTeamName} – ${teams.awayTeamName}`;
 }
 
 export type { ClubLanguage };
