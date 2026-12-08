@@ -11,9 +11,9 @@
  *     (`calendarConsentFence.ts`), so a request that read consent before this
  *     step and writes after it is refused and writes nothing. A chunk that
  *     committed before this step is deleted by step 2, which runs after it.
- *     The links' own switch goes off with it (owner decision 2026-12-08,
- *     V3-F19-04): the feeds are paused below, and a switch that still read on
- *     over paused feeds would be a switch that lies.
+ *     The links' own answer is cleared with it (owner decision 2026-12-08,
+ *     V3-F19-04), so they follow the calendar's, now off: the feeds are paused
+ *     below, and an installed app with one switch turns them back on with it.
  *  2. Every calendar busy source of this account is deleted: every phone's,
  *     Google's, every feed's -- found both by source record and by the blocks
  *     themselves, so a half-written upload goes too. What the person wrote by
@@ -52,7 +52,9 @@ export async function disconnectAccountCalendars(
       outcome: 'recorded', reasonCode: 'calendar_disconnect',
     }),
   });
-  await applyTrustAction(uid, { type: 'set_ics_consent', granted: false, at }, {
+  // The links follow the calendar's answer again rather than being written off:
+  // an installed app with one calendar switch can then turn them back on.
+  await applyTrustAction(uid, { type: 'clear_ics_consent', at }, {
     stampAtApply: true,
     now,
     audit: createPilotAuditEvent({

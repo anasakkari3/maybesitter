@@ -16,6 +16,8 @@ import { createInMemoryKms } from '../../lib/security/inMemoryKms.ts';
 import { KMS_KEY_ENV_VAR, decryptField, fieldPurpose, isEncryptedField } from '../../lib/security/fieldEncryption.ts';
 import { getParticipantStateSnapshot } from '../../lib/services/mobile/participantState.ts';
 import { applyTrustAction } from '../../lib/pilot/pilotTrustStore.ts';
+import { icsConsentOf } from '../../lib/pilot/closedPilotControls.ts';
+import { disconnectAccountCalendars } from '../../lib/calendar/calendarDisconnect.ts';
 import {
   REFRESH_INTERVAL_MS,
   createIcsFeed,
@@ -86,6 +88,33 @@ test('firestore: subscribe, accept, sweep and unsubscribe round-trip', async () 
     assert.equal(removed.busyBlocks, 1, 'busy blocks removed');
     assert.equal((await storage.get<Record<string, unknown>>(userDoc(uid)))?.icsNextFetchAt, undefined);
     assert.equal(Object.keys((await getParticipantStateSnapshot(uid)).commitments).length, 1, 'kept');
+  } finally {
+    await storage.deleteTree(userDoc(uid));
+    resetStorageForTests();
+  }
+});
+
+// Review of #900: Firestore merges nested maps, so a links answer left out of a
+// trust write would survive it. A disconnect writes it back to null, and the
+// one calendar switch of an installed app reaches the links again.
+test('firestore: a disconnect clears the links answer, so the one calendar switch reaches them again', async () => {
+  const storage = createFirestoreStorage();
+  setStorageForTests(storage);
+  const uid = `ics_clear_${Date.now().toString(36)}`;
+  const trustOf = async () => (await storage.get<{ trust?: { calendarConsent?: unknown; icsConsent?: unknown } }>(userDoc(uid)))?.trust;
+  try {
+    await applyTrustAction(uid, { type: 'record_first_value', at: NOW.toISOString() });
+    await applyTrustAction(uid, { type: 'set_calendar_consent', granted: true, at: NOW.toISOString() });
+    await applyTrustAction(uid, { type: 'set_ics_consent', granted: false, at: NOW.toISOString() });
+    assert.equal((await trustOf())?.icsConsent, false);
+
+    await disconnectAccountCalendars(uid, { storage, now: () => NOW });
+    const cleared = await trustOf();
+    assert.equal(cleared?.icsConsent, null, 'the explicit answer survived the disconnect');
+    assert.equal(icsConsentOf(cleared), false);
+
+    await applyTrustAction(uid, { type: 'set_calendar_consent', granted: true, at: NOW.toISOString() });
+    assert.equal(icsConsentOf(await trustOf()), true);
   } finally {
     await storage.deleteTree(userDoc(uid));
     resetStorageForTests();

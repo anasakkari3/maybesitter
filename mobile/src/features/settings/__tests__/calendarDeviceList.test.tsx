@@ -178,7 +178,7 @@ describe('turning reading on from here', () => {
     expect(screen.queryByTestId('calendar-device-g-work')).toBeNull();
 
     await fireEvent(screen.getByTestId('calendar-read-toggle'), 'valueChange', true);
-    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true }, { asUid: expect.any(String) }));
+    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true, keepLinks: true }, { asUid: expect.any(String) }));
     expect(deviceCalendar.requestAccess).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByTestId('calendar-device-g-work')).not.toBeNull());
   });
@@ -194,7 +194,7 @@ describe('turning reading on from here', () => {
 
     await fireEvent.press(screen.getByTestId('calendar-read-allow'));
     // Allow is the whole of "turn reading on": the consent is recorded too.
-    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true }, { asUid: expect.any(String) }));
+    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true, keepLinks: true }, { asUid: expect.any(String) }));
     await waitFor(() => expect(screen.queryByTestId('calendar-device-g-work')).not.toBeNull());
     expect(screen.queryByTestId('calendar-read-allow')).toBeNull();
   });

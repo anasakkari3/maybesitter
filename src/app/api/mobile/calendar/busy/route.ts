@@ -102,9 +102,11 @@ export async function GET(request: Request) {
   ]);
   // The links switch off (owner decision 2026-12-08, V3-F17-02 / V3-F19-04):
   // their busy time does not count, so it is neither served nor waited on.
-  // The feeds are not «unknown» then: the answer says the calendar is off.
+  // The feeds are not «unknown» then. «The calendar is off» is said only when
+  // no calendar counts at all — the links, the phone's and Google's — not
+  // while the phone calendar still does (review of #900).
   const feeds = counts('ics') ? allFeeds : [];
-  const calendarOff = allFeeds.length > 0 && !counts('ics');
+  const calendarOff = allFeeds.length > 0 && !counts('ics') && !counts('device') && !counts('google');
   const calendarSources = await Promise.all(feeds.map(({ data: feed }) => (
     readCalendarSource(user.uid, `ics:${feed.feedId}`, { storage })
   )));

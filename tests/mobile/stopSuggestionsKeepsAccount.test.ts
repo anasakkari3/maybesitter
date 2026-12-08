@@ -187,3 +187,31 @@ test('the shared calendar links switch is its own action and leaves the phone ca
     end();
   }
 });
+
+// Review of #900: through the route, an installed app's one calendar switch
+// takes the links with it, the two-switch app's `keepLinks` leaves them where
+// they were, and the answer the app reads is always a boolean.
+test('the calendar switch: an installed app takes the links with it, keepLinks leaves them', async () => {
+  begin();
+  try {
+    const uid = await agreed('KeepLinks');
+    const post = async (action: Record<string, unknown>) => {
+      const response = await trustPost(authed(uid, '/api/mobile/pilot/trust', {
+        method: 'POST', body: JSON.stringify({ action }),
+      }));
+      assert.equal(response.status, 200);
+      return (await response.json() as { trust: { calendarConsent: boolean; icsConsent: unknown } }).trust;
+    };
+    await post({ type: 'set_calendar_consent', granted: true });
+    const oldOff = await post({ type: 'set_calendar_consent', granted: false });
+    assert.deepEqual([oldOff.calendarConsent, oldOff.icsConsent], [false, false], 'an old app turning "Calendar" off left the links on');
+    const oldOn = await post({ type: 'set_calendar_consent', granted: true });
+    assert.deepEqual([oldOn.calendarConsent, oldOn.icsConsent], [true, true]);
+    const kept = await post({ type: 'set_calendar_consent', granted: false, keepLinks: true });
+    assert.deepEqual([kept.calendarConsent, kept.icsConsent], [false, true], 'keepLinks did not keep the links');
+    const notAFlag = await post({ type: 'set_calendar_consent', granted: true, keepLinks: 'yes' });
+    assert.deepEqual([notAFlag.calendarConsent, notAFlag.icsConsent], [true, true]);
+  } finally {
+    end();
+  }
+});

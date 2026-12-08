@@ -24,8 +24,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStorage } from '../../lib/storage/memoryAdapter.ts';
 import { resetStorageForTests, setStorageForTests } from '../../lib/storage/index.ts';
-import { userDoc } from '../../lib/storage/paths.ts';
-import { grantPhoneCalendar } from '../support/liveAccount.ts';
+import { CALENDAR_CHOICE, CALENDAR_SOURCES, PROVIDER_CONNECTIONS, docIdForKey, userDoc, userSubDoc } from '../../lib/storage/paths.ts';
+import { grantPhoneCalendar, seedLiveAccount } from '../support/liveAccount.ts';
+import { readFreeSlotSchedule } from '../../lib/planning/freeSlots.ts';
+import { connectionIdFor } from '../../lib/integrations/providers/production/storedConnectionStore.ts';
+import { GOOGLE_BUSY_SOURCE_ID } from '../../lib/integrations/google/googleConfig.ts';
 import { applyCommand as applyDomainCommand, createEmptyDomainState } from '../../src/domain/stateMachine.ts';
 import { persistParticipantState } from '../../lib/services/mobile/participantState.ts';
 import {
@@ -261,4 +264,28 @@ test('a busy day of one\'s own does empty the plan, which is what makes the two 
   } finally {
     resetStorageForTests();
   }
+});
+
+// Review of #900: a calendar whose switch is off is not one the free-time
+// answer waits on — no phone source, no purge in progress, no Google
+// connection — and each comes back with the switch.
+test('a calendar switched off is not waited on: no phone, purge or Google coverage until its switch is on', async () => {
+  const storage = createMemoryStorage();
+  const uid = 'user_switch_coverage';
+  const window = { startsAt: HORIZON.startsAt, endsAt: HORIZON.endsAt };
+  await seedLiveAccount(uid, storage);
+  await storage.set(userSubDoc(uid, CALENDAR_SOURCES, docIdForKey(SOURCE)), {
+    sourceId: SOURCE, kind: 'device', platform: 'ios', status: 'uploading', choiceGeneration: 1,
+    windowStart: null, windowEnd: null, lastSyncedAt: new Date().toISOString(),
+  });
+  await storage.set(userSubDoc(uid, CALENDAR_CHOICE, 'state'), { v: 1, state: 'purging', generation: 1 });
+  await storage.set(userSubDoc(uid, PROVIDER_CONNECTIONS, connectionIdFor('google')), {
+    identity: { provider: 'google', providerAccountId: 'g-1' }, state: 'connected',
+    credentialRef: 'ref-1', capabilities: ['calendar_busy'],
+  });
+  const kinds = async () => (await readFreeSlotSchedule(uid, window, storage)).coverage.map((row) => row.sourceId).sort();
+
+  assert.deepEqual(await kinds(), [], 'a switched-off calendar is still waited on');
+  await grantPhoneCalendar(uid, storage);
+  assert.deepEqual(await kinds(), [SOURCE, 'device:purging', GOOGLE_BUSY_SOURCE_ID].sort());
 });

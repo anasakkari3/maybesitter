@@ -69,7 +69,7 @@ type MobileTrustAction =
   | { type: 'grant_recommendation_consent' }
   | { type: 'set_recommendation_consent'; granted?: unknown }
   | { type: 'set_analytics_consent'; granted?: unknown }
-  | { type: 'set_calendar_consent'; granted?: unknown }
+  | { type: 'set_calendar_consent'; granted?: unknown; keepLinks?: unknown }
   | { type: 'set_ics_consent'; granted?: unknown }
   | { type: 'set_quiet_mode'; enabled?: unknown }
   | { type: 'revoke' }
@@ -135,6 +135,9 @@ function trustAction(value: unknown, at: string): PilotTrustAction {
       if (typeof action.granted !== 'boolean') throw new Error('granted must be boolean');
       return { type: action.type, granted: action.granted, at };
     case 'set_calendar_consent':
+      if (typeof action.granted !== 'boolean') throw new Error('granted must be boolean');
+      // Only the two-switch app sends `keepLinks`; anything but `true` is no flag.
+      return { type: action.type, granted: action.granted, at, ...(action.keepLinks === true ? { keepLinks: true } : {}) };
     case 'set_ics_consent':
       if (typeof action.granted !== 'boolean') throw new Error('granted must be boolean');
       return { type: action.type, granted: action.granted, at };

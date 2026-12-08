@@ -38,12 +38,16 @@ export interface PilotTrustState {
    * The shared calendar links (ICS feeds), a switch of their own since the
    * owner decision of 2026-12-08 (QA v3 V3-F19-04): until then the one
    * `calendarConsent` answered for the phone's calendar and the links alike.
-   * Absent until the links are answered apart — a record written before the
-   * split, or one whose phone switch only ever went on — and then it follows
-   * `calendarConsent` (`icsConsentOf`). Written when the links switch moves,
-   * and when the phone's goes off, so the links do not follow it.
+   * Absent or null until the links are answered apart, and then they follow
+   * `calendarConsent` (`icsConsentOf`): that is what every installed app,
+   * which knows one calendar switch and sends `set_calendar_consent`, means by
+   * it. Written only by an explicit `set_ics_consent`, or by the two-switch
+   * app's `set_calendar_consent` with `keepLinks`; cleared back to null
+   * (`clear_ics_consent`) by a disconnect, a revoke, a resume and a delete.
+   * Null rather than a missing key: Firestore merges nested maps, so a key
+   * left out of a write would keep its old value.
    */
-  icsConsent?: boolean;
+  icsConsent?: boolean | null;
   firstValueAt: string | null;
   quietMode: boolean;
   revokedAt: string | null;
@@ -65,9 +69,16 @@ export type PilotTrustAction =
   | { type: 'set_recommendation_consent'; granted: boolean; at: string }
   | { type: 'set_analytics_consent'; granted: boolean; at: string }
   | { type: 'record_first_value'; at: string }
-  | { type: 'set_calendar_consent'; granted: boolean; at: string }
+  /**
+   * `keepLinks` is sent by the two-switch app only: the links' answer is
+   * written down as it stands, in the same write, so the phone switch does not
+   * move them. Every installed app sends no flag, and the links follow.
+   */
+  | { type: 'set_calendar_consent'; granted: boolean; at: string; keepLinks?: boolean }
   /** The shared calendar links' own switch (owner decision 2026-12-08). */
   | { type: 'set_ics_consent'; granted: boolean; at: string }
+  /** Server-side only (calendar disconnect): the links follow the calendar again. */
+  | { type: 'clear_ics_consent'; at: string }
   | { type: 'set_quiet_mode'; enabled: boolean; at: string }
   /** `by: 'operator'` only from `revokeAccountAsOperator` (lib/pilot/operatorRevoke.ts). */
   | { type: 'revoke'; at: string; by?: 'operator' }
@@ -203,7 +214,7 @@ export function requirePilotTrustState(value: unknown): PilotTrustState {
   }
   requireIsoTime(state.updatedAt);
   if (state.revokedBy !== undefined && state.revokedBy !== 'operator') throw new Error('revokedBy must be operator when present');
-  if (state.icsConsent !== undefined && typeof state.icsConsent !== 'boolean') throw new Error('icsConsent must be boolean when present');
+  if (state.icsConsent !== undefined && state.icsConsent !== null && typeof state.icsConsent !== 'boolean') throw new Error('icsConsent must be boolean or null when present');
   return {
     version: 'v1', participantId: state.participantId,
     recommendationConsent: state.recommendationConsent, analyticsConsent: state.analyticsConsent,
@@ -263,23 +274,24 @@ export function applyPilotTrustAction(state: PilotTrustState, action: PilotTrust
       // Settings, Trust or the calendar-feed screen. Refusing it left a new
       // account unable to connect its calendar at all. The revoke/delete and
       // backdating guards above still order it.
-      // The links keep their own answer: when the phone's goes off and the
-      // links were never answered apart, their answer is written down first,
-      // so they do not follow it off. Going on leaves an unanswered links
-      // switch following, so a build that only knows the one switch (the
-      // links screen of every installed app sends this action) still works.
+      // Unanswered links follow this switch, so an installed app with one
+      // calendar switch turns the links off and on with it. The two-switch app
+      // asks to keep them (`keepLinks`): their answer as it stands is written
+      // down in this same write, so no other write can land between the two.
       return {
         ...state,
-        ...(!action.granted && state.icsConsent === undefined ? { icsConsent: icsConsentOf(state) } : {}),
+        ...(action.keepLinks === true && typeof state.icsConsent !== 'boolean' ? { icsConsent: icsConsentOf(state) } : {}),
         calendarConsent: action.granted, updatedAt: action.at,
       };
     case 'set_ics_consent':
       return { ...state, icsConsent: action.granted, updatedAt: action.at };
+    case 'clear_ics_consent':
+      return { ...state, icsConsent: null, updatedAt: action.at };
     case 'set_quiet_mode':
       return { ...state, quietMode: action.enabled, updatedAt: action.at };
     case 'revoke':
       return {
-        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: false,
+        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: null,
         quietMode: true, revokedAt: state.revokedAt ?? action.at, updatedAt: action.at,
         ...(action.by === 'operator' ? { revokedBy: 'operator' as const } : {}),
       };
@@ -290,12 +302,12 @@ export function applyPilotTrustAction(state: PilotTrustState, action: PilotTrust
       // decision 2026-12-08); unknown is off, because it is what silences the
       // reminders of the person's own commitments (pushAccess).
       return {
-        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: false,
+        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: null,
         quietMode: action.quietMode ?? false, revokedAt: null, updatedAt: action.at,
       };
     case 'delete':
       return {
-        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: false,
+        ...state, recommendationConsent: false, analyticsConsent: false, calendarConsent: false, icsConsent: null,
         quietMode: true, deletedAt: action.at, updatedAt: action.at,
       };
   }

@@ -17,6 +17,7 @@ import { readBusyBlocksForPlanning, replaceBusyBlocks } from '../../../lib/calen
 import { listIcsFeeds } from '../../../lib/calendar/icsFeeds.ts';
 import { candidateClashes, readFreeSlotSchedule } from '../../../lib/planning/freeSlots.ts';
 import { applyTrustAction } from '../../../lib/pilot/pilotTrustStore.ts';
+import { icsConsentOf } from '../../../lib/pilot/closedPilotControls.ts';
 import { getStorage } from '../../../lib/storage/index.ts';
 import { AUDIT_EVENTS, CALENDAR_CHOICE, CALENDAR_SOURCES, ICS_FEEDS, REGISTERED_DEVICE_SOURCES, docIdForKey, userCol, userDoc, userSubDoc } from '../../../lib/storage/paths.ts';
 import { seedLiveAccount } from '../../support/liveAccount.ts';
@@ -359,7 +360,7 @@ test('CA10.5: after «افصل وامسح» the daily plan reads only the weekly
   } finally { end(); }
 });
 
-test('CA10.5: the disconnect turns both switches off, keeps the feed paused for a full fetch, keeps the lecture times, and can run twice', async () => {
+test('CA10.5: the disconnect turns both switches off (the links following the calendar), keeps the feed paused for a full fetch, keeps the lecture times, and can run twice', async () => {
   const uid = begin();
   try {
     await consent(uid, true);
@@ -371,7 +372,11 @@ test('CA10.5: the disconnect turns both switches off, keeps the feed paused for 
 
     const user = await getStorage().get<any>(userDoc(uid));
     assert.equal(user.trust.calendarConsent, false);
-    assert.equal(user.trust.icsConsent, false, 'the links switch still reads on over paused feeds');
+    // Review of #900: the links' answer is cleared, not written off, so they
+    // follow the calendar's (off here) and an installed app's one switch can
+    // turn them back on.
+    assert.equal(user.trust.icsConsent, null, 'the links answer was not cleared');
+    assert.equal(icsConsentOf(user.trust), false, 'the links switch still reads on over paused feeds');
     const feed = await getStorage().get<any>(userSubDoc(uid, ICS_FEEDS, FEED));
     assert.ok(feed, 'the subscription itself must stay');
     assert.equal(feed.status, 'paused');
@@ -454,8 +459,15 @@ test('each calendar switch off stops its own busy time counting at once, and the
     const atPhone = { dueAt: at(TOMORROW, '17:00'), endAt: at(TOMORROW, '18:00'), kind: 'scheduled_event' as const };
     assert.equal((await ids()).length, 5, show(await ids()));
 
-    // The phone calendar off: the phone's and Google's busy time stop counting.
-    await applyTrustAction(uid, { type: 'set_calendar_consent', granted: false, at: new Date().toISOString() });
+    // Review of #900: the links off while the phone calendar counts is not
+    // «the calendar is disconnected».
+    await applyTrustAction(uid, { type: 'set_ics_consent', granted: false, at: new Date().toISOString() });
+    assert.equal((await busy(uid)).body.calendarOff, false, 'said disconnected while the phone calendar counts');
+    await applyTrustAction(uid, { type: 'set_ics_consent', granted: true, at: new Date().toISOString() });
+
+    // The phone calendar off, from the two-switch app (`keepLinks`): the
+    // phone's and Google's busy time stop counting, the links' does not.
+    await applyTrustAction(uid, { type: 'set_calendar_consent', granted: false, keepLinks: true, at: new Date().toISOString() });
     assert.deepEqual(await ids(), [`${FEED}-0`, 'm1', 'w1'], 'the phone calendar still counts after its switch went off');
     assert.equal(candidateClashes(await readFreeSlotSchedule(uid, window), atPhone).state, 'free');
     assert.equal(candidateClashes(await readFreeSlotSchedule(uid, window), atFeed).state, 'clash');

@@ -276,7 +276,7 @@ describe('the shared links have their own switch', () => {
     await waitFor(() => expect(screen.getByTestId('trust-calendar-links').props.disabled).not.toBe(true));
     expect(screen.getByTestId('trust-calendar-links').props.value).toBe(true);
     await fireEvent(screen.getByTestId('trust-calendar-links'), 'valueChange', false);
-    await waitFor(() => expect(update).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: false }, expect.anything()));
+    await waitFor(() => expect(update).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: false, keepLinks: true }, expect.anything()));
   });
 
   it('the phone calendar\'s switch is named for the phone', () => {

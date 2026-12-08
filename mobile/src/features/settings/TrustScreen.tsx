@@ -249,6 +249,26 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
   // After a turn-back-on that landed only its learning half, the card still
   // offers what the person asked for, not «stop» (review of #873).
   const showResume = stopped || resumeOffered;
+  // Suggestions and learning off, the usage counts still on: a stop whose last
+  // write failed, or one made before sharing was part of it (review of #900).
+  // The rest of the stop is offered beside the way back. Unknown counts after
+  // that failure offer it too: off is what was asked.
+  const sharingLeft = stopped && !resumeOffered
+    && (state?.analyticsConsent === true || (state === undefined && stopFailure === 'trustStopSharingPartial'));
+  const finishingStop = trustAction.isPending;
+  const finishStop = async () => {
+    setStopFailure(null);
+    setLanded(null);
+    clarity?.setConsent(false);
+    try {
+      await trustAction.mutateAsync({ type: 'set_analytics_consent', granted: false });
+    } catch (error) {
+      toggleFailureKey(error);
+      setStopFailure('trustStopSharingPartial');
+      return;
+    }
+    setLanded('stopped');
+  };
   const stopLine = stopFailure ? t[stopFailure]
     : landed === 'stopped' && stopped ? t.trustRevoked
       : landed === 'resumed' && !stopped ? t.trustResumed
@@ -473,6 +493,18 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
               calendar consent (lib/intelligence/m5aGmailScan.ts), so it can
               still add after «وقّف»; said here rather than discovered. */}
           <Txt size={13} color={p.mu} lh={1.5} testID="trust-revoke-email-autoadd">{t.trustRevokeEmailAutoAdd}</Txt>
+          {sharingLeft ? (
+            <Btn
+              label={t.trustRevoke}
+              testID="trust-stop-sharing"
+              accessibilityState={{ busy: finishingStop }}
+              disabled={finishingStop}
+              onPress={finishingStop ? undefined : () => void finishStop()}
+              style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: p.ln, opacity: finishingStop ? 0.5 : 1 }}
+            >
+              <Txt size={14} color={p.wm}>{t.trustRevoke}</Txt>
+            </Btn>
+          ) : null}
           {showResume ? (
             <Btn
               label={t.trustResume}
@@ -502,7 +534,7 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
           {/* The standing state, outside the live region: an account already
               off is not announced every time the answers arrive (TalkBack). */}
           {stopped && !stopFailure && landed !== 'stopped'
-            ? <Txt size={13} color={p.mu} testID="trust-revoked">{t.trustRevoked}</Txt> : null}
+            ? <Txt size={13} color={p.mu} testID="trust-revoked">{sharingLeft ? t.trustSharingStillOn : t.trustRevoked}</Txt> : null}
           {/* What this card's own tap did, inside it. One line or none, so an
               empty region takes no room. */}
           <LiveRegion testID="trust-stop-live">

@@ -12,7 +12,7 @@ import type { IntegrationConnectionRecord } from '../../src/contracts/v1/integra
 import { GOOGLE_BUSY_SOURCE_ID } from '../integrations/google/googleConfig';
 import { connectionIdFor } from '../integrations/providers/production/storedConnectionStore';
 import { expandWeeklySessionsToBusyBlocks } from '../calendar/manualBusy';
-import { listBusyBlocksBounded, type BusyBlock, type BusySourceReplacementFence, type CalendarSource } from '../calendar/busyBlocks';
+import { busyKindCounts, listBusyBlocksBounded, type BusyBlock, type BusySourceReplacementFence, type CalendarSource } from '../calendar/busyBlocks';
 import type { CalendarChoiceState, DeviceRegistration } from '../calendar/calendarChoice';
 import type { IcsFeedDocument } from '../calendar/icsFeeds';
 import { localDayKey } from '../services/mobile/time';
@@ -30,6 +30,7 @@ import {
   WEEKLY_BLOCKS,
   docIdForKey,
   userCol,
+  userDoc,
   userSubDoc,
   type StorageTransaction,
 } from '../storage';
@@ -131,7 +132,7 @@ export async function loadAutoAddSnapshot(
   window: TimeInterval,
   now: string,
 ): Promise<AutoAddSnapshot> {
-  const [sources, busy, weekly, commitments, reminders, escalations, feeds, registrations, staleStates, choice, connection, googleFence] = await Promise.all([
+  const [sources, busy, weekly, commitments, reminders, escalations, feeds, registrations, staleStates, choice, connection, googleFence, user] = await Promise.all([
     tx.list<CalendarSource>(userCol(uid, CALENDAR_SOURCES), { limit: AUTO_ADD_SOURCE_LIMIT }),
     listBusyBlocksBounded(tx, uid, AUTO_ADD_BUSY_LIMIT),
     tx.list<WeeklyBlockDocument>(userCol(uid, WEEKLY_BLOCKS), { limit: AUTO_ADD_WEEKLY_LIMIT }),
@@ -144,7 +145,12 @@ export async function loadAutoAddSnapshot(
     tx.get<CalendarChoiceState>(userSubDoc(uid, CALENDAR_CHOICE, 'state')),
     tx.get<IntegrationConnectionRecord>(userSubDoc(uid, PROVIDER_CONNECTIONS, connectionIdFor('google'))),
     tx.get<BusySourceReplacementFence>(userSubDoc(uid, BUSY_SOURCE_FENCES, docIdForKey(GOOGLE_BUSY_SOURCE_ID))),
+    tx.get<{ trust?: { calendarConsent?: unknown; icsConsent?: unknown } }>(userDoc(uid)),
   ]);
+  // Each calendar switch decides whether its source counts here too, as in the
+  // plan (owner decision 2026-12-08; review of #900): a switched-off source
+  // neither blocks the auto-add nor holds it back as unsettled.
+  const counts = busyKindCounts(user?.trust ?? null);
   const state = stateFrom(commitments, reminders, escalations);
   const limitsReached = sources.length >= AUTO_ADD_SOURCE_LIMIT
     || busy.length >= AUTO_ADD_BUSY_LIMIT
@@ -206,7 +212,7 @@ export async function loadAutoAddSnapshot(
   }
 
   const connectedIcs = new Set<string>();
-  for (const { data: feed } of feeds) {
+  for (const { data: feed } of counts('ics') ? feeds : []) {
     const sourceId = `ics:${feed.feedId}`;
     connectedIcs.add(sourceId);
     const source = sourceById.get(sourceId);
@@ -227,7 +233,7 @@ export async function loadAutoAddSnapshot(
     boundedAndSettled: settled,
     schedule: {
       commitments: Object.values(state.commitments),
-      busyBlocks: busyRows.filter((row) => row.sourceKind !== 'weekly'
+      busyBlocks: busyRows.filter((row) => row.sourceKind !== 'weekly' && counts(row.sourceKind)
         && (row.sourceKind !== 'ics' || connectedIcs.has(row.sourceId))),
       weeklyBlocks: weeklyOccurrences(weekly.map((row) => row.data), busyRows, window, now),
       routineProfile: null,

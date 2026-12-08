@@ -71,7 +71,8 @@ export type TrustAction =
   | { type: 'grant_recommendation_consent' }
   | { type: 'set_recommendation_consent'; granted: boolean }
   | { type: 'set_analytics_consent'; granted: boolean }
-  | { type: 'set_calendar_consent'; granted: boolean }
+  /** `keepLinks`: added by `useTrustAction` on every send, never by a screen. */
+  | { type: 'set_calendar_consent'; granted: boolean; keepLinks?: true }
   | { type: 'set_ics_consent'; granted: boolean }
   | { type: 'set_quiet_mode'; enabled: boolean }
   | { type: 'revoke' }

@@ -177,7 +177,7 @@ describe('consent', () => {
     expect(screen.queryByTestId('ics-url-input')).toBeNull();
     await fireEvent.press(screen.getByTestId('ics-consent-allow'));
     await waitFor(() => expect(trustEndpoints.updateTrust)
-      .toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true }, { asUid: expect.any(String) }));
+      .toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true, keepLinks: true }, { asUid: expect.any(String) }));
     expect(feedEndpoints.createIcsFeed).not.toHaveBeenCalled();
   });
 });

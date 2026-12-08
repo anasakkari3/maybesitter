@@ -193,7 +193,7 @@ describe('pressing disconnect', () => {
     // screen re-uploads everything that was just deleted, because clearing the
     // cache also cleared the throttle.
     await waitFor(() => expect(trustEndpoints.updateTrust)
-      .toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: false }, { asUid: expect.any(String) }));
+      .toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: false, keepLinks: true }, { asUid: expect.any(String) }));
   });
 
   // QA audit CA10.5, owner option A: the copy says the busy times are gone

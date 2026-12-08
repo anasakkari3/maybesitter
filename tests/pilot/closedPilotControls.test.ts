@@ -243,24 +243,55 @@ test('links consent: its own switch, following the calendar answer until it is s
   delete legacy.icsConsent;
   assert.equal(icsConsentOf(legacy as never), true);
   assert.equal(icsConsentOf(requirePilotTrustState(legacy)), true, 'the reader keeps the old answer');
-  // Turning the phone calendar off keeps the links answer.
-  const phoneOff = applyPilotTrustAction(legacy as never, { type: 'set_calendar_consent', granted: false, at: t2 });
-  assert.equal(phoneOff.calendarConsent, false);
-  assert.equal(phoneOff.icsConsent, true);
-  // Turning the links off keeps the phone answer.
-  const linksOff = applyPilotTrustAction(
-    applyPilotTrustAction(phoneOff, { type: 'set_calendar_consent', granted: true, at: t3 }),
-    { type: 'set_ics_consent', granted: false, at: new Date(Date.parse(AT) + 240_000).toISOString() },
+  // Review of #900: an installed app knows one calendar switch and sends only
+  // `set_calendar_consent`. Unanswered links follow it, both ways.
+  const oldOff = applyPilotTrustAction(legacy as never, { type: 'set_calendar_consent', granted: false, at: t2 });
+  assert.equal(oldOff.calendarConsent, false);
+  assert.equal(oldOff.icsConsent, undefined, 'the calendar switch writes nothing for the links');
+  assert.equal(icsConsentOf(oldOff), false, 'an old app turning "Calendar" off stops the links too');
+  const oldOn = applyPilotTrustAction(oldOff, { type: 'set_calendar_consent', granted: true, at: t3 });
+  assert.equal(icsConsentOf(oldOn), true, 'and turning it back on brings them back');
+  // The two-switch app pins the links first, so the phone switch leaves them.
+  const t4 = new Date(Date.parse(AT) + 240_000).toISOString();
+  const t5 = new Date(Date.parse(AT) + 300_000).toISOString();
+  const pinned = applyPilotTrustAction(
+    applyPilotTrustAction(oldOn, { type: 'set_ics_consent', granted: true, at: t4 }),
+    { type: 'set_calendar_consent', granted: false, at: t5 },
   );
-  assert.equal(linksOff.calendarConsent, true);
-  assert.equal(linksOff.icsConsent, false);
+  assert.deepEqual([pinned.calendarConsent, icsConsentOf(pinned)], [false, true]);
+  // Or in the same write, with `keepLinks`: the links' answer as it stands.
+  const kept = applyPilotTrustAction(oldOn, { type: 'set_calendar_consent', granted: false, at: t4, keepLinks: true });
+  assert.deepEqual([kept.calendarConsent, kept.icsConsent], [false, true]);
+  const keptOff = applyPilotTrustAction(oldOff, { type: 'set_calendar_consent', granted: true, at: t3, keepLinks: true });
+  assert.deepEqual([keptOff.calendarConsent, keptOff.icsConsent], [true, false], 'keepLinks keeps an off answer off too');
+  // Turning the links off keeps the phone answer.
+  const t6 = new Date(Date.parse(AT) + 360_000).toISOString();
+  const t7 = new Date(Date.parse(AT) + 420_000).toISOString();
+  const linksOff = applyPilotTrustAction(
+    applyPilotTrustAction(pinned, { type: 'set_calendar_consent', granted: true, at: t6 }),
+    { type: 'set_ics_consent', granted: false, at: t7 },
+  );
+  assert.deepEqual([linksOff.calendarConsent, icsConsentOf(linksOff)], [true, false]);
   assert.equal(requirePilotTrustState(JSON.parse(JSON.stringify(linksOff))).icsConsent, false);
-  // An older build only knows the one switch: turning it on reaches the links too.
-  assert.equal(icsConsentOf(applyPilotTrustAction(initial, { type: 'set_calendar_consent', granted: true, at: t1 })), true);
-  // A stop, a resume and a delete turn both off.
-  const later = new Date(Date.parse(AT) + 300_000).toISOString();
-  assert.equal(applyPilotTrustAction(phoneOff, { type: 'revoke', at: later }).icsConsent, false);
-  assert.equal(applyPilotTrustAction(phoneOff, { type: 'delete', at: later }).icsConsent, false);
+  // A disconnect clears the links' answer back to following, written as null
+  // (a missing key would survive Firestore's nested merge), so an old app can
+  // turn them on again with its one switch.
+  const t8 = new Date(Date.parse(AT) + 480_000).toISOString();
+  const t9 = new Date(Date.parse(AT) + 540_000).toISOString();
+  const cleared = applyPilotTrustAction(
+    applyPilotTrustAction(linksOff, { type: 'set_calendar_consent', granted: false, at: t8 }),
+    { type: 'clear_ics_consent', at: t8 },
+  );
+  assert.equal(cleared.icsConsent, null);
+  assert.equal(requirePilotTrustState(JSON.parse(JSON.stringify(cleared))).icsConsent, null, 'the reader keeps the null');
+  assert.equal(icsConsentOf(cleared), false);
+  assert.equal(icsConsentOf(applyPilotTrustAction(cleared, { type: 'set_calendar_consent', granted: true, at: t9 })), true);
+  // A stop, a resume and a delete clear it the same way.
+  const later = new Date(Date.parse(AT) + 600_000).toISOString();
+  const stopped = applyPilotTrustAction(pinned, { type: 'revoke', at: later });
+  assert.equal(stopped.icsConsent, null);
+  assert.equal(applyPilotTrustAction(stopped, { type: 'resume', at: later }).icsConsent, null);
+  assert.equal(applyPilotTrustAction(pinned, { type: 'delete', at: later }).icsConsent, null);
 });
 
 // Review of #883: the operator's revoke is marked, and the account cannot undo it.

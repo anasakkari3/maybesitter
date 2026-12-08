@@ -82,7 +82,7 @@ describe('turning the calendar on', () => {
     await show();
     expect(deviceCalendar.requestAccess).not.toHaveBeenCalled();
     await fireEvent(screen.getByTestId('trust-calendar'), 'valueChange', true);
-    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true }, { asUid: expect.any(String) }));
+    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true, keepLinks: true }, { asUid: expect.any(String) }));
     expect(deviceCalendar.requestAccess).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('trust-calendar-denied')).toBeNull();
   });
@@ -91,7 +91,7 @@ describe('turning the calendar on', () => {
     jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue(granted as never);
     await show();
     await fireEvent(screen.getByTestId('trust-calendar'), 'valueChange', false);
-    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: false }, { asUid: expect.any(String) }));
+    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: false, keepLinks: true }, { asUid: expect.any(String) }));
     expect(deviceCalendar.requestAccess).not.toHaveBeenCalled();
   });
 
