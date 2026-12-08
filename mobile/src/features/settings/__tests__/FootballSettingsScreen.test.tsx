@@ -268,8 +268,10 @@ describe('dismissing a match', () => {
   });
 
   // Final review M2: rows printed the provider's Latin names even on an
-  // Arabic screen. They use the same title rule as the commitment itself.
-  it('titles a match with the curated names in the active language, and the provider name for anyone else', async () => {
+  // Arabic screen. They use the same title rule as the commitment itself:
+  // one language per title (QA v3, V3-F29-03), so a match with a club the
+  // app has no name for keeps both provider names.
+  it('titles a match with the curated names in the active language, and both provider names when one club is not curated', async () => {
     jest.spyOn(footballEndpoints, 'getFootballSettings').mockResolvedValue(
       settingsResponse({
         followedClubIds: ['barcelona'],
@@ -281,7 +283,8 @@ describe('dismissing a match', () => {
     );
     await show();
     expect(await screen.findByText('برشلونة – ريال مدريد')).toBeTruthy();
-    expect(screen.getByText('Girona FC – برشلونة')).toBeTruthy();
+    expect(screen.getByText('Girona FC – FC Barcelona')).toBeTruthy();
+    expect(screen.queryByText('Girona FC – برشلونة')).toBeNull();
     expect(screen.queryByText('FC Barcelona – Real Madrid CF')).toBeNull();
   });
 });
