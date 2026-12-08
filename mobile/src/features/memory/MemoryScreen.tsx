@@ -23,7 +23,7 @@ import { memoryHoldsErasable } from './memoryErasable';
 import { SettingsHeader } from '../settings/SettingsChrome';
 import { useMemoryTranslationOn } from '../m6/capabilities';
 import { MemoryTranslationPanel, TranslateAction, translationTargetOf, type TranslationTarget } from '../m6/MemoryTranslation';
-import { EmptyState, Notice } from '../../ui/chrome';
+import { EmptyState } from '../../ui/chrome';
 import { memorySentence } from './memoryDisplay';
 import { KeptMemoryEdit } from './KeptMemoryEdit';
 import {
@@ -100,7 +100,7 @@ export function MemoryScreen({ onBack, focusId = null }: {
   /** M5b-2a: the row «صحّحها» opened this on, highlighted with its edit field open (R2). */
   focusId?: string | null;
 }) {
-  const { t, tr, p, rtl, lang } = useApp();
+  const { t, tr, p, rtl, lang, actions } = useApp();
   const timeZone = useTimeZone();
 
   // Opened on a row: that row is checked against a list read since this mount.
@@ -125,7 +125,9 @@ export function MemoryScreen({ onBack, focusId = null }: {
 
   // Held in a ref, not in state: the pending delete has to survive the unmount
   // that state cannot, and nothing renders from it.
-  const scheduled = useRef<{ id: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const scheduled = useRef<{ id: string; timer: ReturnType<typeof setTimeout>; toast: number } | null>(null);
+  const actionsRef = useRef(actions);
+  useEffect(() => { actionsRef.current = actions; });
   // Synced in an effect rather than assigned during render: `flush` runs from a
   // timer and from unmount, long after the render that created it, and a ref
   // written while rendering is the pattern React's own lint rule forbids.
@@ -154,6 +156,8 @@ export function MemoryScreen({ onBack, focusId = null }: {
     if (!job) return;
     clearTimeout(job.timer);
     scheduled.current = null;
+    // Sent now: its «رجّعها» has nothing left to take back.
+    actionsRef.current.dismissToast(job.toast);
     send(job.id);
   }, [send]);
 
@@ -174,6 +178,15 @@ export function MemoryScreen({ onBack, focusId = null }: {
     return () => sub.remove();
   }, [leave]);
 
+  const undo = useCallback(() => {
+    const job = scheduled.current;
+    if (!job) return;
+    clearTimeout(job.timer);
+    scheduled.current = null;
+    actionsRef.current.dismissToast(job.toast);
+    setUndoable(null);
+  }, []);
+
   const scheduleDelete = useCallback((id: string) => {
     // One at a time: a second delete commits the first rather than replacing
     // it, so no row can be dropped from the screen and never from the server.
@@ -183,17 +196,13 @@ export function MemoryScreen({ onBack, focusId = null }: {
       setUndoable(null);
       send(id);
     }, UNDO_WINDOW_MS);
-    scheduled.current = { id, timer };
+    // The app's own toast, where every «رجّعها» is (QA v3 V3-F26-06): the
+    // line used to sit inside the scroller and was drawn far above the
+    // screen (y = -924) once the list was scrolled.
+    const toast = actionsRef.current.toast(t.memoryDeletedNotice, undo);
+    scheduled.current = { id, timer, toast };
     setUndoable(id);
-  }, [flush, send]);
-
-  const undo = useCallback(() => {
-    const job = scheduled.current;
-    if (!job) return;
-    clearTimeout(job.timer);
-    scheduled.current = null;
-    setUndoable(null);
-  }, []);
+  }, [flush, send, undo, t.memoryDeletedNotice]);
 
   const strings = t as unknown as Record<string, string>;
   const date = useCallback(
@@ -282,10 +291,6 @@ export function MemoryScreen({ onBack, focusId = null }: {
             )}
             onCancel={() => setKept(null)}
           />
-        ) : null}
-
-        {undoable ? (
-          <Notice testID="memory-undo-bar" actionTestID="memory-undo" text={t.memoryDeletedNotice} action={t.memoryUndo} onAction={undo} />
         ) : null}
 
         <QueryBoundary isPending={memory.isPending} error={memory.error instanceof NotFoundError ? null : memory.error} onRetry={() => void memory.refetch()}>
