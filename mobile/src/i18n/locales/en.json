@@ -2339,7 +2339,6 @@
   "rsDecline": "No, thanks",
   "toastPostponedTo": "Moved to {when}.",
   "toastStarted": "Marked as started.",
-  "toastPlanAccepted": "Today's plan is set.",
   "toastGoalDeleted": "Goal deleted.",
   "goalEdit": "Edit",
   "goalStop": "Stop this goal",

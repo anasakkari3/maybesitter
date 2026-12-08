@@ -2339,7 +2339,6 @@
   "rsDecline": "لا، شكرًا",
   "toastPostponedTo": "نقلنا الموعد إلى {when}.",
   "toastStarted": "سجّلنا أنك بدأت.",
-  "toastPlanAccepted": "اعتمدنا خطة اليوم.",
   "toastGoalDeleted": "حذفنا الهدف.",
   "goalEdit": "تعديل",
   "goalStop": "إيقاف الهدف",

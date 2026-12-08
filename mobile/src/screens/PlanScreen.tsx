@@ -23,10 +23,13 @@ import {
   usePlanSettings,
   useRecordAnalytics,
   useRegeneratePlan,
+  queryKeys,
 } from '../api/queries';
+import { onlineManager, useQueryClient } from '@tanstack/react-query';
+import { deferWithUndo } from '../state/undoWindow';
 import { ConflictError, QuotaExceededError } from '../api/errors';
 import { markPlanOpened } from '../api/endpoints/plans';
-import { userFacingMessage } from '../api/ui/userFacingMessage';
+import { markErrorShown, userFacingMessage } from '../api/ui/userFacingMessage';
 import type { DailyPlan, PlanItem } from '../api/schemas/plan';
 import { CIVIL_ZONE, civilDate, dayKey, formatClockRange, formatDayKey, formatRelativeDay, formatTime, formatTimeRange } from '../i18n/format';
 import { isolateAuto } from '../i18n/bidi';
@@ -246,6 +249,7 @@ function LoadedPlan({ plan, date, readOnly }: { plan: DailyPlan; date: string; r
    * cached plan and re-renders this component.
    */
   const uid = useUid();
+  const queryClient = useQueryClient();
   const analyticsConsent = useAnalyticsConsent();
   const recordAnalytics = useRecordAnalytics();
   const record = recordAnalytics.mutate;
@@ -282,6 +286,32 @@ function LoadedPlan({ plan, date, readOnly }: { plan: DailyPlan; date: string; r
 
   const send = (action: 'accept' | 'dismiss') => {
     if (!accepting.enter()) return;
+    if (action === 'accept' && onlineManager.isOnline()) {
+      /*
+       * QA v3 V3-F14-05 (owner decision A): accepting offers «رجّعها» like
+       * every other change. The plan reads as accepted at once, from the
+       * cache only; the accept is sent when the toast's window closes, and
+       * «رجّعها» puts the proposal back with nothing sent. A refusal after
+       * the window puts it back too, and says why where it always did.
+       */
+      const key = queryKeys.plan(uid, date);
+      const shown = queryClient.getQueryData<DailyPlan | null>(key);
+      if (shown) queryClient.setQueryData(key, { ...shown, status: 'accepted' });
+      const putBack = () => { if (shown) queryClient.setQueryData(key, shown); };
+      const undo = deferWithUndo(() => accept.mutateAsync('accept').then((settledPlan) => {
+        if (settledPlan.status === 'accepted') replayEvent('daily_plan_accepted');
+        void reportPlanDecision('accept', settledPlan, reporter);
+      }).catch((error: unknown) => {
+        markErrorShown(error);
+        putBack();
+      }).finally(accepting.leave));
+      actions.toast(t.planAcceptedToast, () => {
+        if (!undo()) return;
+        putBack();
+        accepting.leave();
+      });
+      return;
+    }
     accept.mutate(action, {
       // Reported from the plan the server answered with, not the one on screen
       // when the button was pressed.
