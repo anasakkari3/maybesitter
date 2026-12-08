@@ -8,21 +8,21 @@ import { AvoidKeyboard } from '../../ui/keyboard';
 import { ONBOARDING_STEPS, type OnboardingStep } from '../../lib/deviceSettings/onboardingProgress';
 import { accentGlow } from '../../theme/tokens';
 import { LanguageSwitch } from '../language/LanguageSwitch';
+import { BrandMark, BrandWordmark } from '../../ui/brand';
 
 /**
  * The quiet brand line the welcome, sign-in and onboarding screens open with
- * (Stitch `07`/`08`): a coral dot and the name, in a pill. Decorative to a
- * screen reader — every screen it sits on says what it is in its title.
+ * (Stitch `07`/`08`): the brand mark and the wordmark (2026-12), in a pill.
+ * Decorative to a screen reader — every screen it sits on says what it is in
+ * its title. The name is the same in every language, so it is not copy.
  */
-/** The product's name is the same in every language, so it is not copy. */
-const PRODUCT_NAME = 'MaybeSitter';
 
 export function BrandChip() {
   const { p } = useApp();
   return (
     <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: p.sf, borderWidth: 1, borderColor: p.ln, alignSelf: 'flex-start' }}>
-      <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: p.ac }} />
-      <Txt latin size={14} weight={700} color={p.tx}>{PRODUCT_NAME}</Txt>
+      <BrandMark size={20} />
+      <BrandWordmark size={15} />
     </View>
   );
 }

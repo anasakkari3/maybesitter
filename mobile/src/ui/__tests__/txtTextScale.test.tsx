@@ -34,7 +34,7 @@ async function lineBoxAt(fontScale: number, size = 20): Promise<Box> {
   // The stored preference is read in an effect; until then the box is Latin.
   await waitFor(() => {
     const st = StyleSheet.flatten(view.getByTestId('subject').props.style) as { fontFamily: string };
-    expect(st.fontFamily).toContain('NotoKufiArabic');
+    expect(st.fontFamily).toContain('IBMPlexSansArabic');
   });
   const node = view.getByTestId('subject');
   const style = StyleSheet.flatten(node.props.style) as { fontSize: number; lineHeight: number };

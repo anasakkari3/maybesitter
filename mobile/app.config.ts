@@ -138,23 +138,20 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     /**
      * The three home-screen appearances iOS 18 asks for (UC-4.1, #176).
      *
-     * All three are the *same* drawing — the chevron, its gradient and the
-     * construction guides — regenerated from `assets/icon.png` rather than
-     * redrawn, so a person who changes their home screen to dark or tinted
-     * still recognises the app they installed.
+     * All three are the *same* drawing — the 2026-12 brand mark, the 3D
+     * ribbon that reads as an hourglass and a voice wave — extracted from the
+     * approved identity PDF with its own transparency and composited by
+     * `scripts/generate-brand-assets.sh`, so a person who changes their home
+     * screen to dark or tinted still recognises the app they installed.
      *
-     * `dark` is the master with its LAB **lightness** inverted and lifted, hue
-     * and chroma untouched. That is not an RGB negate, which would turn a blue
-     * mark orange: the mark stays the same blue, and the ground goes from pale
-     * to near-black. It matters that the *gradient* survives — the chevron is
-     * drawn fading into its ground at the tips, and inverting lightness is what
-     * keeps it fading into the dark ground instead of glowing against it.
+     * `light` puts the mark on Cloud Lilac, `dark` on Midnight — the identity's
+     * own "on any background" page (p.9) shows the mark unchanged on both, so
+     * the mark is never recoloured, only its ground is.
      *
-     * `tinted` is that dark variant in greyscale with the mark lifted well
-     * above the ground. iOS composites its own tint gradient over a fully
-     * opaque greyscale image and maps luminance to it, so anything that has to
-     * read has to be *lighter* than the background — a coloured icon here comes
-     * out as mud.
+     * `tinted` is the mark in greyscale, lifted well above a black ground. iOS
+     * composites its own tint gradient over a fully opaque greyscale image and
+     * maps luminance to it, so anything that has to read has to be *lighter*
+     * than the background — a coloured icon here comes out as mud.
      *
      * All three are opaque. Expo SDK 57 preserves transparency only in `dark`
      * and flattens `light`/`tinted` onto white
@@ -635,17 +632,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
      * than left to invert: the brand mark is drawn for a light ground and
      * inverting it is not the same image.
      *
-     * Both grounds are the Stitch navy (`#0E1526`, `color.dark.background` in
-     * src/theme/tokens.ts) since 2026-10-02: the app opens dark for anyone who
-     * never chose otherwise, so a light launch screen would flash before it.
-     * The mark is light grey on transparency, which reads on navy.
+     * Both grounds are the brand's Midnight (`#0B102B`, `color.dark.background`
+     * in src/theme/tokens.ts): the app opens dark for anyone who never chose
+     * otherwise, so a light launch screen would flash before it. The mark is
+     * the 2026-12 brand mark on transparency, which the identity shows on
+     * Midnight unchanged (p.9).
      */
     ['expo-splash-screen', {
       image: './assets/splash-icon.png',
       imageWidth: 200,
       resizeMode: 'contain',
-      backgroundColor: '#0E1526',
-      dark: { image: './assets/splash-icon.png', backgroundColor: '#0E1526' }
+      backgroundColor: '#0B102B',
+      dark: { image: './assets/splash-icon.png', backgroundColor: '#0B102B' }
     }],
     /*
      * Local notifications, channels and categories (UC-3.11, #196).
@@ -665,7 +663,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
      */
     ['expo-notifications', {
       icon: './assets/android-icon-monochrome.png',
-      color: '#1F7A8C',
+      // Signal Blue: Android tints the small icon and the action row with it.
+      color: '#3F5BFF',
       defaultChannel: 'maybesitter_general',
       /*
        * The Must reminder's sound (UC-3.12a, #197). The plugin copies each file

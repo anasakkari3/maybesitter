@@ -20,6 +20,7 @@ import type { Commitment } from '../../../api/schemas/common';
 import ar from '../../../i18n/locales/ar.json';
 import { widgetLabelsFor } from '../labels';
 import { strings } from '../../../i18n/strings';
+import { color } from '../../../theme/tokens';
 
 type Tree = { type: string; props: Record<string, unknown>; children?: Tree[] };
 
@@ -69,6 +70,19 @@ const uris = (tree: Tree) => all(tree)
   .map((data) => data.uri);
 
 describe('NextStepWidget (Android)', () => {
+  it('colours importance the way the app chips do: must the accent, should coral', () => {
+    const snapshot = snapshotFor();
+    snapshot.items = [
+      { ...snapshot.items[0]!, priority: 'must' },
+      { ...snapshot.items[1]!, priority: 'should' },
+    ];
+    // The library flattens `style` into the node's props: the dot is the 8×8 one.
+    const dots = all(draw(snapshot))
+      .filter((node) => node.props.width === 8 && node.props.height === 8)
+      .map((node) => node.props.backgroundColor);
+    expect(dots).toEqual([color.light.brand, color.light.must]);
+  });
+
   it('draws the items with the redaction the snapshot already applied, each opening itself', () => {
     const tree = draw(snapshotFor());
     expect(texts(tree)).toEqual(expect.arrayContaining([LABELS.nextStep, LABELS.capture, LABELS.privateCommitment, '12:00']));

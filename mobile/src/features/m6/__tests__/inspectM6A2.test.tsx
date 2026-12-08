@@ -26,9 +26,9 @@ describe('M6A-INSPECT-R2-001 the server minimum counts letters and digits by cod
 
 describe('M6A-INSPECT-R2-002 a fact is set in its own script\'s face', () => {
   it.each<['ar' | 'he', string, string, RegExp]>([
-    ['ar', 'he-fact', 'פגישה מחר', /Hebrew/], // a Hebrew fact in the Arabic app
-    ['he', 'ar-fact', 'اجتماع بكرة', /Kufi|Arabic/], // an Arabic fact in the Hebrew app
-    ['ar', 'en-fact', 'Dentist tomorrow', /Jakarta/], // an English fact in the Arabic app
+    ['ar', 'he-fact', 'פגישה מחר', /Assistant/], // a Hebrew fact in the Arabic app (Assistant draws Hebrew)
+    ['he', 'ar-fact', 'اجتماع بكرة', /IBMPlexSansArabic/], // an Arabic fact in the Hebrew app
+    ['ar', 'en-fact', 'Dentist tomorrow', /Assistant/], // an English fact in the Arabic app
   ])('%s UI, %s', async (language, id, content, face) => {
     harness = await prepareM6(language, { memoryItems: [fact(id, content)] });
     await render(<Providers harness={harness}><MemoryScreen onBack={() => undefined} /></Providers>);

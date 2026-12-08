@@ -15,7 +15,7 @@ export const DEFAULT_LOCALE = 'en' as const;
  * What the language picker may offer.
  *
  * This was `['en', 'ar']` for two reasons, and Hebrew is here because one of
- * them is gone: the app now bundles Noto Sans Hebrew, so Hebrew draws real
+ * them is gone: the app now bundles Assistant, which draws Hebrew,, so Hebrew draws real
  * glyphs instead of tofu (`src/theme/fonts.ts`). The other reason has not gone
  * anywhere — see UNREVIEWED_LOCALES directly below.
  */

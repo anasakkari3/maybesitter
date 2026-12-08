@@ -27,25 +27,29 @@
  *   - That `useFonts(fontMap)` succeeded at runtime. `App.tsx` holds the splash
  *     until it resolves; a simulator run is the only thing that proves it.
  *   - Whether the line box the design asks for clips anything *optically*. The
- *     assertions below prove a face cannot be clipped by its own declared box.
- *     Noto Kufi Arabic is deliberately set tighter than that (as Noto Naskh,
- *     its predecessor, was) — which is exactly why the numbers are pinned here
- *     rather than recomputed from the font at runtime. Whether 1.7 clips a
- *     Kufi glyph optically is a device question, not this file's.
+ *     assertions below prove a face cannot be clipped by its own declared box,
+ *     which since the 2026-12 brand holds for all three scripts.
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe, expect, it } from '@jest/globals';
-import { family, fontMap, LINE_HEIGHT, type Script, type Weight } from '../fonts';
+import { family, fontMap, LINE_HEIGHT, WORDMARK_FONT, type Script, type Weight } from '../fonts';
 
 const WEIGHTS: Weight[] = [400, 500, 600, 700];
 const SCRIPTS: Script[] = ['latin', 'arabic', 'hebrew'];
 
+/** The @expo-google-fonts package each registered face comes from. */
+const PACKAGE: Record<string, string> = {
+  Assistant: 'assistant',
+  IBMPlexSansArabic: 'ibm-plex-sans-arabic',
+  Inter: 'inter',
+};
+
 /** Where the binary for a registered family name lives. */
 function ttfPath(familyName: string): string {
   const [face, weight] = familyName.split('_');
-  // NotoSansHebrew → noto-sans-hebrew, the @expo-google-fonts package name.
-  const pkg = (face ?? '').replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
+  const pkg = PACKAGE[face ?? ''];
+  if (pkg === undefined) throw new Error(`no package known for ${familyName}`);
   return join(__dirname, '..', '..', '..', 'node_modules', '@expo-google-fonts', pkg, weight ?? '', `${familyName}.ttf`);
 }
 
@@ -143,15 +147,27 @@ function countIn(covered: Set<number>, from: number, to: number): number {
 
 // א through ת — the 22 letters plus the five final forms, contiguous in Unicode.
 const HEBREW_LETTERS: [number, number] = [0x05d0, 0x05ea];
-// The combining marks: nikud, dagesh, and the cantillation of the Hebrew Bible.
-const HEBREW_MARKS: [number, number] = [0x0591, 0x05c7];
+// The vowel points and dagesh (nikud), sheva through qubuts, plus dagesh: what a typed name can carry.
+const HEBREW_POINTS: [number, number] = [0x05b0, 0x05bc];
 const ARABIC_LETTERS: [number, number] = [0x0621, 0x064a];
 
 describe('every script the picker offers has a face that can draw it', () => {
-  it('maps each script to the Stitch face: Kufi for Arabic, Plus Jakarta for Latin, Noto Sans for Hebrew', () => {
-    expect(family(400, 'arabic')).toBe('NotoKufiArabic_400Regular');
-    expect(family(700, 'latin')).toBe('PlusJakartaSans_700Bold');
-    expect(family(600, 'hebrew')).toBe('NotoSansHebrew_600SemiBold');
+  it('maps each script to the brand face: IBM Plex Sans Arabic for Arabic, Assistant for English and Hebrew', () => {
+    expect(family(400, 'arabic')).toBe('IBMPlexSansArabic_400Regular');
+    expect(family(500, 'arabic')).toBe('IBMPlexSansArabic_500Medium');
+    // A label (600) and a heading (700) stay two weights in Arabic too.
+    expect(family(600, 'arabic')).toBe('IBMPlexSansArabic_600SemiBold');
+    expect(family(700, 'latin')).toBe('Assistant_700Bold');
+    expect(family(600, 'hebrew')).toBe('Assistant_600SemiBold');
+    expect(family(400, false)).toBe('Assistant_400Regular');
+  });
+
+  it('bundles the identity weights plus Plex 600 for labels: Plex 400/500/600/700, Assistant 400/600/700', () => {
+    const weightsOf = (prefix: string) =>
+      Object.keys(fontMap).filter((name) => name.startsWith(prefix)).map((name) => Number(name.split('_')[1]!.slice(0, 3))).sort();
+    expect(weightsOf('IBMPlexSansArabic_')).toEqual([400, 500, 600, 700]);
+    expect(weightsOf('Assistant_')).toEqual([400, 600, 700]);
+    expect(weightsOf('Inter_')).toEqual([300, 700]);
   });
 
   it('resolves every weight of every script to a registered, real font file', () => {
@@ -166,42 +182,37 @@ describe('every script the picker offers has a face that can draw it', () => {
     }
   });
 
-  it('registers nothing it does not use', () => {
-    const used = SCRIPTS.flatMap(script => WEIGHTS.map(weight => family(weight, script)));
+  it('registers nothing it does not use: the script faces plus the two wordmark faces', () => {
+    const used = new Set([...SCRIPTS.flatMap(script => WEIGHTS.map(weight => family(weight, script))), WORDMARK_FONT.maybe, WORDMARK_FONT.sitter]);
     expect(Object.keys(fontMap).sort()).toEqual([...used].sort());
+    for (const name of [WORDMARK_FONT.maybe, WORDMARK_FONT.sitter]) expect(() => readFileSync(ttfPath(name))).not.toThrow();
   });
 
-  it('draws Hebrew — letters, final forms and the combining marks', () => {
+  it('draws Hebrew on the English face — letters, final forms and the vowel points', () => {
+    // The identity sets English and Hebrew in one face, so the one face has to
+    // carry every Hebrew letter. Asserted per weight: a weight with a gap is a
+    // word of tofu in one button.
     for (const weight of WEIGHTS) {
       const { covered } = loadFace('hebrew', weight);
       expect({ weight, letters: countIn(covered, ...HEBREW_LETTERS) }).toEqual({ weight, letters: 27 });
-      // Not "at least one": pointed text and a pasted name are where a partial
-      // mark set shows up, and it shows up as a floating dot on the wrong glyph.
-      expect(countIn(covered, ...HEBREW_MARKS)).toBeGreaterThan(40);
+      expect({ weight, points: countIn(covered, ...HEBREW_POINTS) }).toEqual({ weight, points: HEBREW_POINTS[1] - HEBREW_POINTS[0] + 1 });
     }
+    expect(family(400, 'hebrew')).toBe(family(400, 'latin'));
   });
 
-  it('is why a third face had to be added: neither the Latin nor the Arabic face has a single Hebrew letter', () => {
-    // The README's claim, now measured against the Stitch faces (Plus Jakarta
-    // Sans, Noto Kufi Arabic). If a future release adds Hebrew this goes red
-    // and somebody gets to delete a font from the bundle.
-    for (const script of ['latin', 'arabic'] as const) {
-      const { covered } = loadFace(script);
-      expect({ script, letters: countIn(covered, ...HEBREW_LETTERS) }).toEqual({ script, letters: 0 });
-    }
-  });
-
-  it('keeps Arabic on the Arabic face and does not ask the Hebrew one for it', () => {
+  it('keeps Arabic on the Arabic face, which the English face cannot draw', () => {
     for (const weight of WEIGHTS) {
       expect({ weight, letters: countIn(loadFace('arabic', weight).covered, ...ARABIC_LETTERS) }).toEqual({ weight, letters: 42 });
     }
-    expect(countIn(loadFace('hebrew').covered, ...ARABIC_LETTERS)).toBe(0);
+    expect(countIn(loadFace('latin').covered, ...ARABIC_LETTERS)).toBe(0);
   });
 
   it('draws Latin on the Latin face and on the Arabic one, which sets a typed English word', () => {
     for (const script of ['latin', 'arabic'] as const) {
-      const { covered } = loadFace(script);
-      expect({ script, letters: countIn(covered, 0x41, 0x5a) + countIn(covered, 0x61, 0x7a) }).toEqual({ script, letters: 52 });
+      for (const weight of WEIGHTS) {
+        const { covered } = loadFace(script, weight);
+        expect({ script, weight, letters: countIn(covered, 0x41, 0x5a) + countIn(covered, 0x61, 0x7a) }).toEqual({ script, weight, letters: 52 });
+      }
     }
   });
 
@@ -209,6 +220,13 @@ describe('every script the picker offers has a face that can draw it', () => {
     for (const script of SCRIPTS) {
       const { covered } = loadFace(script);
       expect({ script, digits: countIn(covered, 0x30, 0x39) }).toEqual({ script, digits: 10 });
+    }
+  });
+
+  it('can draw the wordmark in Inter', () => {
+    for (const name of [WORDMARK_FONT.maybe, WORDMARK_FONT.sitter]) {
+      const covered = codepointsOf(readFileSync(ttfPath(name)));
+      for (const ch of 'MaybeSitter') expect({ name, ch, ok: covered.has(ch.codePointAt(0)!) }).toEqual({ name, ch, ok: true });
     }
   });
 });
@@ -220,26 +238,20 @@ describe('the line box each script is given', () => {
     return (ascent - descent + lineGap) / unitsPerEm;
   };
 
-  for (const script of ['latin', 'hebrew'] as const) {
+  for (const script of SCRIPTS) {
     it(`${script}: cannot clip — the app's line height clears the face's own box`, () => {
       expect(LINE_HEIGHT[script]).toBeGreaterThanOrEqual(naturalBox(script));
     });
   }
 
-  it('Arabic is set tighter than its own box, on purpose and on the record', () => {
-    // Noto Kufi's box is 1.90 em, which pushes the design's rhythm apart.
-    // It is set at 1.7 and pays for it with `<Txt latin>` where the clipping
-    // bites (AGENTS.md). Pinned so "1.7 < 1.90, must be a bug" is a
-    // conversation with a test rather than a silent change.
-    expect(naturalBox('arabic')).toBeCloseTo(1.897, 2);
-    expect(LINE_HEIGHT.arabic).toBeLessThan(naturalBox('arabic'));
+  it('pins the faces\' own boxes, so a font update that changes them is a conversation', () => {
+    expect(naturalBox('latin')).toBeCloseTo(1.308, 2);
+    expect(naturalBox('arabic')).toBeCloseTo(1.5, 2);
     expect(LINE_HEIGHT.arabic).toBe(1.7);
   });
 
   it('gives Hebrew more room than Latin and less than Arabic', () => {
-    // The order is the order of the three faces' own boxes: 1.26, 1.36, 1.70.
-    expect(naturalBox('latin')).toBeLessThan(naturalBox('hebrew'));
-    expect(naturalBox('hebrew')).toBeLessThan(naturalBox('arabic'));
+    // One face for Latin and Hebrew; the tenth is for the points under and over a letter.
     expect(LINE_HEIGHT.latin).toBeLessThan(LINE_HEIGHT.hebrew);
     expect(LINE_HEIGHT.hebrew).toBeLessThan(LINE_HEIGHT.arabic);
   });

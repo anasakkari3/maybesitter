@@ -16,7 +16,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
     collapsable={false}
     style={
       {
-        "backgroundColor": "#0E1526",
+        "backgroundColor": "#0B102B",
         "flex": 1,
         "opacity": 0,
         "transform": [
@@ -99,8 +99,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 {
                   "alignItems": "center",
                   "alignSelf": "flex-start",
-                  "backgroundColor": "#172036",
-                  "borderColor": "rgba(169,178,199,0.16)",
+                  "backgroundColor": "#151B3C",
+                  "borderColor": "rgba(169,184,255,0.16)",
                   "borderRadius": 999,
                   "borderWidth": 1,
                   "flexDirection": "row",
@@ -165,7 +165,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     }
                     stroke={
                       {
-                        "payload": 4289311431,
+                        "payload": 4290560210,
                         "type": 0,
                       }
                     }
@@ -179,8 +179,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 style={
                   [
                     {
-                      "color": "#F3F5FA",
-                      "fontFamily": "NotoKufiArabic_600SemiBold",
+                      "color": "#F2F1FF",
+                      "fontFamily": "IBMPlexSansArabic_600SemiBold",
                       "fontSize": 15,
                       "lineHeight": 26,
                       "textAlign": "left",
@@ -196,94 +196,33 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
               </Text>
             </View>
             <View
-              accessibilityElementsHidden={true}
               accessible={false}
               importantForAccessibility="no-hide-descendants"
-            >
-              <RNSVGSvgView
-                align="xMidYMid"
-                bbHeight={28}
-                bbWidth={28}
-                focusable={false}
-                height={28}
-                meetOrSlice={0}
-                minX={0}
-                minY={0}
-                style={
-                  [
-                    {
-                      "backgroundColor": "transparent",
-                      "borderWidth": 0,
-                    },
-                    {
-                      "flex": 0,
-                      "height": 28,
-                      "width": 28,
-                    },
-                  ]
+              style={
+                {
+                  "alignItems": "center",
+                  "height": 28,
+                  "justifyContent": "center",
+                  "pointerEvents": "none",
+                  "width": 28,
                 }
-                vbHeight={64}
-                vbWidth={64}
-                width={28}
-              >
-                <RNSVGGroup
-                  fill={
-                    {
-                      "payload": 4278190080,
-                      "type": 0,
-                    }
+              }
+            >
+              <Image
+                resizeMode="contain"
+                source={
+                  {
+                    "testUri": "../../../assets/brand/mark.png",
                   }
-                >
-                  <RNSVGDefs>
-                    <RNSVGLinearGradient
-                      gradient={
-                        [
-                          0,
-                          -30070,
-                          1,
-                          -38037,
-                        ]
-                      }
-                      gradientTransform={null}
-                      gradientUnits={0}
-                      name="brand-id"
-                      x1="0"
-                      x2="1"
-                      y1="0"
-                      y2="1"
-                    />
-                  </RNSVGDefs>
-                  <RNSVGPath
-                    d="M5 12C10 0 23 13 32 22C43 11 55 6 59 19C64 35 59 60 49 60C40 60 29 43 23 38C14 48 5 55 3 43C1 34 1 22 5 12Z"
-                    fill={
-                      {
-                        "brushRef": "brand-id",
-                        "type": 1,
-                      }
-                    }
-                    propList={
-                      [
-                        "fill",
-                      ]
-                    }
-                  />
-                  <RNSVGPath
-                    d="M24 38C35 27 46 24 60 29C61 45 56 60 49 60C40 60 30 44 24 38Z"
-                    fill={
-                      {
-                        "payload": 4294178298,
-                        "type": 0,
-                      }
-                    }
-                    opacity={0.22}
-                    propList={
-                      [
-                        "fill",
-                      ]
-                    }
-                  />
-                </RNSVGGroup>
-              </RNSVGSvgView>
+                }
+                style={
+                  {
+                    "height": 23,
+                    "width": 28,
+                  }
+                }
+                testID="brand-mark"
+              />
             </View>
           </View>
           <View
@@ -298,8 +237,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
               style={
                 [
                   {
-                    "color": "#F3F5FA",
-                    "fontFamily": "NotoKufiArabic_600SemiBold",
+                    "color": "#F2F1FF",
+                    "fontFamily": "IBMPlexSansArabic_600SemiBold",
                     "fontSize": 28,
                     "lineHeight": 48,
                     "textAlign": "left",
@@ -348,8 +287,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 style={
                   [
                     {
-                      "color": "#A9B2C7",
-                      "fontFamily": "NotoKufiArabic_400Regular",
+                      "color": "#BCC0D2",
+                      "fontFamily": "IBMPlexSansArabic_400Regular",
                       "fontSize": 15,
                       "lineHeight": 26,
                       "textAlign": "left",
@@ -367,8 +306,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
               style={
                 {
                   "alignItems": "center",
-                  "backgroundColor": "rgba(245,181,71,0.15)",
-                  "borderColor": "rgba(245,181,71,0.60)",
+                  "backgroundColor": "rgba(255,138,114,0.15)",
+                  "borderColor": "rgba(255,138,114,0.60)",
                   "borderRadius": 16,
                   "borderWidth": 1,
                   "flexDirection": "row",
@@ -390,7 +329,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 meetOrSlice={0}
                 minX={0}
                 minY={0}
-                stroke="#F5B547"
+                stroke="#FF8A72"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 strokeWidth={1.8}
@@ -428,7 +367,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                   }
                   stroke={
                     {
-                      "payload": 4294292807,
+                      "payload": 4294937202,
                       "type": 0,
                     }
                   }
@@ -440,7 +379,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     d="M10.3 2.5c.4 0 .6.3.8.9l1.8 5.9c.2.7.7 1.2 1.4 1.4l4.4 1.6c.7.2.7.9 0 1.2l-4.4 1.7c-.7.2-1.2.7-1.4 1.4l-1.8 5.9c-.2.6-.4.9-.8.9s-.6-.3-.8-.9l-1.8-5.9c-.2-.7-.7-1.2-1.4-1.4l-4.4-1.7c-.7-.3-.7-1 0-1.2l4.4-1.6c.7-.2 1.2-.7 1.4-1.4L9.5 3.4c.2-.6.4-.9.8-.9ZM19.7 1l.8 2.6 2.3 1-.2.5-2.1.9-.8 2.6-.5.1-1-2.7-2.3-1 .1-.4 2.2-1 .9-2.6Z"
                     fill={
                       {
-                        "payload": 4294292807,
+                        "payload": 4294937202,
                         "type": 0,
                       }
                     }
@@ -458,8 +397,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 style={
                   [
                     {
-                      "color": "#F3F5FA",
-                      "fontFamily": "NotoKufiArabic_400Regular",
+                      "color": "#F2F1FF",
+                      "fontFamily": "IBMPlexSansArabic_400Regular",
                       "fontSize": 14,
                       "lineHeight": 24,
                       "textAlign": "left",
@@ -479,8 +418,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
               style={
                 [
                   {
-                    "color": "#A9B2C7",
-                    "fontFamily": "NotoKufiArabic_600SemiBold",
+                    "color": "#BCC0D2",
+                    "fontFamily": "IBMPlexSansArabic_600SemiBold",
                     "fontSize": 13,
                     "lineHeight": 22,
                     "textAlign": "left",
@@ -507,8 +446,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 style={
                   [
                     {
-                      "backgroundColor": "#172036",
-                      "borderColor": "rgba(169,178,199,0.16)",
+                      "backgroundColor": "#151B3C",
+                      "borderColor": "rgba(169,184,255,0.16)",
                       "borderRadius": 20,
                       "borderWidth": 1,
                       "padding": 0,
@@ -574,8 +513,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       [
                         {
-                          "color": "#F3F5FA",
-                          "fontFamily": "PlusJakartaSans_700Bold",
+                          "color": "#F2F1FF",
+                          "fontFamily": "Assistant_700Bold",
                           "fontSize": 13,
                           "lineHeight": 18,
                           "textAlign": "left",
@@ -594,7 +533,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       {
                         "alignSelf": "stretch",
-                        "backgroundColor": "#FF6B6B",
+                        "backgroundColor": "#A9B8FF",
                         "borderRadius": 2,
                         "minHeight": 28,
                         "width": 3,
@@ -615,8 +554,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                       style={
                         [
                           {
-                            "color": "#F3F5FA",
-                            "fontFamily": "NotoKufiArabic_600SemiBold",
+                            "color": "#F2F1FF",
+                            "fontFamily": "IBMPlexSansArabic_600SemiBold",
                             "fontSize": 15,
                             "lineHeight": 26,
                             "textAlign": "left",
@@ -642,8 +581,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "PlusJakartaSans_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "Assistant_400Regular",
                               "fontSize": 13,
                               "lineHeight": 18,
                               "textAlign": "left",
@@ -659,8 +598,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "NotoKufiArabic_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "IBMPlexSansArabic_400Regular",
                               "fontSize": 13,
                               "lineHeight": 22,
                               "textAlign": "left",
@@ -676,8 +615,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "NotoKufiArabic_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "IBMPlexSansArabic_400Regular",
                               "fontSize": 13,
                               "lineHeight": 22,
                               "textAlign": "left",
@@ -697,8 +636,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 style={
                   [
                     {
-                      "backgroundColor": "#172036",
-                      "borderColor": "rgba(169,178,199,0.16)",
+                      "backgroundColor": "#151B3C",
+                      "borderColor": "rgba(169,184,255,0.16)",
                       "borderRadius": 20,
                       "borderWidth": 1,
                       "padding": 0,
@@ -764,8 +703,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       [
                         {
-                          "color": "#F3F5FA",
-                          "fontFamily": "PlusJakartaSans_700Bold",
+                          "color": "#F2F1FF",
+                          "fontFamily": "Assistant_700Bold",
                           "fontSize": 13,
                           "lineHeight": 18,
                           "textAlign": "left",
@@ -784,7 +723,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       {
                         "alignSelf": "stretch",
-                        "backgroundColor": "#FF6B6B",
+                        "backgroundColor": "#A9B8FF",
                         "borderRadius": 2,
                         "minHeight": 28,
                         "width": 3,
@@ -805,8 +744,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                       style={
                         [
                           {
-                            "color": "#F3F5FA",
-                            "fontFamily": "NotoKufiArabic_600SemiBold",
+                            "color": "#F2F1FF",
+                            "fontFamily": "IBMPlexSansArabic_600SemiBold",
                             "fontSize": 15,
                             "lineHeight": 26,
                             "textAlign": "left",
@@ -832,8 +771,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "PlusJakartaSans_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "Assistant_400Regular",
                               "fontSize": 13,
                               "lineHeight": 18,
                               "textAlign": "left",
@@ -849,8 +788,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "NotoKufiArabic_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "IBMPlexSansArabic_400Regular",
                               "fontSize": 13,
                               "lineHeight": 22,
                               "textAlign": "left",
@@ -866,8 +805,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "NotoKufiArabic_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "IBMPlexSansArabic_400Regular",
                               "fontSize": 13,
                               "lineHeight": 22,
                               "textAlign": "left",
@@ -887,8 +826,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 style={
                   [
                     {
-                      "backgroundColor": "#172036",
-                      "borderColor": "rgba(169,178,199,0.16)",
+                      "backgroundColor": "#151B3C",
+                      "borderColor": "rgba(169,184,255,0.16)",
                       "borderRadius": 20,
                       "borderWidth": 1,
                       "padding": 0,
@@ -954,8 +893,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       [
                         {
-                          "color": "#F3F5FA",
-                          "fontFamily": "PlusJakartaSans_700Bold",
+                          "color": "#F2F1FF",
+                          "fontFamily": "Assistant_700Bold",
                           "fontSize": 13,
                           "lineHeight": 18,
                           "textAlign": "left",
@@ -974,7 +913,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       {
                         "alignSelf": "stretch",
-                        "backgroundColor": "#FF6B6B",
+                        "backgroundColor": "#A9B8FF",
                         "borderRadius": 2,
                         "minHeight": 28,
                         "width": 3,
@@ -995,8 +934,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                       style={
                         [
                           {
-                            "color": "#F3F5FA",
-                            "fontFamily": "NotoKufiArabic_600SemiBold",
+                            "color": "#F2F1FF",
+                            "fontFamily": "IBMPlexSansArabic_600SemiBold",
                             "fontSize": 15,
                             "lineHeight": 26,
                             "textAlign": "left",
@@ -1022,8 +961,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "PlusJakartaSans_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "Assistant_400Regular",
                               "fontSize": 13,
                               "lineHeight": 18,
                               "textAlign": "left",
@@ -1039,8 +978,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "NotoKufiArabic_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "IBMPlexSansArabic_400Regular",
                               "fontSize": 13,
                               "lineHeight": 22,
                               "textAlign": "left",
@@ -1056,8 +995,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                         style={
                           [
                             {
-                              "color": "#A9B2C7",
-                              "fontFamily": "NotoKufiArabic_400Regular",
+                              "color": "#BCC0D2",
+                              "fontFamily": "IBMPlexSansArabic_400Regular",
                               "fontSize": 13,
                               "lineHeight": 22,
                               "textAlign": "left",
@@ -1078,8 +1017,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
               style={
                 [
                   {
-                    "backgroundColor": "#172036",
-                    "borderColor": "rgba(169,178,199,0.16)",
+                    "backgroundColor": "#151B3C",
+                    "borderColor": "rgba(169,184,255,0.16)",
                     "borderRadius": 20,
                     "borderWidth": 1,
                     "padding": 0,
@@ -1145,8 +1084,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                   style={
                     [
                       {
-                        "color": "#F3F5FA",
-                        "fontFamily": "NotoKufiArabic_600SemiBold",
+                        "color": "#F2F1FF",
+                        "fontFamily": "IBMPlexSansArabic_600SemiBold",
                         "fontSize": 15,
                         "lineHeight": 26,
                         "textAlign": "left",
@@ -1162,8 +1101,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                   style={
                     [
                       {
-                        "color": "#A9B2C7",
-                        "fontFamily": "NotoKufiArabic_400Regular",
+                        "color": "#BCC0D2",
+                        "fontFamily": "IBMPlexSansArabic_400Regular",
                         "fontSize": 13,
                         "lineHeight": 22,
                         "textAlign": "left",
@@ -1196,7 +1135,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                   <View
                     style={
                       {
-                        "backgroundColor": "#FF6B6B",
+                        "backgroundColor": "#A9B8FF",
                         "borderRadius": 3,
                         "height": 6,
                         "marginTop": 8,
@@ -1208,8 +1147,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       [
                         {
-                          "color": "#A9B2C7",
-                          "fontFamily": "NotoKufiArabic_400Regular",
+                          "color": "#BCC0D2",
+                          "fontFamily": "IBMPlexSansArabic_400Regular",
                           "fontSize": 14,
                           "lineHeight": 24,
                           "textAlign": "left",
@@ -1229,15 +1168,15 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                   style={
                     [
                       {
-                        "color": "#A9B2C7",
-                        "fontFamily": "NotoKufiArabic_400Regular",
+                        "color": "#BCC0D2",
+                        "fontFamily": "IBMPlexSansArabic_400Regular",
                         "fontSize": 12,
                         "lineHeight": 20,
                         "textAlign": "left",
                         "writingDirection": "rtl",
                       },
                       {
-                        "borderTopColor": "rgba(169,178,199,0.16)",
+                        "borderTopColor": "rgba(169,184,255,0.16)",
                         "borderTopWidth": 1,
                         "paddingTop": 8,
                       },
@@ -1296,7 +1235,7 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                   style={
                     {
                       "alignItems": "center",
-                      "backgroundColor": "#FF6B6B",
+                      "backgroundColor": "#A9B8FF",
                       "borderColor": undefined,
                       "borderRadius": 999,
                       "borderWidth": 0,
@@ -1317,8 +1256,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       [
                         {
-                          "color": "#0E1526",
-                          "fontFamily": "NotoKufiArabic_700Bold",
+                          "color": "#0B102B",
+                          "fontFamily": "IBMPlexSansArabic_700Bold",
                           "fontSize": 16,
                           "lineHeight": 27,
                           "textAlign": "center",
@@ -1384,8 +1323,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                     style={
                       {
                         "alignItems": "center",
-                        "backgroundColor": "#172036",
-                        "borderColor": "rgba(169,178,199,0.16)",
+                        "backgroundColor": "#151B3C",
+                        "borderColor": "rgba(169,184,255,0.16)",
                         "borderRadius": 999,
                         "borderWidth": 1,
                         "justifyContent": "center",
@@ -1405,8 +1344,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                       style={
                         [
                           {
-                            "color": "#F3F5FA",
-                            "fontFamily": "NotoKufiArabic_600SemiBold",
+                            "color": "#F2F1FF",
+                            "fontFamily": "IBMPlexSansArabic_600SemiBold",
                             "fontSize": 14,
                             "lineHeight": 24,
                             "textAlign": "center",
@@ -1485,8 +1424,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                       style={
                         [
                           {
-                            "color": "#A9B2C7",
-                            "fontFamily": "NotoKufiArabic_600SemiBold",
+                            "color": "#BCC0D2",
+                            "fontFamily": "IBMPlexSansArabic_600SemiBold",
                             "fontSize": 14,
                             "lineHeight": 24,
                             "textAlign": "center",
@@ -1505,8 +1444,8 @@ exports[`right to left matches the Arabic layout it was reviewed in 1`] = `
                 style={
                   [
                     {
-                      "color": "#A9B2C7",
-                      "fontFamily": "NotoKufiArabic_400Regular",
+                      "color": "#BCC0D2",
+                      "fontFamily": "IBMPlexSansArabic_400Regular",
                       "fontSize": 13,
                       "lineHeight": 22,
                       "textAlign": "left",

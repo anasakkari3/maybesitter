@@ -843,7 +843,7 @@ export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: Capt
           <Btn testID="capture-ai-disclosure-toggle" label={t.aiDisclosureTitle} onPress={() => setDisclosureOpen(open => !open)}
             accessibilityState={{ expanded: disclosureOpen }} scaleTo={1}
             style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingEnd: 4 }}>
-            <ChatIcon name="info" size={16} color={p.success} />
+            <ChatIcon name="info" size={16} color={p.mu} />
             <Txt size={13} weight={500} color={p.mu} testID="capture-ai-disclosure-title"
               style={{ textDecorationLine: 'underline', textDecorationColor: p.lnStrong }}>{t.aiDisclosureTitle}</Txt>
           </Btn>

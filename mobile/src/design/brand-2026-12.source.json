@@ -1,0 +1,176 @@
+{
+  "name": "MaybeSitter brand identity",
+  "approved": "2026-12",
+  "authority": "Owner approval 2026-12: the new brand identity replaces the Stitch navy/coral palette (src/design/stitch.source.json, kept as history) and its fonts. Colours, fonts, the mark and the app icon only; behaviour, copy, data and backend calls are unchanged.",
+  "source": {
+    "document": "MaybeSitter_Brand_Identity.pdf (13 pages, \"MaybeSitter · Brand identity\", December 2026)",
+    "sha256": "b44ed8203bac55c30da9f3e9acd0e8d134357421c01373e38977a58cfc10f12b",
+    "pages": {
+      "mark": 2,
+      "colour": 3,
+      "wordmark": 4,
+      "scriptFaces": 5,
+      "lockups": "6-8",
+      "onAnyBackground": 9
+    },
+    "notCommitted": "The PDF is not in this public repository: its business-card page carries personal contact details. Only the mark extracted from it is (assets/brand/).",
+    "extraction": "pdfimages -png -f 2 -l 2, then the image and its soft mask joined with `magick <image> <smask> -alpha off -compose CopyOpacity -composite`: the 2000x1661 mark with its own transparency, not a screenshot.",
+    "shades": "Each ladder sampled at 11 evenly spaced points along the page-3 \"Shades\" strip rendered at 144 dpi."
+  },
+  "fonts": {
+    "arabic": {
+      "family": "IBM Plex Sans Arabic",
+      "weights": [
+        400,
+        500,
+        700
+      ]
+    },
+    "latin": {
+      "family": "Assistant",
+      "weights": [
+        400,
+        600,
+        700
+      ]
+    },
+    "hebrew": {
+      "family": "Assistant",
+      "weights": [
+        400,
+        600,
+        700
+      ]
+    },
+    "wordmark": {
+      "family": "Inter",
+      "maybe": 300,
+      "sitter": 700,
+      "note": "Wordmark only: \"Maybe\" light, \"Sitter\" bold coral."
+    }
+  },
+  "core": {
+    "midnight": "#0B102B",
+    "signalBlue": "#3F5BFF",
+    "periwinkle": "#A9B8FF",
+    "warmCoral": "#FF8A72",
+    "cloudLilac": "#E9E7FF"
+  },
+  "scale": {
+    "midnight": {
+      "200": "#BCC0D2",
+      "300": "#999DB5",
+      "400": "#747997",
+      "500": "#575D7F",
+      "600": "#40476B",
+      "700": "#293056",
+      "800": "#1D2346",
+      "820": "#151B3C",
+      "850": "#121835",
+      "900": "#0B102B",
+      "950": "#070B21"
+    },
+    "signal": {
+      "200": "#A6B3FF",
+      "300": "#8FA0FF",
+      "400": "#637BFF",
+      "500": "#3F5BFF",
+      "600": "#3753F0",
+      "700": "#2A43D2",
+      "800": "#1E33AB"
+    },
+    "periwinkle": {
+      "100": "#E8EAFF",
+      "200": "#D4DBFF",
+      "300": "#C7D0FE",
+      "400": "#A9B8FF",
+      "500": "#8391EA",
+      "600": "#7180DC",
+      "700": "#5E6FCF"
+    },
+    "coral": {
+      "50": "#FFEDE8",
+      "100": "#FFD5CC",
+      "200": "#FFC6B9",
+      "300": "#FFB7A6",
+      "400": "#FFA794",
+      "500": "#FF8A72",
+      "600": "#E36B58",
+      "700": "#C84E41",
+      "800": "#AD402C"
+    },
+    "lilac": {
+      "25": "#F7F6FF",
+      "50": "#F2F1FF",
+      "75": "#EEEDFC",
+      "100": "#E9E7FF",
+      "200": "#E0DDFA",
+      "300": "#D7D2F4",
+      "400": "#C0B7E6",
+      "500": "#A498D5",
+      "600": "#8479BE"
+    }
+  },
+  "colors": {
+    "light": {
+      "background": "#F7F6FF",
+      "glass": "#FFFFFF",
+      "success": "#1E6B45",
+      "successContainer": "#E2F5EA",
+      "onSuccess": "#FFFFFF",
+      "surface": "#FFFFFF",
+      "surfaceAlt": "#EEEDFC",
+      "surfaceBar": "rgba(255,255,255,0.96)",
+      "surfaceBarSolid": "#FFFFFF",
+      "textPrimary": "#0B102B",
+      "textMuted": "#575D7F",
+      "border": "#E2E0F5",
+      "borderStrong": "rgba(11,16,43,0.50)",
+      "brand": "#3753F0",
+      "brandContainer": "#E8EAFF",
+      "brandPressed": "#2A43D2",
+      "onBrand": "#FFFFFF",
+      "brandOnInk": "#A9B8FF",
+      "underline": "rgba(55,83,240,0.45)",
+      "must": "#AD402C",
+      "mustContainer": "#FFEDE8",
+      "disabled": "#E4E3F3",
+      "onDisabled": "#4A5070",
+      "proposal": "rgba(173,64,44,0.70)",
+      "ink": "#0B102B",
+      "onInk": "#F7F6FF",
+      "hatch": "rgba(11,16,43,0.08)",
+      "overlay": "rgba(11,16,43,0.45)"
+    },
+    "dark": {
+      "background": "#0B102B",
+      "glass": "#151B3C",
+      "success": "#4CC38A",
+      "successContainer": "rgba(76,195,138,0.15)",
+      "onSuccess": "#0B102B",
+      "surface": "#151B3C",
+      "surfaceAlt": "#1D2346",
+      "surfaceBar": "rgba(21,27,60,0.96)",
+      "surfaceBarSolid": "#151B3C",
+      "textPrimary": "#F2F1FF",
+      "textMuted": "#BCC0D2",
+      "border": "rgba(169,184,255,0.16)",
+      "borderStrong": "rgba(169,184,255,0.50)",
+      "brand": "#A9B8FF",
+      "brandContainer": "rgba(169,184,255,0.16)",
+      "brandPressed": "#C7D0FE",
+      "onBrand": "#0B102B",
+      "brandOnInk": "#2A43D2",
+      "underline": "rgba(169,184,255,0.50)",
+      "must": "#FF8A72",
+      "mustContainer": "rgba(255,138,114,0.15)",
+      "disabled": "#1D2346",
+      "onDisabled": "#BCC0D2",
+      "proposal": "rgba(255,138,114,0.60)",
+      "ink": "#F2F1FF",
+      "onInk": "#0B102B",
+      "hatch": "rgba(255,255,255,0.07)",
+      "overlay": "rgba(0,0,0,0.55)"
+    }
+  }
+}

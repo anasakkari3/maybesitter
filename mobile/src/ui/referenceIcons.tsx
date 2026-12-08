@@ -1,7 +1,8 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { Platform } from 'react-native';
-import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { useApp } from '../state/AppContext';
+import { BrandMark } from './brand';
 
 export type IconName =
   | 'search' | 'bell' | 'calendar' | 'pin' | 'note' | 'play' | 'clock'
@@ -24,8 +25,9 @@ export interface IconProps {
 export function ReferenceIcon({ name, size = 24, color: requestedColor, strokeWidth = 1.8 }: IconProps) {
   const { p } = useApp();
   const color = requestedColor ?? p.tx;
-  const gradientId = useId().replace(/[^a-zA-Z0-9]/g, '');
   const solid = { fill: color, stroke: 'none' };
+  // The brand mark is the identity's own image (2026-12), not a vector here.
+  if (name === 'logo') return <BrandMark size={size} />;
   let content: React.ReactNode;
   switch (name) {
     case 'football':
@@ -145,21 +147,6 @@ export function ReferenceIcon({ name, size = 24, color: requestedColor, strokeWi
       break;
     case 'close':
       content = <Path d="m6 6 12 12M18 6 6 18" />;
-      break;
-    case 'logo':
-      // The app's own coral, not the September pink (Stitch, 2026-10-02).
-      content = <>
-        <Defs>
-          <LinearGradient id={`${gradientId}pink`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0" stopColor={p.acd} /><Stop offset="1" stopColor={p.ac} />
-          </LinearGradient>
-          <LinearGradient id={`${gradientId}light`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0" stopColor={p.ac} /><Stop offset="1" stopColor={p.acd} />
-          </LinearGradient>
-        </Defs>
-        <Path fill={`url(#${gradientId}pink)`} stroke="none" d="M2.8 1.7C.9 2.3-.1 9.1.2 14.7c.2 3.3.6 4.8 1.7 4.9 1.8.2 4.8-4.1 7.7-5.3 3.4 4 7.1 8.5 10.1 8.4 3-.2 4.2-7.1 4.2-11.6C23.9 5.5 22.7 2 21 2c-2.6-.1-5.6 3.7-8.9 6.1C8.1 3.9 5.1.9 2.8 1.7Z" />
-        <Path fill={`url(#${gradientId}light)`} stroke="none" opacity={0.82} d="M9.6 14.3c2.7-3.3 5.8-4.9 9-4.7 1.9.1 3.7.7 5.3 1.5 0 4.5-1.2 11.4-4.2 11.6-3 .1-6.7-4.4-10.1-8.4Z" />
-      </>;
       break;
     default:
       content = <Circle cx={12} cy={12} r={9} />;

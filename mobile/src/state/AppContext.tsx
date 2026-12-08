@@ -312,7 +312,7 @@ function useAppModel() {
      * `false | Script` is the shape that keeps every existing spelling of those
      * questions correct without a cast: `ar ? 'rtl' : 'ltr'` and
      * `ar ? 'right' : 'left'` still read as before, and `family(400, ar)` now
-     * resolves to Noto Sans Hebrew in Hebrew instead of to a Latin face with no
+     * resolves to Assistant (which draws Hebrew) in Hebrew instead of to a Latin face with no
      * Hebrew glyphs in it.
      *
      * New code should read `rtl` and `script`, which say what they mean. The

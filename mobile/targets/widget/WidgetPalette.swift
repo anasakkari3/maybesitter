@@ -2,9 +2,10 @@ import SwiftUI
 
 /// The widget's colours: the app's own, value for value.
 ///
-/// `src/theme/tokens.ts` is the source (Stitch redesign, 2026-10-02): a warm
-/// paper light scheme, a navy dark scheme, coral for the action, amber for
-/// what needs attention, green for what is confirmed. A Jest test
+/// `src/theme/tokens.ts` is the source (the 2026-12 brand): a Cloud Lilac
+/// light scheme, a Midnight navy dark scheme, Signal Blue (Periwinkle on navy)
+/// for the action, Warm Coral for what needs attention, green for what is
+/// confirmed. A Jest test
 /// (`iosWidgetDesign.test.ts`) reads this file and holds every hex below to
 /// that file, and holds every text pair to WCAG AA, so the widget cannot drift
 /// back to a look the app no longer has.
@@ -34,32 +35,32 @@ struct WidgetPalette {
   var fullColor: Bool = true
 
   static let light = WidgetPalette(
-    background: 0xF7F5F1,
+    background: 0xF7F6FF,
     surface: 0xFFFFFF,
-    surfaceAlt: 0xF0EDE7,
-    textPrimary: 0x1A1F2B,
-    textMuted: 0x5B6375,
-    brand: 0xC2394A,
-    brandContainer: 0xFBE3E6,
+    surfaceAlt: 0xEEEDFC,
+    textPrimary: 0x0B102B,
+    textMuted: 0x575D7F,
+    brand: 0x3753F0,
+    brandContainer: 0xE8EAFF,
     brandContainerOpacity: 1,
     onBrand: 0xFFFFFF,
-    must: 0x7A5200,
+    must: 0xAD402C,
     success: 0x1E6B45,
     successContainer: 0xE2F5EA,
     successContainerOpacity: 1
   )
 
   static let dark = WidgetPalette(
-    background: 0x0E1526,
-    surface: 0x172036,
-    surfaceAlt: 0x1F2A44,
-    textPrimary: 0xF3F5FA,
-    textMuted: 0xA9B2C7,
-    brand: 0xFF6B6B,
-    brandContainer: 0xFF6B6B,
-    brandContainerOpacity: 0.15,
-    onBrand: 0x0E1526,
-    must: 0xF5B547,
+    background: 0x0B102B,
+    surface: 0x151B3C,
+    surfaceAlt: 0x1D2346,
+    textPrimary: 0xF2F1FF,
+    textMuted: 0xBCC0D2,
+    brand: 0xA9B8FF,
+    brandContainer: 0xA9B8FF,
+    brandContainerOpacity: 0.16,
+    onBrand: 0x0B102B,
+    must: 0xFF8A72,
     success: 0x4CC38A,
     successContainer: 0x4CC38A,
     successContainerOpacity: 0.15
@@ -99,8 +100,8 @@ struct WidgetPalette {
   var doneSoft: Color { fill(Self.color(successContainer, successContainerOpacity)) }
 
   /// The app's importance colours (`priorityTagKind` in `src/ui/chrome.tsx`):
-  /// «لازم» coral, «مهم» amber, «حلو» green, and quiet grey when the step's
-  /// importance is not known.
+  /// «لازم» the accent, «مهم» coral, «حلو» green, and quiet grey when the
+  /// step's importance is not known. Each is drawn next to its word.
   func importance(_ priority: String?) -> Color {
     switch priority {
     case "must": return accent
