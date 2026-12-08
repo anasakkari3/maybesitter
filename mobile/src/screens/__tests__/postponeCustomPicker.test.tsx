@@ -293,9 +293,9 @@ describe('right-to-left', () => {
     const time = String(screen.getByTestId('postpone-custom-time').props.children);
     expect(time).toMatch(/^⁦\d{2}:\d{2}⁩$/);
     // The digits are set in Outfit: Noto Naskh's line box clips them.
-    expect(styleOf(screen.getByTestId('postpone-custom-time')).fontFamily).toMatch(/^PlusJakartaSans_/);
+    expect(styleOf(screen.getByTestId('postpone-custom-time')).fontFamily).toMatch(/^Assistant_/);
     // The date beside them is Arabic copy in the Arabic face.
-    expect(styleOf(screen.getByTestId('postpone-custom-date')).fontFamily).toMatch(/^NotoKufiArabic_/);
+    expect(styleOf(screen.getByTestId('postpone-custom-date')).fontFamily).toMatch(/^IBMPlexSansArabic_/);
   });
 
   it('hard-codes no physical side in the sheet', () => {
@@ -315,7 +315,7 @@ describe('right-to-left', () => {
     await waitFor(() => expect(screen.queryByText(he.postponeCustomWhen)).not.toBeNull());
     // Hebrew is machine translated and says so (src/i18n/README.md); what is
     // asserted here is that the keys exist, render, and draw in the Hebrew face.
-    expect(styleOf(screen.getByTestId('postpone-custom-date')).fontFamily).toMatch(/^NotoSansHebrew_/);
+    expect(styleOf(screen.getByTestId('postpone-custom-date')).fontFamily).toMatch(/^Assistant_/);
     expect(String(screen.getByTestId('postpone-custom-time').props.children)).toMatch(/^⁦\d{2}:\d{2}⁩$/);
   });
 });

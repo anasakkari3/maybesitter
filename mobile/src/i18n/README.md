@@ -75,7 +75,7 @@ glyph.
 
 - `isRtl(locale)` → `ar`, `he`. Read once, in `src/Root.tsx`.
 - `scriptFor(locale)` → `'latin' | 'arabic' | 'hebrew'`, which picks the face in
-  `src/theme/fonts.ts`: Plus Jakarta Sans, Noto Kufi Arabic, Noto Sans Hebrew.
+  `src/theme/fonts.ts`: Assistant (English and Hebrew) and IBM Plex Sans Arabic since the 2026-12 brand.
 
 `useApp()` exposes both as `rtl` and `script`. It still exposes `ar`, which is
 now *the RTL script or `false`* rather than a boolean, so the handful of call

@@ -157,7 +157,7 @@ describe('a Hebrew phone gets a Hebrew app', () => {
     // 3. The face is the Hebrew one. Outfit and Noto Naskh Arabic have no
     //    Hebrew glyphs at all (fontCoverage.test.ts measures it), so asking
     //    for either here is a screen of □□□ that no other test would catch.
-    expect(fontOf(screen.getByText(he.emptyTitle))).toMatch(/^NotoSansHebrew_/);
+    expect(fontOf(screen.getByText(he.emptyTitle))).toMatch(/^Assistant_/);
   });
 
   it.each([
@@ -173,12 +173,12 @@ describe('a Hebrew phone gets a Hebrew app', () => {
   it('still mirrors the other two languages the way it always did', async () => {
     const arabic = await openAppIn('ar');
     expect(renderedDirection(arabic.toJSON())).toBe('rtl');
-    expect(fontOf(screen.getByText(ar.emptyTitle))).toMatch(/^NotoKufiArabic_/);
+    expect(fontOf(screen.getByText(ar.emptyTitle))).toMatch(/^IBMPlexSansArabic_/);
     await arabic.unmount();
 
     const english = await openAppIn('en');
     expect(renderedDirection(english.toJSON())).toBe('ltr');
-    expect(fontOf(screen.getByText(en.emptyTitle))).toMatch(/^PlusJakartaSans_/);
+    expect(fontOf(screen.getByText(en.emptyTitle))).toMatch(/^Assistant_/);
   });
 });
 

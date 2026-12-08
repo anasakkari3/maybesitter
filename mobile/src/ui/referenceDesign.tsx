@@ -7,6 +7,7 @@ import { fillRow, useLayoutMode } from '../theme/textScale';
 import { Btn, Txt } from './primitives';
 import { ReferenceIcon } from './referenceIcons';
 import { AvatarButton } from './chrome';
+import { BrandMark, BrandWordmark } from './brand';
 
 export { ReferenceIcon } from './referenceIcons';
 type Tone = 'hero' | 'plan' | 'waiting' | 'surface';
@@ -69,8 +70,8 @@ export function ReferenceHeader({ eyebrow, title, subtitle, end, eyebrowTestID }
   return <View style={{ gap: 24, paddingHorizontal: 4, paddingBottom: 6 }}>
     <View style={{ flexDirection: stacked ? 'column' : 'row', alignItems: stacked ? 'stretch' : 'center', gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, ...(stacked ? {} : fillRow) }}>
-        <ReferenceIcon name="logo" size={34} />
-        <Txt latin size={22} weight={700} color={p.tx} style={{ flexShrink: 1 }}>MaybeSitter</Txt>
+        <BrandMark size={34} />
+        <BrandWordmark size={22} />
       </View>
       <View style={{ flexDirection: 'row', gap: 4, alignSelf: stacked ? 'flex-end' : undefined }}>
         <Btn label={t.xSearch} testID="reference-search" onPress={() => actions.go('commitments')} style={[styles.headerAction, { borderWidth: 1, borderColor: p.ln }]}>

@@ -12,12 +12,14 @@ The previous Flutter client is retired. Nothing in this repository should
 reference it as current; its final state is preserved on the tag
 `archive/flutter-final`.
 
-## 2. The design source of truth is the Stitch redesign
+## 2. The design source of truth is the Stitch redesign, in the 2026-12 brand
 
-Since the owner decision of 2026-10-02 the Stitch design is the visual baseline
-for `mobile/**`: `docs/design/stitch-2026-10-02/IMPLEMENTATION_SPEC.md` is
-binding, and `mobile/src/design/stitch.source.json` pins its palette and
-reference hashes. The coral/charcoal continuation it replaced is archived at
+Since the owner decision of 2026-10-02 the Stitch design is the layout and
+component baseline for `mobile/**`:
+`docs/design/stitch-2026-10-02/IMPLEMENTATION_SPEC.md` is binding for
+structure. Since the owner approval of 2026-12 its colours, fonts and mark are
+the new brand identity, recorded in `mobile/src/design/brand-2026-12.source.json`
+(`mobile/src/design/stitch.source.json` keeps the Stitch palette as history). The coral/charcoal continuation it replaced is archived at
 tag `archive/pre-stitch-design` (`mobile/src/design/coral.source.json`,
 `docs/design/coral-continuation.md` are history). The Round-2 Claude Design export in
 `design/R2App.dc.html` remains the structural reference for navigation,

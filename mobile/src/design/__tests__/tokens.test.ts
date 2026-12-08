@@ -2,10 +2,11 @@ import { describe, expect, it } from '@jest/globals';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { color, motion, radius, typeScale, typeScaleR2, type ColorRoles, type Scheme } from '../../theme/tokens';
+import { brandCore, brandScale, color, motion, radius, typeScale, typeScaleR2, type ColorRoles, type Scheme } from '../../theme/tokens';
 import source from '../tokens.source.json';
 import continuation from '../coral.source.json';
 import stitch from '../stitch.source.json';
+import brand from '../brand-2026-12.source.json';
 
 const repoRoot = join(__dirname, '..', '..', '..', '..');
 const read = (p: string) => readFileSync(join(repoRoot, p), 'utf8');
@@ -32,13 +33,15 @@ describe('design tokens are tied to the export', () => {
     }
   });
 
-  it('matches the approved Stitch redesign on every color role', () => {
-    expect(color).toEqual(stitch.colors);
+  it('matches the approved 2026-12 brand on every color role', () => {
+    expect(color).toEqual(brand.colors);
+    expect(brandScale).toEqual(brand.scale);
+    expect(brandCore).toEqual(brand.core);
   });
 
-  it('pins every Stitch reference file it was derived from', () => {
-    // A re-export of the Stitch design changes these hashes, and this fails
-    // until the tokens are looked at again.
+  it('still pins every Stitch reference file, now as history', () => {
+    // The Stitch export stays in docs/design as the record of the look the
+    // brand replaced; its hashes still guard it against a silent rewrite.
     expect(stitch.references).toHaveLength(24);
     for (const ref of stitch.references) {
       const bytes = readFileSync(join(repoRoot, 'docs', 'design', 'stitch-2026-10-02', ref.file));
@@ -46,24 +49,41 @@ describe('design tokens are tied to the export', () => {
     }
   });
 
-  it('holds the values the Stitch spec names', () => {
-    // IMPLEMENTATION_SPEC.md § Tokens, verbatim.
-    expect(color.dark.background).toBe('#0E1526');
-    expect(color.dark.surface).toBe('#172036');
-    expect(color.dark.surfaceAlt).toBe('#1F2A44');
-    expect(color.dark.brand).toBe('#FF6B6B');
-    expect(color.dark.onBrand).toBe('#0E1526');
-    expect(color.dark.must).toBe('#F5B547');
-    expect(color.dark.success).toBe('#4CC38A');
-    expect(color.light.background).toBe('#F7F5F1');
-    expect(color.light.brand).toBe('#C2394A');
-    expect(color.light.onBrand).toBe('#FFFFFF');
-    expect(color.light.must).toBe('#7A5200');
-    expect(color.light.mustContainer).toBe('#FDF1DA');
-    expect(color.light.success).toBe('#1E6B45');
-    expect(color.light.successContainer).toBe('#E2F5EA');
+  it('holds the five colours exactly as the identity prints them', () => {
+    expect(brandCore).toEqual({
+      midnight: '#0B102B',
+      signalBlue: '#3F5BFF',
+      periwinkle: '#A9B8FF',
+      warmCoral: '#FF8A72',
+      cloudLilac: '#E9E7FF',
+    });
+    // Each printed colour is a step of its own ladder.
+    expect(brandScale.midnight[900]).toBe(brandCore.midnight);
+    expect(brandScale.signal[500]).toBe(brandCore.signalBlue);
+    expect(brandScale.periwinkle[400]).toBe(brandCore.periwinkle);
+    expect(brandScale.coral[500]).toBe(brandCore.warmCoral);
+    expect(brandScale.lilac[100]).toBe(brandCore.cloudLilac);
+  });
+
+  it('paints navy as the dark ground and periwinkle / coral on it', () => {
+    expect(color.dark.background).toBe(brandCore.midnight);
+    expect(color.dark.brand).toBe(brandCore.periwinkle);
+    expect(color.dark.must).toBe(brandCore.warmCoral);
+    expect(color.dark.onBrand).toBe(brandCore.midnight);
+    expect(color.light.textPrimary).toBe(brandCore.midnight);
     expect(radius.card).toBe(stitch.radius.card);
     expect(radius.chip).toBe(stitch.radius.chip);
+  });
+
+  it('takes every solid role colour from a brand ladder (or white, or the status green)', () => {
+    const ladder = new Set<string>(Object.values(brandScale).flatMap((steps) => Object.values(steps)));
+    const status = new Set(['#FFFFFF', '#1E6B45', '#E2F5EA', '#4CC38A', '#E2E0F5', '#E4E3F3', '#4A5070']);
+    for (const scheme of ['light', 'dark'] as Scheme[]) {
+      for (const [role, value] of Object.entries(color[scheme])) {
+        if (!value.startsWith('#')) continue;
+        expect({ scheme, role, fromBrand: ladder.has(value) || status.has(value) }).toEqual({ scheme, role, fromBrand: true });
+      }
+    }
   });
 
   it('keeps the R2 type ramp and motion, with nothing below 12', () => {
@@ -79,6 +99,7 @@ describe('design tokens are tied to the export', () => {
     expect(continuation.authority).toContain('Supersedes the R2 teal palette');
     expect(continuation.references).toHaveLength(15);
     expect(stitch.authority).toContain('replaces the coral continuation');
+    expect(brand.authority).toContain('replaces the Stitch');
   });
 });
 
@@ -109,38 +130,99 @@ function contrast(fg: string, bg: string, surface = '#FFFFFF'): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-describe('text contrast meets WCAG AA (4.5:1)', () => {
-  const pairs: { name: string; fg: keyof ColorRoles; bg: keyof ColorRoles }[] = [
-    { name: 'primary text on background', fg: 'textPrimary', bg: 'background' },
-    { name: 'primary text on surface', fg: 'textPrimary', bg: 'surface' },
-    { name: 'muted text on background', fg: 'textMuted', bg: 'background' },
-    { name: 'muted text on surface', fg: 'textMuted', bg: 'surface' },
-    { name: 'label on the brand button', fg: 'onBrand', bg: 'brand' },
-    { name: 'brand link on surface', fg: 'brand', bg: 'surface' },
-    { name: 'pressed link on surface', fg: 'brandPressed', bg: 'surface' },
-    { name: 'success label', fg: 'success', bg: 'successContainer' },
-    { name: 'must / attention label', fg: 'must', bg: 'mustContainer' },
-    { name: 'coral chip text on its tint', fg: 'brandPressed', bg: 'brandContainer' },
-    { name: 'primary text on the raised surface', fg: 'textPrimary', bg: 'surfaceAlt' },
-    { name: 'muted text on the raised surface', fg: 'textMuted', bg: 'surfaceAlt' },
-    { name: 'tab label on the solid bar', fg: 'textPrimary', bg: 'surfaceBarSolid' },
-    { name: 'selected tab on the solid bar', fg: 'brand', bg: 'surfaceBarSolid' },
-    { name: 'confirmation check', fg: 'onSuccess', bg: 'success' },
-    { name: 'disabled label', fg: 'onDisabled', bg: 'disabled' },
-  ];
+/**
+ * Every pair the app paints, in both schemes. "Used" is read from the screens:
+ * `color={p.X}` on `backgroundColor: p.Y` (tokens.test is the census; a screen
+ * that starts painting a new pair adds it here). Text and icons need 4.5:1;
+ * an edge or a fill that is the only boundary of a control needs 3:1.
+ */
+const TEXT_PAIRS: { name: string; fg: keyof ColorRoles; bg: keyof ColorRoles }[] = [
+  { name: 'primary text on background', fg: 'textPrimary', bg: 'background' },
+  { name: 'primary text on surface', fg: 'textPrimary', bg: 'surface' },
+  { name: 'primary text on glass', fg: 'textPrimary', bg: 'glass' },
+  { name: 'muted text on background', fg: 'textMuted', bg: 'background' },
+  { name: 'muted text on surface', fg: 'textMuted', bg: 'surface' },
+  { name: 'label on the brand button', fg: 'onBrand', bg: 'brand' },
+  { name: 'brand link on surface', fg: 'brand', bg: 'surface' },
+  { name: 'brand link on background', fg: 'brand', bg: 'background' },
+  { name: 'brand link on the raised surface', fg: 'brand', bg: 'surfaceAlt' },
+  { name: 'step number on the brand tint (steps.tsx)', fg: 'brand', bg: 'brandContainer' },
+  { name: 'pressed link on surface', fg: 'brandPressed', bg: 'surface' },
+  { name: 'accent chip / avatar initial on its tint', fg: 'brandPressed', bg: 'brandContainer' },
+  { name: 'success label on its container', fg: 'success', bg: 'successContainer' },
+  { name: 'success label on surface', fg: 'success', bg: 'surface' },
+  { name: 'attention label on its container', fg: 'must', bg: 'mustContainer' },
+  { name: 'attention label on surface', fg: 'must', bg: 'surface' },
+  { name: 'attention label on background', fg: 'must', bg: 'background' },
+  { name: 'attention label on the raised surface', fg: 'must', bg: 'surfaceAlt' },
+  { name: 'muted text on the attention container', fg: 'textMuted', bg: 'mustContainer' },
+  { name: 'muted text on the brand tint', fg: 'textMuted', bg: 'brandContainer' },
+  { name: 'primary text on the raised surface', fg: 'textPrimary', bg: 'surfaceAlt' },
+  { name: 'muted text on the raised surface', fg: 'textMuted', bg: 'surfaceAlt' },
+  { name: 'tab label on the solid bar', fg: 'textPrimary', bg: 'surfaceBarSolid' },
+  { name: 'muted tab label on the solid bar', fg: 'textMuted', bg: 'surfaceBarSolid' },
+  { name: 'selected tab on the solid bar', fg: 'brand', bg: 'surfaceBarSolid' },
+  { name: 'confirmation check', fg: 'onSuccess', bg: 'success' },
+  { name: 'disabled label', fg: 'onDisabled', bg: 'disabled' },
+  { name: 'text on the inverted surface', fg: 'onInk', bg: 'ink' },
+  { name: 'accent on the inverted surface', fg: 'brandOnInk', bg: 'ink' },
+];
 
+const NON_TEXT_PAIRS: { name: string; fg: keyof ColorRoles; bg: keyof ColorRoles }[] = [
+  { name: 'brand button fill against the surface', fg: 'brand', bg: 'surface' },
+  { name: 'brand button fill against the background', fg: 'brand', bg: 'background' },
+  { name: 'unchecked circle against the surface', fg: 'borderStrong', bg: 'surface' },
+  { name: 'unchecked circle against the background', fg: 'borderStrong', bg: 'background' },
+  { name: 'proposal edge against the surface', fg: 'proposal', bg: 'surface' },
+  { name: 'proposal edge against the background', fg: 'proposal', bg: 'background' },
+  { name: 'confirmed fill against the surface', fg: 'success', bg: 'surface' },
+  { name: 'attention dot against the surface', fg: 'must', bg: 'surface' },
+  { name: 'accent dot on its tint', fg: 'brand', bg: 'brandContainer' },
+];
+
+describe('text and icon contrast meets WCAG AA (4.5:1)', () => {
   for (const scheme of ['light', 'dark'] as Scheme[]) {
-    for (const pair of pairs) {
+    for (const pair of TEXT_PAIRS) {
       it(`${scheme}: ${pair.name}`, () => {
         const ratio = contrast(color[scheme][pair.fg], color[scheme][pair.bg], color[scheme].surface);
-        expect(ratio).toBeGreaterThanOrEqual(4.5);
+        expect({ pair: pair.name, ratio: Number(ratio.toFixed(2)), ok: ratio >= 4.5 }).toEqual({
+          pair: pair.name, ratio: Number(ratio.toFixed(2)), ok: true,
+        });
       });
     }
   }
 
-  it('rejects white labels on the dark scheme\'s bright coral', () => {
-    // Stitch puts navy on coral in dark; white would be 2.6:1.
+  it('never sets the printed Warm Coral or Periwinkle as text on a light ground', () => {
+    // The identity's own numbers: 2.3:1 and 1.9:1 on white.
+    expect(contrast(brandCore.warmCoral, '#FFFFFF')).toBeLessThan(2.4);
+    expect(contrast(brandCore.periwinkle, '#FFFFFF')).toBeLessThan(2);
+    // `ink` is the inverted (navy) surface, where periwinkle is exactly right.
+    for (const pair of TEXT_PAIRS.filter((p) => p.bg !== 'ink')) {
+      expect({ pair: pair.name, fg: color.light[pair.fg] }).not.toEqual({ pair: pair.name, fg: brandCore.warmCoral });
+      expect({ pair: pair.name, fg: color.light[pair.fg] }).not.toEqual({ pair: pair.name, fg: brandCore.periwinkle });
+    }
+  });
+
+  it('puts the brand coral and periwinkle on navy, where they read', () => {
+    expect(contrast(brandCore.warmCoral, brandCore.midnight)).toBeGreaterThan(8);
+    expect(contrast(brandCore.periwinkle, brandCore.midnight)).toBeGreaterThan(9);
+  });
+
+  it('rejects white labels on the dark scheme\'s periwinkle', () => {
     expect(contrast('#FFFFFF', color.dark.brand)).toBeLessThan(4.5);
     expect(color.dark.onBrand).toBe(color.dark.background);
   });
+});
+
+describe('non-text contrast meets WCAG AA (3:1)', () => {
+  for (const scheme of ['light', 'dark'] as Scheme[]) {
+    for (const pair of NON_TEXT_PAIRS) {
+      it(`${scheme}: ${pair.name}`, () => {
+        const ratio = contrast(color[scheme][pair.fg], color[scheme][pair.bg], color[scheme].surface);
+        expect({ pair: pair.name, ratio: Number(ratio.toFixed(2)), ok: ratio >= 3 }).toEqual({
+          pair: pair.name, ratio: Number(ratio.toFixed(2)), ok: true,
+        });
+      });
+    }
+  }
 });

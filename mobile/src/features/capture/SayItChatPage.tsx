@@ -6,6 +6,7 @@ import {
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { RemeasureOnTextScale, RemeasuredText, SaidWords, textAlignment } from '../../ui/primitives';
 import { Rings } from '../../ui/motion';
+import { BrandMark } from '../../ui/brand';
 import { focusForAccessibility } from '../../ui/accessibilityFocus';
 import { LiveRegion } from '../../ui/liveRegion';
 
@@ -317,7 +318,7 @@ export function SayItChatPage({
           <IconButton label={copy.closeLabel} onPress={onClose} colors={p} icon="back" rtl={rtl} disabled={inputDisabled}
             testID={reviewing ? 'review-back' : 'capture-cancel'} />
           <View style={styles.identity}>
-            <BrandTile colors={p} latinFace={fonts.latin ?? fonts.semibold} />
+            <BrandMark size={36} />
             <View style={styles.titles}>
               {/* No "online" dot: nothing here is live presence. */}
               <Text accessibilityRole="header" style={[textStyle(16, 'semibold'), styles.flexShrink]}>{copy.title}</Text>
@@ -647,14 +648,6 @@ export function SayItChatPage({
   );
 }
 
-/** The MaybeSitter mark in the header: a coral tile with its initial. Decorative. */
-function BrandTile({ colors: p, latinFace }: { colors: ChatColors; latinFace: string }) {
-  return <View style={[styles.brandTile, { backgroundColor: p.ac }]}
-    accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-    <Text style={{ color: p.onAccent, fontFamily: latinFace, fontSize: 16, lineHeight: 20, fontWeight: '700', textAlign: 'center' }}>M</Text>
-  </View>;
-}
-
 function IconButton({ colors: p, label, onPress, icon, rtl = false, testID, disabled = false }: {
   colors: ChatColors; label: string; onPress(): void; icon: ChatIconName; rtl?: boolean; testID?: string; disabled?: boolean;
 }) {
@@ -728,7 +721,6 @@ const styles = StyleSheet.create({
   headerStart: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   identity: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
-  brandTile: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   titles: { alignItems: 'flex-start', flexShrink: 1 },
   scroller: { flex: 1 },
   conversation: { flexGrow: 1, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 16 },

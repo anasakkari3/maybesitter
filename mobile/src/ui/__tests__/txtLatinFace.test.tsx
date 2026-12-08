@@ -29,7 +29,7 @@ async function show(lang: 'ar' | 'he', children: React.ReactNode) {
   await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
   const view = await render(<AppProvider>{children}</AppProvider>);
   // The stored preference is read in an effect; wait for the script's face.
-  await waitFor(() => expect(faceOf(view, 'plain').fontFamily).toContain(lang === 'ar' ? 'NotoKufiArabic' : 'NotoSansHebrew'));
+  await waitFor(() => expect(faceOf(view, 'plain').fontFamily).toContain(lang === 'ar' ? 'IBMPlexSansArabic' : 'Assistant'));
   return view;
 }
 
@@ -48,7 +48,7 @@ describe('Txt latin', () => {
     expect(untimed.fontSize).toBe(13);
     expect(untimed.lineHeight).toBe(Math.round(13 * LINE_HEIGHT.arabic));
     // A time keeps the Latin face the flag is for.
-    expect(faceOf(view, 'time').fontFamily).toContain('PlusJakartaSans');
+    expect(faceOf(view, 'time').fontFamily).toContain('Assistant');
   });
 
   it('keeps Hebrew words in the Hebrew face too', async () => {

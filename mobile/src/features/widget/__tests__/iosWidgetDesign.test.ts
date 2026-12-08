@@ -128,6 +128,13 @@ describe('the widget palette is the app palette', () => {
     }
   });
 
+  it('keeps no trace of the Stitch palette the 2026-12 brand replaced', () => {
+    const everything = [palette, entry, views, snapshot].join('\n').toUpperCase();
+    for (const stitch of ['0E1526', '172036', 'FF6B6B', 'C2394A', 'F7F5F1', 'F5B547', '7A5200']) {
+      expect({ stitch, present: everything.includes(stitch) }).toEqual({ stitch, present: false });
+    }
+  });
+
   it('has one source of colour: Swift, not a second asset-catalog copy', () => {
     expect(read('expo-target.config.js')).not.toMatch(/colors:\s*\{/);
     expect(views).not.toMatch(/Color\("/);

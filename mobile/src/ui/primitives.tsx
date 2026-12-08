@@ -155,7 +155,7 @@ export function Txt({
   style?: StyleProp<TextStyle> | undefined;
   lines?: number | undefined;
   lh?: number | undefined;
-  /** Set digits and Latin-only labels in the Latin face (Plus Jakarta Sans) even inside Arabic or Hebrew UI. */
+  /** Set digits and Latin-only labels in the Latin face (Assistant) even inside Arabic or Hebrew UI. */
   latin?: boolean | undefined;
   /** For an opaque id the user may need to read out or paste (#149). */
   selectable?: boolean | undefined;
@@ -194,13 +194,13 @@ export function Txt({
   // set in the script of the language — which for Hebrew is a different face
   // from Arabic's, not a different direction.
   // The face follows the words' own script, not only their direction: a
-  // Hebrew fact in the Arabic app is set in Noto Sans Hebrew (Noto Kufi has
-  // no Hebrew), an Arabic one in the Hebrew app in Noto Kufi.
+  // Hebrew fact in the Arabic app is set in Assistant (IBM Plex Sans Arabic
+  // has no Hebrew), an Arabic one in the Hebrew app in IBM Plex Sans Arabic.
   const ownScript = dir === 'auto' && text !== null ? firstStrongScript(text) : null;
   // `latin` is for digits and Latin labels. Words in another script stay in
   // their own face: a time slot that says «بدون وقت» instead of «07:00» was
   // drawn in a fallback face, smaller and unlike the Arabic around it
-  // (simulator 2026-11-20, sim-1120 G) — Plus Jakarta Sans has no Arabic.
+  // (simulator 2026-11-20, sim-1120 G) — the Latin face has no Arabic.
   const latinFace = latin === true && (text === null || scriptOfText(text, 'latin') === 'latin');
   const runScript = latinFace ? 'latin' : ownScript ?? script;
   const textAlign = textAlignment(effectiveAlign, rtl, Platform.OS);

@@ -1,10 +1,63 @@
-// Stitch redesign, owner decision 2026-10-02 (docs/design/stitch-2026-10-02/).
-// Navy dark is the hero; warm paper light remains selectable. One palette for
-// every screen: the "reference" and capture-chat palettes below are aliases of
-// this one, not separate looks. Provenance: src/design/stitch.source.json.
-// Coral means action; green means confirmed; amber means attention/proposal.
+// MaybeSitter brand identity, approved 2026-12 (src/design/brand-2026-12.source.json).
+// Five colours, each with its own shade ladder: Midnight, Signal Blue,
+// Periwinkle, Warm Coral and Cloud Lilac. Navy (Midnight) dark stays the
+// default scheme; a lilac-white light scheme remains selectable. One palette
+// for every screen: the "reference" and capture-chat palettes below are
+// aliases of this one, not separate looks.
+//
+// Meaning, which never rides on colour alone (every state also says a word):
+// Signal Blue (Periwinkle on navy) means action and selected navigation;
+// Warm Coral means attention and proposals; green means confirmed.
+//
+// Warm Coral (#FF8A72) is 2.3:1 on white and Periwinkle (#A9B8FF) 1.9:1, so
+// neither is ever text on a light ground. In light the coral role is the
+// ladder's own deeper step (coral 800, #AD402C); in dark the brand coral and
+// Periwinkle sit on navy, where they are 7-10:1. `src/design/__tests__/
+// tokens.test.ts` holds every text pair to 4.5:1 and every meaningful
+// non-text edge to 3:1 in both schemes.
 
 export type Scheme = 'light' | 'dark';
+
+/**
+ * The brand's shade ladders, sampled from the identity's "Shades" strip and
+ * extended where a role needed a step the strip does not print (marked).
+ * Roles below take their values from here; screens never read a ladder.
+ */
+export const brandScale = {
+  midnight: {
+    950: '#070B21', 900: '#0B102B', 850: '#121835', 820: '#151B3C', 800: '#1D2346',
+    700: '#293056', 600: '#40476B', 500: '#575D7F', 400: '#747997', 300: '#999DB5', 200: '#BCC0D2',
+  },
+  signal: {
+    800: '#1E33AB', 700: '#2A43D2', 600: '#3753F0', 500: '#3F5BFF', 400: '#637BFF', 300: '#8FA0FF', 200: '#A6B3FF',
+  },
+  periwinkle: {
+    700: '#5E6FCF', 600: '#7180DC', 500: '#8391EA', 400: '#A9B8FF', 300: '#C7D0FE', 200: '#D4DBFF', 100: '#E8EAFF',
+  },
+  coral: {
+    /** Extended: the ladder's hue (OKLCH 32.7°) one step deeper, for coral text on a light ground. */
+    800: '#AD402C',
+    700: '#C84E41', 600: '#E36B58', 500: '#FF8A72', 400: '#FFA794', 300: '#FFB7A6', 200: '#FFC6B9', 100: '#FFD5CC',
+    /** Extended: the lightest tint, for the attention container in light. */
+    50: '#FFEDE8',
+  },
+  lilac: {
+    600: '#8479BE', 500: '#A498D5', 400: '#C0B7E6', 300: '#D7D2F4', 200: '#E0DDFA', 100: '#E9E7FF', 50: '#F2F1FF',
+    /** Extended: the light scheme's page, Cloud Lilac at a quarter strength over white. */
+    25: '#F7F6FF',
+    /** Extended: the light scheme's raised surface. */
+    75: '#EEEDFC',
+  },
+} as const;
+
+/** The five brand colours exactly as the identity prints them. */
+export const brandCore = {
+  midnight: '#0B102B',
+  signalBlue: '#3F5BFF',
+  periwinkle: '#A9B8FF',
+  warmCoral: '#FF8A72',
+  cloudLilac: '#E9E7FF',
+} as const;
 
 export interface ColorRoles {
   background: string;
@@ -24,7 +77,7 @@ export interface ColorRoles {
   borderStrong: string;
   brand: string;
   brandContainer: string;
-  /** `--acd`: the pressed and hovered accent. */
+  /** `--acd`: the pressed and hovered accent, and accent text on its own tint. */
   brandPressed: string;
   onBrand: string;
   /** `--acOnInk`: the accent where it sits on an inverted surface. */
@@ -45,66 +98,71 @@ export interface ColorRoles {
   overlay: string;
 }
 
+const s = brandScale;
+
 export const color: Record<Scheme, ColorRoles> = {
   light: {
-    background: '#F7F5F1',
+    background: s.lilac[25],
     glass: '#FFFFFF',
     success: '#1E6B45',
     successContainer: '#E2F5EA',
     onSuccess: '#FFFFFF',
     surface: '#FFFFFF',
-    surfaceAlt: '#F0EDE7',
+    surfaceAlt: s.lilac[75],
     surfaceBar: 'rgba(255,255,255,0.96)',
     surfaceBarSolid: '#FFFFFF',
-    textPrimary: '#1A1F2B',
-    textMuted: '#5B6375',
-    border: '#E6E1D8',
-    borderStrong: 'rgba(26,31,43,0.30)',
-    brand: '#C2394A',
-    brandContainer: '#FBE3E6',
-    // The coral chip text: solid on its own tint (Stitch light, `#A8323F`).
-    brandPressed: '#A8323F',
+    textPrimary: s.midnight[900],
+    textMuted: s.midnight[500],
+    border: '#E2E0F5',
+    // 3:1 against the surface: it is the edge of an unchecked control.
+    borderStrong: 'rgba(11,16,43,0.50)',
+    // Signal 600, one ladder step under the printed #3F5BFF: the printed blue
+    // is 5.1:1 on white but 4.3:1 on its own tint, and steps.tsx and the
+    // avatar set accent text on that tint.
+    brand: s.signal[600],
+    brandContainer: s.periwinkle[100],
+    brandPressed: s.signal[700],
     onBrand: '#FFFFFF',
-    brandOnInk: '#FF8A8A',
-    underline: 'rgba(194,57,74,0.45)',
-    must: '#7A5200',
-    mustContainer: '#FDF1DA',
-    disabled: '#E6E1D8',
-    onDisabled: '#4C5466',
-    proposal: 'rgba(122,82,0,0.55)',
-    ink: '#1A1F2B',
-    onInk: '#F7F5F1',
-    hatch: 'rgba(26,31,43,0.08)',
-    overlay: 'rgba(14,21,38,0.45)',
+    brandOnInk: s.periwinkle[400],
+    underline: 'rgba(55,83,240,0.45)',
+    must: s.coral[800],
+    mustContainer: s.coral[50],
+    disabled: '#E4E3F3',
+    onDisabled: '#4A5070',
+    proposal: 'rgba(173,64,44,0.70)',
+    ink: s.midnight[900],
+    onInk: s.lilac[25],
+    hatch: 'rgba(11,16,43,0.08)',
+    overlay: 'rgba(11,16,43,0.45)',
   },
   dark: {
-    background: '#0E1526',
-    glass: '#172036',
+    background: s.midnight[900],
+    glass: s.midnight[820],
     success: '#4CC38A',
     successContainer: 'rgba(76,195,138,0.15)',
-    onSuccess: '#0E1526',
-    surface: '#172036',
-    surfaceAlt: '#1F2A44',
-    surfaceBar: 'rgba(23,32,54,0.96)',
-    surfaceBarSolid: '#172036',
-    textPrimary: '#F3F5FA',
-    textMuted: '#A9B2C7',
-    border: 'rgba(169,178,199,0.16)',
-    borderStrong: 'rgba(169,178,199,0.40)',
-    brand: '#FF6B6B',
-    brandContainer: 'rgba(255,107,107,0.15)',
-    brandPressed: '#FF8A8A',
-    // Navy on coral: white on #FF6B6B is 2.6:1, navy is above 6:1.
-    onBrand: '#0E1526',
-    brandOnInk: '#C2394A',
-    underline: 'rgba(255,138,138,0.50)',
-    must: '#F5B547',
-    mustContainer: 'rgba(245,181,71,0.15)',
-    disabled: '#1F2A44',
-    onDisabled: '#A9B2C7',
-    proposal: 'rgba(245,181,71,0.60)',
-    ink: '#F3F5FA',
-    onInk: '#0E1526',
+    onSuccess: s.midnight[900],
+    surface: s.midnight[820],
+    surfaceAlt: s.midnight[800],
+    surfaceBar: 'rgba(21,27,60,0.96)',
+    surfaceBarSolid: s.midnight[820],
+    textPrimary: s.lilac[50],
+    textMuted: s.midnight[200],
+    border: 'rgba(169,184,255,0.16)',
+    borderStrong: 'rgba(169,184,255,0.50)',
+    brand: s.periwinkle[400],
+    brandContainer: 'rgba(169,184,255,0.16)',
+    brandPressed: s.periwinkle[300],
+    // Navy on Periwinkle: white on #A9B8FF is 1.9:1, Midnight is 9.8:1.
+    onBrand: s.midnight[900],
+    brandOnInk: s.signal[700],
+    underline: 'rgba(169,184,255,0.50)',
+    must: s.coral[500],
+    mustContainer: 'rgba(255,138,114,0.15)',
+    disabled: s.midnight[800],
+    onDisabled: s.midnight[200],
+    proposal: 'rgba(255,138,114,0.60)',
+    ink: s.lilac[50],
+    onInk: s.midnight[900],
     hatch: 'rgba(255,255,255,0.07)',
     overlay: 'rgba(0,0,0,0.55)',
   },
@@ -155,23 +213,23 @@ export const palettes: Record<Scheme, Palette> = {
 export const referencePalettes: Record<Scheme, Palette & {
   focus: string; focusSoft: string; heroEdge: string;
 }> = {
-  dark: { ...palettes.dark, focus: palettes.dark.tx, focusSoft: palettes.dark.sf2, heroEdge: 'rgba(255,107,107,0.45)' },
-  light: { ...palettes.light, focus: palettes.light.tx, focusSoft: palettes.light.sf2, heroEdge: 'rgba(194,57,74,0.35)' },
+  dark: { ...palettes.dark, focus: palettes.dark.tx, focusSoft: palettes.dark.sf2, heroEdge: 'rgba(169,184,255,0.45)' },
+  light: { ...palettes.light, focus: palettes.light.tx, focusSoft: palettes.light.sf2, heroEdge: 'rgba(55,83,240,0.35)' },
 };
 
-/** Subtle navy (dark) and warm-paper (light) washes; no pink, no colour that competes with the accent. */
+/** Subtle Midnight (dark) and Cloud Lilac (light) washes; no colour that competes with the accent. */
 export const referenceGradients: Record<Scheme, Record<'hero' | 'plan' | 'waiting' | 'surface', readonly [string, string, string]>> = {
   dark: {
-    hero: ['#1C2743', '#192339', '#172036'],
-    plan: ['#1B2541', '#182238', '#172036'],
-    waiting: ['#1B2541', '#182238', '#172036'],
-    surface: ['#172036', '#172036', '#162035'],
+    hero: ['#1F2650', '#1A2045', '#151B3C'],
+    plan: ['#1D2349', '#191F42', '#151B3C'],
+    waiting: ['#1D2349', '#191F42', '#151B3C'],
+    surface: ['#151B3C', '#151B3C', '#141A3A'],
   },
   light: {
-    hero: ['#FFFFFF', '#FDFCFA', '#FAF8F4'],
-    plan: ['#FFFFFF', '#FDFCFA', '#FAF8F4'],
-    waiting: ['#FFFFFF', '#FDFCFA', '#FAF8F4'],
-    surface: ['#FFFFFF', '#FFFFFF', '#FDFCFA'],
+    hero: ['#FFFFFF', '#FBFAFF', '#F7F6FF'],
+    plan: ['#FFFFFF', '#FBFAFF', '#F7F6FF'],
+    waiting: ['#FFFFFF', '#FBFAFF', '#F7F6FF'],
+    surface: ['#FFFFFF', '#FFFFFF', '#FBFAFF'],
   },
 };
 
@@ -235,7 +293,7 @@ export const motion = {
 
 export function cardShadow(p: Palette) {
   return p.shadow
-    ? { shadowColor: '#14181B', shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 }
+    ? { shadowColor: brandScale.midnight[900], shadowOpacity: 0.06, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 2 }
     : {};
 }
 
@@ -259,7 +317,7 @@ export function accentGlow(p: Palette, strength = 0.28) {
 
 /**
  * The capture chat's palette. It had its own darker coral look (September 29);
- * since the Stitch redesign it is the app palette, plus the one extra role the
+ * since the Stitch redesign (and the 2026-12 brand) it is the app palette, plus the one extra role the
  * chat reads (`iconBg`, the tint behind a review row's icon).
  */
 export function captureChatPalette(_scheme: Scheme, base: Palette): Palette & { iconBg: string } {
