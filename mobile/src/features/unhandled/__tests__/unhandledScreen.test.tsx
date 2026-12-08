@@ -74,7 +74,12 @@ afterEach(async () => {
 
 function Probe() {
   const { s } = useApp();
-  return <><Text testID="probe-screen">{s.screen}</Text><Text testID="probe-toast">{s.toast?.text ?? ''}</Text></>;
+  return <>
+    <Text testID="probe-screen">{s.screen}</Text>
+    <Text testID="probe-toast">{s.toast?.text ?? ''}</Text>
+    {/* The toast's «رجّعها», pressed the way ToastHost presses it. */}
+    {s.toast?.undo ? <Text testID="probe-undo" onPress={() => s.toast?.undo?.()}>undo</Text> : null}
+  </>;
 }
 
 async function show(body: React.ReactNode, lang: 'en' | 'ar' | 'he' = 'en') {
@@ -138,6 +143,25 @@ describe('the «ما اتصرّفت فيها» screen', () => {
     await fireEvent.press(screen.getByTestId(`unhandled-drop-${MEETING_ID}`));
     await waitFor(() => expect(commitmentEndpoints.actOnCommitment).toHaveBeenCalledWith(MEETING_ID, 'cancel', expect.anything()));
     expect(commitmentEndpoints.dismissUnhandled).not.toHaveBeenCalled();
+  });
+
+  // QA v3 V3-F12-01: done and drop offer «رجّعها», and it reopens on the server.
+  it.each<[string, string]>([['done', 'complete'], ['drop', 'cancel']])('%s offers «رجّعها», which reopens it', async (button, action) => {
+    await show(<UnhandledScreen onBack={() => {}} />);
+    await waitFor(() => expect(screen.queryByTestId(`unhandled-${button}-${MEETING_ID}`)).not.toBeNull());
+    await fireEvent.press(screen.getByTestId(`unhandled-${button}-${MEETING_ID}`));
+    await waitFor(() => expect(commitmentEndpoints.actOnCommitment).toHaveBeenCalledWith(MEETING_ID, action, expect.anything()));
+    await waitFor(() => expect(screen.queryByTestId('probe-undo')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('probe-undo'));
+    await waitFor(() => expect(commitmentEndpoints.actOnCommitment).toHaveBeenCalledWith(MEETING_ID, 'reopen', expect.anything()));
+  });
+
+  it('«لا تسألني عنها» offers no «رجّعها»: it changes no status', async () => {
+    await show(<UnhandledScreen onBack={() => {}} />);
+    await waitFor(() => expect(screen.queryByTestId(`unhandled-dont-ask-${MEETING_ID}`)).not.toBeNull());
+    await fireEvent.press(screen.getByTestId(`unhandled-dont-ask-${MEETING_ID}`));
+    await waitFor(() => expect(text('probe-toast')).toBe(en.toastUnhandledDismissed));
+    expect(screen.queryByTestId('probe-undo')).toBeNull();
   });
 
   it('«لا تسألني عنها» is the place’s dismiss, and changes no status', async () => {
