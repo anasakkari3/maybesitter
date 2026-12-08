@@ -38,6 +38,7 @@ import {
   callsToday,
   commitUsage,
   finalizeQuotaPermit,
+  releaseCall,
   reserveCall,
   reserveQuotaPermit,
   settleQuotaPermitSlot,
@@ -90,6 +91,46 @@ test('a call is reserved, and the reservation is what the counter counts', async
 
   await reserveCall(UID, 'capture_extraction', { storage: store, now });
   assert.deepEqual(await callsToday(UID, { storage: store, now }), { user: 2, global: 2, tokens: 0, minuteCalls: 2 });
+});
+
+test('releasing a call gives back only the user daily call, never below zero', async () => {
+  // V3-F04-22: a reserved call that produced no answer is not the day's. The
+  // minute counter and the global counter stay: those guard loops and spend.
+  const store = storage();
+  const now = new Date('2026-09-12T10:00:00.000Z');
+  await reserveCall(UID, 'capture_chat', { storage: store, now });
+  await reserveCall(UID, 'capture_chat', { storage: store, now });
+  await commitUsage(UID, { promptTokens: 10, outputTokens: 5 }, { storage: store, now });
+
+  await releaseCall(UID, { storage: store, now });
+  assert.deepEqual(await callsToday(UID, { storage: store, now }), { user: 1, global: 2, tokens: 15, minuteCalls: 2 });
+
+  await releaseCall(UID, { storage: store, now });
+  await releaseCall(UID, { storage: store, now });
+  assert.equal((await callsToday(UID, { storage: store, now })).user, 0, 'a release went below zero');
+
+  // Another UTC day, and an account with nothing reserved: nothing to give back.
+  const tomorrow = new Date('2026-09-13T10:00:00.000Z');
+  await releaseCall(UID, { storage: store, now: tomorrow });
+  await releaseCall(OTHER, { storage: store, now });
+  assert.deepEqual(await callsToday(UID, { storage: store, now: tomorrow }), { user: 0, global: 0, tokens: 0, minuteCalls: 0 });
+  assert.equal((await callsToday(OTHER, { storage: store, now })).user, 0);
+  assert.equal((await callsToday(UID, { storage: store, now })).global, 2, 'a release touched the global counter');
+});
+
+test('a release that cannot be written is swallowed and logged by name only', async () => {
+  const broken = { runTransaction: async () => { throw new TypeError(`users/${UID}/usage/2026-09-12`); } } as unknown as StorageAdapter;
+  const lines: string[] = [];
+  const original = console.error;
+  console.error = (...args: unknown[]) => { lines.push(args.join(' ')); };
+  try {
+    await releaseCall(UID, { storage: broken, now: new Date('2026-09-12T10:00:00.000Z') });
+  } finally {
+    console.error = original;
+  }
+  assert.equal(lines.length, 1);
+  assert.equal(lines[0]!.includes(UID), false, 'the storage message reached the log');
+  assert.match(lines[0]!, /TypeError/);
 });
 
 test('the call over the user daily cap is refused, and it is the 61st', async () => {

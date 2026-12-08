@@ -26,6 +26,7 @@ import { seedLiveAccount } from '../support/liveAccount.ts';
 import { GET as listProposals } from '../../src/app/api/mobile/watchers/proposals/route.ts';
 import { POST as decideProposal } from '../../src/app/api/mobile/watchers/proposals/[id]/route.ts';
 import type { WatcherProposal } from '../../src/contracts/v1/watcherContracts.ts';
+import { RECOMMENDATION_CONSENT_VERSION, setRecommendationConsent } from '../../lib/consents/recommendationConsentService.ts';
 
 const BASE = 'https://api.maybesitter.test';
 const ALICE = uidFor('ProposalAlice');
@@ -42,6 +43,12 @@ async function begin(): Promise<void> {
   auth = installFakeAuth();
   await seedLiveAccount(ALICE, storage);
   await seedLiveAccount(BOB, storage);
+  // The cards are suggestions: shown only under the next-step consent.
+  await suggestions(ALICE, 'granted');
+}
+
+async function suggestions(uid: string, state: 'granted' | 'declined'): Promise<void> {
+  await setRecommendationConsent(uid, { state, version: RECOMMENDATION_CONSENT_VERSION, at: new Date() });
 }
 
 function end(): void {
@@ -105,6 +112,25 @@ test('the owner lists their open proposals, newest first; nobody else sees them'
     const bob = await listProposals(request('/api/mobile/watchers/proposals', { uid: BOB }));
     assert.deepEqual((await bob.json() as { proposals: unknown[] }).proposals, []);
     assert.equal((await listProposals(request('/api/mobile/watchers/proposals'))).status, 401);
+  } finally {
+    end();
+  }
+});
+
+// Owner decision 2026-12-08: after «وقّف» the watcher's suggestion cards go.
+test('with suggestions stopped the open proposals are not listed, and come back when they are on again', async () => {
+  await begin();
+  try {
+    await propose(ALICE, PROPOSAL);
+    await suggestions(ALICE, 'declined');
+    const off = await listProposals(request('/api/mobile/watchers/proposals', { uid: ALICE }));
+    assert.equal(off.status, 200);
+    assert.deepEqual((await off.json() as { proposals: unknown[] }).proposals, [], 'a stopped account still sees suggestion cards');
+    assert.equal((await stored(ALICE, PROPOSAL))?.state, 'proposed', 'hiding a card must not decide it');
+
+    await suggestions(ALICE, 'granted');
+    const on = await listProposals(request('/api/mobile/watchers/proposals', { uid: ALICE }));
+    assert.deepEqual((await on.json() as { proposals: Array<{ proposalId: string }> }).proposals.map((row) => row.proposalId), [PROPOSAL]);
   } finally {
     end();
   }

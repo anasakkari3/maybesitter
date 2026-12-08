@@ -163,6 +163,25 @@ export function nextRecomposeAt(input: {
   return times.length === 0 ? null : Math.min(...times);
 }
 
+/**
+ * The steps put off this session and the ones the server keeps (owner
+ * decision 2026-12-08): «مش هلّق» lives on the server, so a cold start still
+ * knows it; this session's own record covers the moment before the next-step
+ * read comes back. Each item takes the later of its two times.
+ */
+export function mergeDeferredSteps(
+  local: ReadonlyMap<string, string>,
+  server: readonly { readonly commitmentId: string; readonly until: string }[] | undefined,
+): ReadonlyMap<string, string> {
+  if (!server || server.length === 0) return local;
+  const merged = new Map(local);
+  for (const { commitmentId, until } of server) {
+    const held = merged.get(commitmentId);
+    if (held === undefined || Date.parse(until) > Date.parse(held)) merged.set(commitmentId, until);
+  }
+  return merged;
+}
+
 function openItems(groups: TodayGroups): CommitmentView[] {
   return OPEN_KEYS.flatMap((k) => groups[k]);
 }

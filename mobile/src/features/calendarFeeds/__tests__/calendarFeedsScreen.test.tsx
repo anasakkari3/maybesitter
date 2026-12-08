@@ -177,8 +177,33 @@ describe('consent', () => {
     expect(screen.queryByTestId('ics-url-input')).toBeNull();
     await fireEvent.press(screen.getByTestId('ics-consent-allow'));
     await waitFor(() => expect(trustEndpoints.updateTrust)
-      .toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true }, { asUid: expect.any(String) }));
+      .toHaveBeenCalledWith({ type: 'set_calendar_consent', granted: true, keepLinks: true }, { asUid: expect.any(String) }));
     expect(feedEndpoints.createIcsFeed).not.toHaveBeenCalled();
+  });
+});
+
+// Owner decision 2026-12-08: the links have their own switch, apart from the
+// phone calendar's.
+describe('the links\' own switch', () => {
+  it('a phone calendar on with the links off offers no paste field, and asks for the links\' answer', async () => {
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue({
+      success: true, participantId: USER.uid, trust: { analyticsConsent: false, calendarConsent: true, icsConsent: false },
+    } as never);
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('ics-consent')).not.toBeNull());
+    expect(screen.queryByTestId('ics-url-input')).toBeNull();
+    await fireEvent.press(screen.getByTestId('ics-consent-allow'));
+    await waitFor(() => expect(trustEndpoints.updateTrust)
+      .toHaveBeenCalledWith({ type: 'set_ics_consent', granted: true }, { asUid: expect.any(String) }));
+  });
+
+  it('the links on with the phone calendar off still take a link', async () => {
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue({
+      success: true, participantId: USER.uid, trust: { analyticsConsent: false, calendarConsent: false, icsConsent: true },
+    } as never);
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('ics-url-input')).not.toBeNull());
+    expect(screen.queryByTestId('ics-consent')).toBeNull();
   });
 });
 

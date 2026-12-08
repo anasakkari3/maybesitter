@@ -43,6 +43,7 @@ import {
   aiDisabled,
   commitUsage,
   quotaScopeFor,
+  releaseCall,
   reserveCall,
   retryAfterSecondsFor,
   settleQuotaPermitSlot,
@@ -122,6 +123,8 @@ export interface ShareProviderOptions {
   reserveOptions?: ReserveOptions;
   log?: typeof logLlmCall;
   commit?: typeof commitUsage;
+  /** Gives back a reserved daily call that produced no answer (V3-F04-22). */
+  release?: typeof releaseCall;
   now?: () => Date;
   quotaPermit?: {
     permit: QuotaPermit;
@@ -159,6 +162,7 @@ export function shareLlmProvider(uid: string, options: ShareProviderOptions = {}
   const reserve = options.reserve ?? reserveCall;
   const log = options.log ?? logLlmCall;
   const commit = options.commit ?? commitUsage;
+  const release = options.release ?? releaseCall;
   const clock = options.now ?? (() => new Date());
 
   return async (request) => {
@@ -213,6 +217,9 @@ export function shareLlmProvider(uid: string, options: ShareProviderOptions = {}
       throw new LLMUnavailableError(featureCheck.refusal);
     }
 
+    // The moment `reserveCall` counts the call against, so a refund lands on
+    // the same UTC day's document.
+    const reservedAt = options.reserveOptions?.now ?? new Date();
     const reservation = options.quotaPermit
       ? await startQuotaPermitSlot(options.quotaPermit.permit, options.quotaPermit.slot, {
         now: clock(), ...(options.quotaPermit.storage ? { storage: options.quotaPermit.storage } : {}),
@@ -248,6 +255,8 @@ export function shareLlmProvider(uid: string, options: ShareProviderOptions = {}
     }
     // Set once the call is charged, so a failure after it never releases the settled hold.
     let charged = false;
+    // Set once the provider answered: that call was spent, whatever fails after it.
+    let answered = false;
     const startedAt = Date.now();
     try {
       // Inside the try: a hook refusal is an LLMUnavailableError with the usual
@@ -264,6 +273,7 @@ export function shareLlmProvider(uid: string, options: ShareProviderOptions = {}
         ...(request.signal ? { signal: request.signal } : {}),
         ...(request.retry === false ? { retry: false } : {}),
       });
+      answered = true;
       if (options.quotaPermit) {
         await settleQuotaPermitSlot(options.quotaPermit.permit, options.quotaPermit.slot, response, {
           now: clock(), ...(options.quotaPermit.storage ? { storage: options.quotaPermit.storage } : {}),
@@ -292,6 +302,13 @@ export function shareLlmProvider(uid: string, options: ShareProviderOptions = {}
       // request is somebody's screenshot.
       const reason = error instanceof LLMUnavailableError ? error.reason : 'provider_error';
       if (!charged) await releaseProviderFeature(uid, featureCheck, options.features ?? {}, clock());
+      // V3-F04-22: a reserved daily call that produced no answer goes back; an
+      // M5a permit slot settles by its own rules.
+      if (!answered && !options.quotaPermit) {
+        await release(uid, {
+          now: reservedAt, ...(options.reserveOptions?.storage ? { storage: options.reserveOptions.storage } : {}),
+        });
+      }
       log({
         event: 'llm_call',
         purpose,

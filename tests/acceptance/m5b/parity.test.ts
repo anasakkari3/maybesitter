@@ -53,7 +53,8 @@ const MODES: Array<[string, M5bSwitches]> = [['off', { on: false }], ['killed', 
 /** Today's keys (dd73a9fb). */
 const PLAN_DTO_KEYS = ['acceptedAt', 'date', 'edited', 'explanation', 'fixed', 'generatedAt', 'generation', 'inputDigest', 'inputsChanged', 'protections', 'rebuildsLeft', 'scheduled', 'status', 'timezone', 'unscheduled', 'workingEndsAt'];
 const READINESS_KEYS = ['freshness', 'readiness', 'selectedSource'];
-const NEXT_STEP_KEYS = ['assignment', 'exposure', 'participantId', 'recommendation', 'success'];
+// `deferredSteps` (owner decision 2026-12-08): the steps put off, in every mode.
+const NEXT_STEP_KEYS = ['assignment', 'deferredSteps', 'exposure', 'participantId', 'recommendation', 'success'];
 
 const IDS = ['0c0ffee7-0000-4000-8000-000000000001', '0c0ffee7-0000-4000-8000-000000000002', '0c0ffee7-0000-4000-8000-000000000003'];
 

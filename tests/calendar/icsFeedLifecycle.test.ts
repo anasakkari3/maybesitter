@@ -24,6 +24,8 @@ import { createMemoryStorage, type MemoryStorageAdapter } from '../../lib/storag
 import { getStorage, resetStorageForTests, setStorageForTests } from '../../lib/storage/index.ts';
 import { BUSY_BLOCKS, CALENDAR_SOURCES, ICS_FEED_ITEMS, ICS_FEEDS, PLANNING_STATE_CHANGES, USER_SCOPED_COLLECTIONS, userCol, userDoc, userSubDoc } from '../../lib/storage/paths.ts';
 import { applyTrustAction } from '../../lib/pilot/pilotTrustStore.ts';
+import { disconnectAccountCalendars } from '../../lib/calendar/calendarDisconnect.ts';
+import { readBusyKindCounts } from '../../lib/calendar/busyBlocks.ts';
 import { installFakeAuth, tokenFor, uidFor, type FakeAuthControls } from '../support/fakeAuth.ts';
 import { createInMemoryKms, type InMemoryKms } from '../../lib/security/inMemoryKms.ts';
 import { decryptField, fieldPurpose, FieldEncryptionError, KMS_KEY_ENV_VAR, resetFieldEncryptionForTests } from '../../lib/security/fieldEncryption.ts';
@@ -891,6 +893,26 @@ test('unsubscribing deletes the URL, the busy blocks and the proposals, and keep
   });
 });
 
+// Owner decision 2026-12-08 (V3-F19-04): the links have a switch of their own,
+// apart from the phone calendar's.
+test('the links switch alone decides subscribing and refreshing, not the phone calendar switch', async () => {
+  await withWorld(async (h) => {
+    h.bodies.set(FEED_URL, calendar([], [{ uid: 'l', startInHours: 3, hours: 1 }]));
+    await applyTrustAction(USER, { type: 'set_calendar_consent', granted: false, at: NOW.toISOString() });
+    await applyTrustAction(USER, { type: 'set_ics_consent', granted: true, at: NOW.toISOString() });
+    const created = await subscribe(h);
+    assert.equal(created.status, 201, 'the phone calendar switch still decides the links');
+    const feedId = created.body.feed.feedId as string;
+
+    await applyTrustAction(USER, { type: 'set_calendar_consent', granted: true, at: NOW.toISOString() });
+    await applyTrustAction(USER, { type: 'set_ics_consent', granted: false, at: NOW.toISOString() });
+    const refused = await subscribe(h);
+    assert.deepEqual([refused.status, refused.body.error], [403, 'calendar_consent_required']);
+    const refresh = await call(handleRefreshFeed, request('POST', `/api/mobile/calendar/ics/${feedId}/refresh`), feedId, h.deps);
+    assert.equal(refresh.status, 403);
+  });
+});
+
 test('unsubscribing works without calendar consent, and only removes that feed', async () => {
   await withWorld(async (h) => {
     h.bodies.set(FEED_URL, calendar([{ uid: 'a', title: 'A due', dueInHours: 10 }], [{ uid: 'l', startInHours: 3, hours: 1 }]));
@@ -1079,12 +1101,12 @@ test('B2: an account marked deleted but not yet swept is not written to by a ref
   });
 });
 
-test('F1: a scheduled refresh without calendar consent fetches nothing and pauses the feed, and resumes when consent is back', async () => {
+test('F1: a scheduled refresh without the links consent (its own switch since 2026-12-08) fetches nothing and pauses the feed, and resumes when consent is back', async () => {
   await withWorld(async (h) => {
     h.bodies.set(FEED_URL, busyAndDeadlines());
     const feedId = (await subscribe(h)).body.feed.feedId as string;
     const fetchesBefore = h.fetches.length;
-    await applyTrustAction(USER, { type: 'set_calendar_consent', granted: false, at: NOW.toISOString() });
+    await applyTrustAction(USER, { type: 'set_ics_consent', granted: false, at: NOW.toISOString() });
 
     const sweep = async () => {
       h.clock.now = new Date(h.clock.now.getTime() + REFRESH_INTERVAL_MS + HOUR);
@@ -1100,11 +1122,46 @@ test('F1: a scheduled refresh without calendar consent fetches nothing and pause
     assert.deepEqual([feed!.status, feed!.lastErrorCode, feed!.consecutiveFailures], ['paused', 'consent_required', 0]);
     assert.ok(feed!.encryptedUrl);
 
-    await applyTrustAction(USER, { type: 'set_calendar_consent', granted: true, at: NOW.toISOString() });
+    await applyTrustAction(USER, { type: 'set_ics_consent', granted: true, at: NOW.toISOString() });
     const resumed = await sweep();
     assert.equal(resumed.updated, 1);
     assert.equal((await feeds())[0]!.status, 'ok');
     assert.ok(feedId);
+  });
+});
+
+// Review of #900: an installed app has one calendar switch and sends only
+// `set_calendar_consent`. Links never answered apart follow it, both ways, and
+// a disconnect leaves them following, so that switch can bring them back.
+test('an installed one-switch app: turning "Calendar" off stops the links, and on again restarts them, also after a disconnect', async () => {
+  await withWorld(async (h) => {
+    h.bodies.set(FEED_URL, busyAndDeadlines());
+    await subscribe(h);
+    const sweep = async () => {
+      h.clock.now = new Date(h.clock.now.getTime() + REFRESH_INTERVAL_MS + HOUR);
+      const response = await handleIcsRefreshTick(schedulerRequest('Bearer t'), {
+        ...h.deps, env: { ...h.deps.env, ...SCHEDULER_ENV }, verify: async () => SCHEDULER,
+      });
+      return response.json();
+    };
+    const linksCount = async () => (await readBusyKindCounts(getStorage(), USER))('ics');
+
+    await applyTrustAction(USER, { type: 'set_calendar_consent', granted: false, at: NOW.toISOString() });
+    const fetchesBefore = h.fetches.length;
+    assert.equal((await sweep()).paused, 1, 'the links kept refreshing after "Calendar" was turned off');
+    assert.equal(h.fetches.length, fetchesBefore);
+    assert.equal(await linksCount(), false, 'the links kept counting after "Calendar" was turned off');
+
+    await applyTrustAction(USER, { type: 'set_calendar_consent', granted: true, at: NOW.toISOString() });
+    assert.equal((await sweep()).updated, 1);
+    assert.equal(await linksCount(), true);
+
+    await disconnectAccountCalendars(USER, { storage: getStorage(), now: () => h.clock.now });
+    assert.equal(await linksCount(), false);
+    await applyTrustAction(USER, { type: 'set_calendar_consent', granted: true, at: h.clock.now.toISOString() });
+    assert.equal(await linksCount(), true, 'after a disconnect the one switch could not bring the links back');
+    assert.equal((await sweep()).updated, 1);
+    assert.equal((await feeds())[0]!.status, 'ok');
   });
 });
 
@@ -1303,7 +1360,7 @@ test('after consent is withdrawn: no refresh, no accept, no move — but skip, u
     await getStorage().set(userSubDoc(USER, ICS_FEED_ITEMS, quiz.itemKey), {
       ...byTitle(await items(), 'Quiz due'), notice: 'moved', proposedDueAt: new Date(NOW.getTime() + 100 * HOUR).toISOString(),
     });
-    await applyTrustAction(USER, { type: 'set_calendar_consent', granted: false, at: NOW.toISOString() });
+    await applyTrustAction(USER, { type: 'set_ics_consent', granted: false, at: NOW.toISOString() });
     const activeBefore = (await commitments()).filter((c) => c.status === 'active').length;
     const fetchesBefore = h.fetches.length;
 

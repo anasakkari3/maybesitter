@@ -2037,7 +2037,12 @@ export function useTrustAction() {
     // R12-001). Turns are taken first-in, first-out: each call has its own,
     // whatever object it was called with (R12-003).
     mutationFn: async (action: TrustAction) => {
-      const send = () => updateTrust(action, uid === 'signed-out' ? {} : { asUid: uid });
+      // This app has a switch for the phone calendar and one for the shared
+      // links: moving the first leaves the second where it is, in the same
+      // server write (review of #900). An installed app sends no flag and the
+      // links follow its one switch; a server that does not know it ignores it.
+      const sent: TrustAction = action.type === 'set_calendar_consent' ? { ...action, keepLinks: true } : action;
+      const send = () => updateTrust(sent, uid === 'signed-out' ? {} : { asUid: uid });
       if (uid === 'signed-out') return send();
       const reserved = consentStateOf(client, uid).queue.shift();
       if (reserved) await reserved.turn.catch(() => undefined);
@@ -2139,6 +2144,14 @@ export function useTrustAction() {
       }
       void client.invalidateQueries({ queryKey: queryKeys.trust(forUid) }, { cancelRefetch: true });
       void client.invalidateQueries({ queryKey: ['user', forUid, 'nextStep'] });
+      // A calendar switch stops or restarts its busy time at once on the server
+      // (owner decision 2026-12-08): the busy read, the links and the plan
+      // built on them are stale from here.
+      if (action.type === 'set_calendar_consent' || action.type === 'set_ics_consent') {
+        void client.invalidateQueries({ queryKey: ['user', forUid, 'calendar', 'serverBusy'] });
+        void client.invalidateQueries({ queryKey: queryKeys.icsFeeds(forUid) });
+        void client.invalidateQueries({ queryKey: ['user', forUid, 'plan'] });
+      }
     },
   });
 }
@@ -2252,11 +2265,17 @@ export function useSetRecommendationConsent() {
         recommendations: { ...saved.recommendations, asked: true },
       } : current);
     },
-    onSettled: () => {
+    onSettled: (saved) => {
       void client.invalidateQueries({ queryKey: queryKeys.consents(uid) });
       // The next step is gated on this answer, so it is wrong the moment it
       // changes.
       void client.invalidateQueries({ queryKey: ['user', uid, 'nextStep'] });
+      // So are a watcher's suggestion cards (owner decision 2026-12-08): after
+      // «وقّف» they go at once, not at the next read.
+      if (saved?.recommendations.state === 'declined') {
+        client.setQueryData<{ success: true; proposals: unknown[] }>(['user', uid, 'watcherProposals'], (current) => (current ? { ...current, proposals: [] } : current));
+      }
+      void client.invalidateQueries({ queryKey: ['user', uid, 'watcherProposals'] });
     },
   });
 }

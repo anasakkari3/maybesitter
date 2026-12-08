@@ -86,6 +86,13 @@ describe('the next-step card face', () => {
     expect(screen.getByText(en.nextStepEvidenceEstimated)).toBeTruthy();
   });
 
+  // Owner decision 2026-12-08: the "something's not right?" form is hidden.
+  it('offers no "something is not right" form', async () => {
+    await show(1);
+    expect(screen.queryByTestId('next-step-flag')).toBeNull();
+    expect(screen.queryByText(en.flagOpen)).toBeNull();
+  });
+
   it.each([1.35, 2.0])('keeps the estimated-importance tag at font scale %s', async (scale) => {
     await show(scale);
     expect(screen.getByText(en.nextStepEvidenceEstimated)).toBeTruthy();

@@ -11,7 +11,7 @@ import {
 } from '../../lib/services/mobile/pilotService.ts';
 import { confirmMobileCapture, proposeMobileCapture } from '../../lib/services/mobile/mobileCaptureService.ts';
 import { getCommitment, listUpcomingRanked } from '../../lib/services/mobile/commitmentService.ts';
-import { listRecentNextStepDecisions } from '../../lib/services/mobile/nextStepDecisionLog.ts';
+import { deferredCommitments, listRecentNextStepDecisions, type NextStepDecisionRecord } from '../../lib/services/mobile/nextStepDecisionLog.ts';
 import { seedLiveAccount } from '../support/liveAccount.ts';
 
 /**
@@ -147,6 +147,41 @@ test('defer honours the time the client asked for', async () => {
   } finally {
     cleanup();
   }
+});
+
+// Owner decision 2026-12-08: «مش هلّق» is kept on the server, so Today's
+// fallback card does not bring the step back after the app is killed.
+test('the next-step answer carries the steps put off, so a fresh app start still knows them', async () => {
+  const cleanup = setup();
+  try {
+    const id = await withCommitment('Remind me to send the report tomorrow at 3pm');
+    const fresh = await getMobileNextStep(UID, { locale: 'en', timezone: 'UTC' }) as { deferredSteps?: unknown };
+    assert.deepEqual(fresh.deferredSteps, [], 'nothing put off yet');
+    const until = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    await decide('defer', { deferUntil: until });
+    const after = await getMobileNextStep(UID, { locale: 'en', timezone: 'UTC' }) as { deferredSteps?: unknown };
+    assert.deepEqual(after.deferredSteps, [{ commitmentId: id, until }]);
+  } finally {
+    cleanup();
+  }
+});
+
+test('the steps put off: a later answer wins, a preparation is never listed, and a defer that ran out is gone', () => {
+  const now = new Date('2026-12-08T10:00:00.000Z');
+  const row = (commitmentId: string, decision: NextStepDecisionRecord['decision'], at: string, deferUntil: string | null = null): NextStepDecisionRecord =>
+    ({ proposalId: `p-${commitmentId}-${at}`, commitmentId, decision, arm: 'a', evidenceCodes: [], deferUntil, at });
+  const listed = deferredCommitments([
+    row('held', 'defer', '2026-12-08T09:00:00.000Z', '2026-12-08T12:00:00.000Z'),
+    row('doneAfter', 'defer', '2026-12-08T08:00:00.000Z', '2026-12-08T12:00:00.000Z'),
+    row('doneAfter', 'done', '2026-12-08T09:30:00.000Z'),
+    row('prepare:exam', 'defer', '2026-12-08T09:00:00.000Z', '2026-12-08T12:00:00.000Z'),
+    row('ranOut', 'defer', '2026-12-08T07:00:00.000Z', '2026-12-08T09:59:00.000Z'),
+    row('defaultDay', 'defer', '2026-12-08T09:00:00.000Z'),
+  ], now);
+  assert.deepEqual(listed, [
+    { commitmentId: 'held', until: '2026-12-08T12:00:00.000Z' },
+    { commitmentId: 'defaultDay', until: '2026-12-09T09:00:00.000Z' },
+  ]);
 });
 
 test('a defer in the past, or beyond the cap, falls back to the default day', async () => {

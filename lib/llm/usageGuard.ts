@@ -519,6 +519,37 @@ export async function reserveCall(
 }
 
 /**
+ * Gives back one call reserved by `reserveCall` that produced no answer — a
+ * provider error, a timeout, a capture out of time (V3-F04-22, owner decision
+ * 2026-12-08: the simpler reading does not count against the day's limit).
+ *
+ * Only the person's daily `calls`, on the UTC day it was reserved, and never
+ * below zero. The minute counter and the global counter keep the call: they
+ * are the brakes on a loop and on spend, and a failing call is exactly what a
+ * loop looks like. Best effort, like `commitUsage`: a refund that cannot be
+ * written leaves the reservation spent, which is the safe side.
+ */
+export async function releaseCall(
+  uid: string,
+  options: { now?: Date; storage?: StorageAdapter } = {},
+): Promise<void> {
+  const storage = options.storage ?? getStorage();
+  const now = options.now ?? new Date();
+  const userPath = userDayPath(uid, utcDay(now));
+  try {
+    await storage.runTransaction(async (tx) => {
+      const current = await tx.get<UsageDay>(userPath);
+      if (!current || (current.calls ?? 0) <= 0) return;
+      tx.set<UsageDay>(userPath, { ...current, calls: current.calls - 1, updatedAt: now.toISOString() });
+    });
+  } catch (error) {
+    // Named, and without the message: a storage error can quote the document it
+    // failed on, and these are keyed by uid.
+    console.error(`[llm/usage] call release unavailable: ${(error as Error).name}`);
+  }
+}
+
+/**
  * Records what a call actually cost, after it answered (UC-4.5, #181).
  *
  * Tokens are committed rather than reserved because the true count is only known

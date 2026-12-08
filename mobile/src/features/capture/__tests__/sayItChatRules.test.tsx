@@ -225,6 +225,19 @@ describe('the daily model allowance (CA3.10)', () => {
     expect(screen.getByTestId('capture-ai-daily-limit').props.children).toBe(en.chatAiDailyLimit);
   });
 
+  // Owner decision 2026-12-08 (QA v3 V3-F34-05, F04-22): the minute's limit
+  // too, in the same one line.
+  it('says the same one line when the minute\'s limit sent the reading to the rules', async () => {
+    const plain = chatServer(() => proposal());
+    jest.spyOn(captureEndpoints, 'chatCapture').mockImplementation((async (input: never) => ({
+      ...(await plain(input)), simplerReading: true,
+    })) as never);
+    await openCapture();
+    await analyze();
+    await waitFor(() => expect(screen.queryByTestId('capture-ai-daily-limit')).not.toBeNull());
+    expect(screen.getByTestId('capture-ai-daily-limit').props.children).toBe(en.chatAiDailyLimit);
+  });
+
   it('says nothing about an allowance on an ordinary rules answer', async () => {
     await openCapture();
     await analyze();
@@ -235,13 +248,16 @@ describe('the daily model allowance (CA3.10)', () => {
     const base = { conversationId: 'c', reply: 'r', engine: 'rules', proposal: null, turns: [] };
     expect(captureChatSchema.parse({ ...base, dailyAiLimitReached: true }).dailyAiLimitReached).toBe(true);
     expect(captureChatSchema.parse(base).dailyAiLimitReached).toBeUndefined();
+    expect(captureChatSchema.parse({ ...base, simplerReading: true }).simplerReading).toBe(true);
+    expect(captureChatSchema.parse(base).simplerReading).toBeUndefined();
   });
 
   // Review 2026-11-19: the same flag covers the person's daily cap and the
   // service's (cost_cap:global_daily), so the line names no allowance of
   // theirs — it fits both, and blames nobody.
   it('is one line that fits both the person’s and the service’s daily limit', () => {
-    expect(ar.chatAiDailyLimit).toBe('الفهم الذكي واقف لليوم، رح أفهم بطريقة أبسط لبكرا.');
+    // Owner decision 2026-12-08: one line for the minute and the day alike.
+    expect(ar.chatAiDailyLimit).toBe('نقرأ الآن بطريقة أبسط');
     for (const line of [ar.chatAiDailyLimit, en.chatAiDailyLimit, he.chatAiDailyLimit]) {
       expect(line).not.toMatch(/حصّة|حصة|quota|allowance|your|מכסה|שלך/i);
     }

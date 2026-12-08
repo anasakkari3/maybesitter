@@ -43,6 +43,18 @@ const ALLOWED = new Set(['todayGroupShould']);
  */
 const ALLOWED_EXACT: Readonly<Record<string, string>> = {
   suggestionNote: 'هذا اقتراح. لم يتغيّر أي شيء بعد.',
+  // Owner rule of 2026-12-08: new and changed Arabic copy is written in
+  // simplified MSA; the rest of the bundle moves in its own lane, which retires
+  // this guard. Until then these strings of the trust and calendar decisions
+  // are allowed word for word, and any other wording of them is still refused.
+  obRecBody: "يختار الخطوة التالية من التزاماتك وأهدافك ومواعيدك (وقد يستعين بـGemini)، ويعرض اقتراحات من متابعاتك. عند إيقافه تبقى بطاقة «خطوتك التالية» وتعرض أول عنصر في قائمتك. لا يُضاف أي شيء قبل تأكيدك.",
+  obNotifOff: "الإشعارات متوقفة من إعدادات التلفون، لذلك لن تصل التذكيرات.",
+  trustRevokeEmailAutoAdd: "والالتزام الذي تمت الموافقة عليه بالرد من الإيميل قد يضيفه MaybeSitter تلقائيًا إذا كان «تقويم التلفون» مفعّلًا والوقت متاحًا، ويمكن إزالته بلمسة واحدة.",
+  trustStopSharingPartial: "توقفت الاقتراحات والتعلّم، لكن مشاركة الاستخدام المجهول ما زالت مفعّلة. يُرجى المحاولة مرة أخرى.",
+  calendarDisconnectBody: "يوقف قراءة التقويم ويحذف الأوقات المشغولة القادمة منه، من هذا التلفون ومن حسابك.",
+  calendarDisconnectBodyOff: "يحذف أي أوقات مشغولة محفوظة من التقويم، من هذا التلفون ومن حسابك.",
+  calendarDisconnectDone: "تم الفصل. حُذفت أوقات التقويم المشغولة من التلفون ومن حسابك.",
+  calendarDisconnectConfirmBody: "سنوقف قراءة تقويمك ونحذف الأوقات المشغولة القادمة من التلفون ومن الروابط، من هذا التلفون ومن حسابك. تبقى روابط التقويم، لكنها تتوقف حتى يُعاد تشغيلها. وتبقى المواعيد المُدخلة يدويًا والثابت الأسبوعي والتزاماتك ومواعيد تقويمك كما هي.",
 };
 
 describe('Arabic register', () => {

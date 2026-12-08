@@ -55,8 +55,12 @@ export async function GET(request: Request) {
  * Expands sessions for 16 weeks into `users/{uid}/calendarSources/manual-{proposalId}`.
  * Never creates commitments.
  *
- * Manual busy time is calendar data, so it is kept only under calendar
- * consent, exactly as `POST /calendar/busy` (QA audit CA10.4). One request
+ * Adding needs the calendar switch on and the account live, as
+ * `POST /calendar/busy` does (QA audit CA10.4). What is added is the person's
+ * own entry, not a calendar's copy: it stays when either calendar switch goes
+ * off and when the calendars are disconnected, and it counts as busy time
+ * whatever the switches say (`busyKindCounts`), until it is removed here
+ * (owner decision 2026-12-08, V3-F17-02). One request
  * carries at most MANUAL_SESSION_LIMIT sessions, and an account holds at most
  * MANUAL_SOURCE_LIMIT sources (#749); both refusals carry a `reason`.
  */

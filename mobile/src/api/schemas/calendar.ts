@@ -142,6 +142,10 @@ export const serverBusyResponseSchema = z.object({
   cutoff: z.string().nullable(),
   unknownRanges: z.array(z.object({ from: z.string(), to: z.string() })),
   sources: z.array(serverBusySourceSchema),
+  // True when links are subscribed but their switch is off: their sources are
+  // left out, and the day is «التقويم مفصول», not unknown (2026-12-08).
+  // Absent from an older server.
+  calendarOff: z.boolean().optional(),
 });
 
 export type ServerBusy = z.infer<typeof serverBusyResponseSchema>;

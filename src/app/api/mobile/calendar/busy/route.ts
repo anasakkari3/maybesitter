@@ -5,6 +5,7 @@ import {
   BusyUploadError,
   deleteBusySource,
   parseBusyUpload,
+  readBusyKindCounts,
   readCalendarSource,
   replaceBusyBlocks,
   sourceKindOf,
@@ -87,7 +88,7 @@ export async function GET(request: Request) {
   }
 
   const storage = getStorage();
-  const [feeds, manualWindow, manualCarry] = await Promise.all([
+  const [allFeeds, manualWindow, manualCarry, counts] = await Promise.all([
     storage.list<IcsFeedDocument>(userCol(user.uid, ICS_FEEDS), { limit: 5 }),
     storage.list<BusyBlock>(userCol(user.uid, BUSY_BLOCKS), {
       where: [['sourceKind', '==', 'manual'], ['startAt', '>=', new Date(fromMs - 14 * HOUR_MS).toISOString()], ['startAt', '<', new Date(toMs).toISOString()]],
@@ -97,7 +98,15 @@ export async function GET(request: Request) {
       where: [['sourceKind', '==', 'manual'], ['endAt', '>', new Date(fromMs).toISOString()], ['endAt', '<=', new Date(fromMs + 40 * HOUR_MS).toISOString()]],
       orderBy: { field: 'endAt', direction: 'asc' }, limit: STORAGE_LIMIT,
     }),
+    readBusyKindCounts(storage, user.uid),
   ]);
+  // The links switch off (owner decision 2026-12-08, V3-F17-02 / V3-F19-04):
+  // their busy time does not count, so it is neither served nor waited on.
+  // The feeds are not «unknown» then. «The calendar is off» is said only when
+  // no calendar counts at all — the links, the phone's and Google's — not
+  // while the phone calendar still does (review of #900).
+  const feeds = counts('ics') ? allFeeds : [];
+  const calendarOff = allFeeds.length > 0 && !counts('ics') && !counts('device') && !counts('google');
   const calendarSources = await Promise.all(feeds.map(({ data: feed }) => (
     readCalendarSource(user.uid, `ics:${feed.feedId}`, { storage })
   )));
@@ -164,7 +173,7 @@ export async function GET(request: Request) {
   const blocks = valid.slice(0, MAX_READ_BLOCKS).map(({ __docId: _id, blockId, sourceId, sourceKind, startAt, endAt, allDay }) => (
     { blockId, sourceId, sourceKind, startAt, endAt, allDay }
   ));
-  return Response.json({ success: true, blocks, complete, cutoff, unknownRanges, sources });
+  return Response.json({ success: true, blocks, complete, cutoff, unknownRanges, sources, calendarOff });
 }
 
 /**

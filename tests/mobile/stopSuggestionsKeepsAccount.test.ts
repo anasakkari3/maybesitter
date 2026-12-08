@@ -138,3 +138,80 @@ test('a learning withdrawal that cannot be recorded is a 503, never a 200 with l
     end();
   }
 });
+
+// Owner decision 2026-12-08: «وقّف مشاركتك» also stops the anonymous usage
+// analytics. An installed build still sends `revoke`; the analytics consent
+// goes off with the other two, and the account stays live.
+test('stopping from an older build also turns the usage analytics off', async () => {
+  begin();
+  try {
+    const uid = await agreed('StopAlsoAnalytics');
+    const granted = await trustPost(authed(uid, '/api/mobile/pilot/trust', {
+      method: 'POST',
+      body: JSON.stringify({ action: { type: 'set_analytics_consent', granted: true } }),
+    }));
+    assert.equal(granted.status, 200);
+    assert.equal((await readTrust(uid))?.analyticsConsent, true);
+
+    const response = await stop(uid);
+    assert.equal(response.status, 200);
+    const body = await response.json() as { trust: { analyticsConsent: boolean; revokedAt: string | null } };
+    assert.equal(body.trust.analyticsConsent, false, 'the answer still says analytics is on');
+    assert.equal(body.trust.revokedAt, null);
+    const stored = await readTrust(uid);
+    assert.equal(stored?.analyticsConsent, false, 'analytics consent is still on after the stop');
+    assert.equal(stored?.revokedAt, null);
+    // Quiet mode, the plan and reminders are not part of the stop.
+    assert.equal(stored?.quietMode, false);
+  } finally {
+    end();
+  }
+});
+
+// Owner decision 2026-12-08 (V3-F19-04): the links have their own switch.
+test('the shared calendar links switch is its own action and leaves the phone calendar alone', async () => {
+  begin();
+  try {
+    const uid = await agreed('LinksSwitch');
+    const post = (action: Record<string, unknown>) => trustPost(authed(uid, '/api/mobile/pilot/trust', {
+      method: 'POST', body: JSON.stringify({ action }),
+    }));
+    assert.equal((await post({ type: 'set_calendar_consent', granted: true })).status, 200);
+    const off = await post({ type: 'set_ics_consent', granted: false });
+    assert.equal(off.status, 200);
+    const body = await off.json() as { trust: { calendarConsent: boolean; icsConsent?: boolean } };
+    assert.equal(body.trust.calendarConsent, true);
+    assert.equal(body.trust.icsConsent, false);
+    assert.equal((await post({ type: 'set_ics_consent', granted: 'yes' })).status, 400);
+  } finally {
+    end();
+  }
+});
+
+// Review of #900: through the route, an installed app's one calendar switch
+// takes the links with it, the two-switch app's `keepLinks` leaves them where
+// they were, and the answer the app reads is always a boolean.
+test('the calendar switch: an installed app takes the links with it, keepLinks leaves them', async () => {
+  begin();
+  try {
+    const uid = await agreed('KeepLinks');
+    const post = async (action: Record<string, unknown>) => {
+      const response = await trustPost(authed(uid, '/api/mobile/pilot/trust', {
+        method: 'POST', body: JSON.stringify({ action }),
+      }));
+      assert.equal(response.status, 200);
+      return (await response.json() as { trust: { calendarConsent: boolean; icsConsent: unknown } }).trust;
+    };
+    await post({ type: 'set_calendar_consent', granted: true });
+    const oldOff = await post({ type: 'set_calendar_consent', granted: false });
+    assert.deepEqual([oldOff.calendarConsent, oldOff.icsConsent], [false, false], 'an old app turning "Calendar" off left the links on');
+    const oldOn = await post({ type: 'set_calendar_consent', granted: true });
+    assert.deepEqual([oldOn.calendarConsent, oldOn.icsConsent], [true, true]);
+    const kept = await post({ type: 'set_calendar_consent', granted: false, keepLinks: true });
+    assert.deepEqual([kept.calendarConsent, kept.icsConsent], [false, true], 'keepLinks did not keep the links');
+    const notAFlag = await post({ type: 'set_calendar_consent', granted: true, keepLinks: 'yes' });
+    assert.deepEqual([notAFlag.calendarConsent, notAFlag.icsConsent], [true, true]);
+  } finally {
+    end();
+  }
+});

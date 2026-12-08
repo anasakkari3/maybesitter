@@ -67,7 +67,7 @@ import {
 import { GET as planGet } from '../../src/app/api/mobile/plans/[date]/route.ts';
 import { GET as weekGet, POST as weekPost } from '../../src/app/api/mobile/plans/week/route.ts';
 import { POST as weekAcceptPost } from '../../src/app/api/mobile/plans/week/accept/route.ts';
-import { seedLiveAccount } from '../support/liveAccount.ts';
+import { grantPhoneCalendar, seedLiveAccount } from '../support/liveAccount.ts';
 
 const BASE = 'http://127.0.0.1:4321';
 const TZ = 'Asia/Jerusalem';
@@ -227,6 +227,29 @@ test('each day is solved around that day\'s own busy time', async () => {
     assert.ok(Date.parse(wednesday.items[0]!.startsAt) >= Date.parse('2026-09-16T12:00:00.000Z'), 'Wednesday\'s step was placed inside its busy time');
     const friday = dto.days.find((day) => day.date === '2026-09-18')!;
     assert.deepEqual(friday.items, []);
+  });
+});
+
+test('a phone calendar switched off is not busy time in the week: its meeting stops shaping the day', async () => {
+  await withStorage(async (storage) => {
+    await seed(storage);
+    // The phone's calendar holds Wednesday 08:00–15:00 local; the week reads the stored rows itself.
+    await grantPhoneCalendar(USER, storage);
+    await replaceBusyBlocksAsFixture(
+      USER,
+      'device:calendar-1',
+      { startsAt: '2026-09-15T21:00:00.000Z', endsAt: '2026-09-16T21:00:00.000Z' },
+      [{ blockId: 'wed-phone', sourceId: 'device:calendar-1', sourceKind: 'device' as const, startAt: '2026-09-16T05:00:00.000Z', endAt: '2026-09-16T12:00:00.000Z', allDay: false }],
+      { storage },
+    );
+    const wednesdayStart = async () => Date.parse(
+      (await week(storage)).days.find((day) => day.date === '2026-09-16')!.items[0]!.startsAt,
+    );
+    assert.ok(await wednesdayStart() >= Date.parse('2026-09-16T12:00:00.000Z'), 'fixture: the phone\'s meeting did not shape Wednesday');
+
+    const user = (await storage.get<{ trust: Record<string, unknown> }>(userDoc(USER)))!;
+    await storage.set(userDoc(USER), { ...user, trust: { ...user.trust, calendarConsent: false } });
+    assert.ok(await wednesdayStart() < Date.parse('2026-09-16T12:00:00.000Z'), 'the week still planned around a phone calendar that is switched off');
   });
 });
 
@@ -807,6 +830,7 @@ const CALENDAR = 'device:calendar-1';
 
 /** A calendar sync that puts a meeting on `interval`, and the change row the tick drains. */
 async function meetingAt(storage: StorageAdapter, interval: { startsAt: string; endsAt: string }): Promise<void> {
+  await grantPhoneCalendar(USER, storage); // the phone's busy time counts only under its switch
   await replaceBusyBlocksAsFixture(
     USER,
     CALENDAR,

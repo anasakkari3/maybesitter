@@ -4,5 +4,6 @@
   "complete": true,
   "cutoff": null,
   "unknownRanges": [],
-  "sources": []
+  "sources": [],
+  "calendarOff": false
 }

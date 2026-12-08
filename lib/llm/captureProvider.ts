@@ -45,6 +45,7 @@ import {
   commitUsage,
   MAX_INPUT_CHARACTERS,
   quotaScopeFor,
+  releaseCall,
   reserveCall,
   retryAfterSecondsFor,
   settleQuotaPermitSlot,
@@ -122,6 +123,8 @@ export interface CaptureProviderOptions {
   reserveOptions?: ReserveOptions;
   log?: typeof logLlmCall;
   commit?: typeof commitUsage;
+  /** Gives back a reserved daily call that produced no answer (V3-F04-22). */
+  release?: typeof releaseCall;
   now?: () => Date;
   quotaPermit?: { permit: QuotaPermit; slot: number; storage?: ReserveOptions['storage'] };
 }
@@ -138,6 +141,7 @@ export function captureLlmProvider(uid: string, options: CaptureProviderOptions 
   const reserve = options.reserve ?? reserveCall;
   const log = options.log ?? logLlmCall;
   const commit = options.commit ?? commitUsage;
+  const release = options.release ?? releaseCall;
   const clock = options.now ?? (() => new Date());
 
   return async (prompt: string, callOptions: LLMCallOptions = {}): Promise<string> => {
@@ -197,6 +201,9 @@ export function captureLlmProvider(uid: string, options: CaptureProviderOptions 
       throw new LLMUnavailableError(featureCheck.refusal);
     }
 
+    // The moment `reserveCall` counts the call against, so a refund lands on
+    // the same UTC day's document.
+    const reservedAt = options.reserveOptions?.now ?? new Date();
     const reservation = options.quotaPermit
       ? await startQuotaPermitSlot(options.quotaPermit.permit, options.quotaPermit.slot, {
         now: clock(), ...(options.quotaPermit.storage ? { storage: options.quotaPermit.storage } : {}),
@@ -238,6 +245,18 @@ export function captureLlmProvider(uid: string, options: CaptureProviderOptions 
       throw new LLMUnavailableError(reason);
     }
 
+    /*
+     * V3-F04-22 (owner decision 2026-12-08): the simpler reading does not
+     * count against the day's limit. A daily call reserved here that produced
+     * no answer goes back; an M5a permit slot settles by its own rules.
+     */
+    const giveBack = async () => {
+      if (options.quotaPermit) return;
+      await release(uid, {
+        now: reservedAt, ...(options.reserveOptions?.storage ? { storage: options.reserveOptions.storage } : {}),
+      });
+    };
+
     const { system, user } = splitPrompt(prompt);
     /*
      * The deadline the caller gave is for the whole call, this function's own
@@ -266,11 +285,14 @@ export function captureLlmProvider(uid: string, options: CaptureProviderOptions 
           fallbackReason: 'capture_time_budget',
         });
         await releaseProviderFeature(uid, featureCheck, options.features ?? {}, clock());
+        await giveBack();
         throw new LLMUnavailableError('capture_time_budget');
       }
     }
     // Set once the call is charged, so a failure after it never releases the settled hold.
     let charged = false;
+    // Set once the provider answered: that call was spent, whatever fails after it.
+    let answered = false;
     const startedAt = Date.now();
     try {
       // A batch is every clause of one capture in one call (CL1 review, I4).
@@ -317,6 +339,7 @@ export function captureLlmProvider(uid: string, options: CaptureProviderOptions 
           purpose,
           uid,
         });
+      answered = true;
       // What it actually cost, recorded after the fact — the only point at which
       // the real number is known (#181). Awaited so a test can observe it, and
       // internally swallowing its own failures so it can never become the user's.
@@ -347,6 +370,7 @@ export function captureLlmProvider(uid: string, options: CaptureProviderOptions 
       // for exactly this reason.
       const reason = error instanceof LLMUnavailableError ? error.reason : 'provider_error';
       if (!charged) await releaseProviderFeature(uid, featureCheck, options.features ?? {}, clock());
+      if (!answered) await giveBack();
       log({
         event: 'llm_call',
         purpose,

@@ -9,7 +9,7 @@ import { putOfferAway, useOfferPutAway } from '../features/plan/laterOffers';
 import { busyDayKeys, dayBounds, dayWindow, freeMinutes, occupancyOf, type Interval } from '../features/calendar/freeTime';
 import { dayFree, googleCovers, googleWindowIsNormal, knownTime, type DayFree, type FreeSources } from '../features/calendar/freeReadiness';
 import { WIDER_DAYS, probeRange, useDaysFrom, useLocalToday, usePlanSnapshot, useServerBusy } from '../features/calendar/usePlanFreeTime';
-import { FreeList, FreeStateLine, gapLength } from '../features/calendar/FreeTimeRows';
+import { CalendarOffLine, FreeList, FreeStateLine, gapLength } from '../features/calendar/FreeTimeRows';
 import { WiderView, type WiderCell } from '../features/calendar/WiderView';
 import { consumeCalendarWider, onCalendarWiderRequest } from '../features/calendar/widerIntent';
 import { LiveRegion } from '../ui/liveRegion';
@@ -518,6 +518,9 @@ export function CalendarScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?
           <LiveRegion>
             {selectedFree && selectedFree.state !== 'full' ? <FreeStateLine state={selectedFree.state} /> : null}
           </LiveRegion>
+          {/* A standing state, not news: outside the live region, and only
+              where the unknown line is not already speaking. */}
+          {selectedFree && selectedFree.state === 'full' && serverBusy?.calendarOff === true ? <CalendarOffLine /> : null}
           {selectedFree?.state === 'full' && selectedFree.totalMinutes !== null ? (
             <View testID={`calendar-free-total-${selectedKey}`} accessible={false} style={{ height: 0 }} />
           ) : null}

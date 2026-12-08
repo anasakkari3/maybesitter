@@ -14,7 +14,6 @@ import { family } from '../../theme/fonts';
 import { Btn, Pill, SaidWords, Txt } from '../../ui/primitives';
 import { Tag, TextLink, priorityTagKind } from '../../ui/chrome';
 import { evidencePhrases } from './evidence';
-import { FeedbackFlagButton } from './FeedbackFlagButton';
 import { deferChoices, postponeTo, type PostponePreset } from '../commitments/postpone';
 import type { CommitmentView } from '../commitments/model';
 import { useTimeZone } from '../../i18n/timezone';
@@ -507,12 +506,9 @@ function Ready({
         </View>
       ) : null}
 
-      {/* Saying the suggestion was wrong (#173 step 4). Below the reasons,
-          because it is a response to them. */}
-      <FeedbackFlagButton
-        proposalId={recommendation.proposalId}
-        commitmentId={step.commitmentId}
-      />
+      {/* «في إشي مش مزبوط؟» (#173 step 4) is hidden by owner decision
+          2026-12-08. `FeedbackFlagButton` is kept, with its tests, for when it
+          comes back. */}
 
     </>
   );

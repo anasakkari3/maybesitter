@@ -42,6 +42,7 @@ import { chatUserTurnsWithAcceptedOffers, isPlainYes, offerSentences } from '../
 import { splitPrompt } from '../../lib/llm/captureProvider.ts';
 import { createWeeklyBlock } from '../../lib/weeklyBlocks/weeklyBlockService.ts';
 import { busyBlockId, replaceBusyBlocks } from '../../lib/calendar/busyBlocks.ts';
+import { applyTrustAction } from '../../lib/pilot/pilotTrustStore.ts';
 import { upsertFixtures } from '../../lib/football/fixtureStore.ts';
 import { setFollowedClubs } from '../../lib/football/followedClubs.ts';
 import { listActiveFixtureCommitments, projectFixturesForUser } from '../../lib/football/projectFixtures.ts';
@@ -327,7 +328,9 @@ test('a proposal on top of a followed club’s match names the match', async () 
 
 /* ── 4. the calendar's busy time: no title, and none invented ──────── */
 
-async function busyOnFriday(uid: string): Promise<void> {
+async function busyOnFriday(uid: string, consented = true): Promise<void> {
+  // Google's busy time is kept and counted only under the calendar switch.
+  if (consented) await applyTrustAction(uid, { type: 'set_calendar_consent', granted: true, at: new Date().toISOString() });
   const sourceId = 'google:primary';
   await replaceBusyBlocks(uid, sourceId, { startsAt: at(FRIDAY, '00:00'), endsAt: at(FRIDAY, '23:59') }, [{
     blockId: busyBlockId(sourceId, 'evt-1', at(FRIDAY, '17:30')),
@@ -635,4 +638,20 @@ test('a clash measured on an earlier read never outlives it: an item that clashe
   const fresh = withItemConflicts(proposal, new Map([['i-1', { dueAt: at(FRIDAY, '18:00'), endAt: null, kind: 'scheduled_event' as const }]]), EMPTY_SCHEDULE);
   assert.deepEqual(fresh.items, [{ itemId: 'i-1' }, { itemId: 'i-2' }]);
   assert.equal(withItemConflicts({ items: [proposal.items[1]!] }, new Map(), EMPTY_SCHEDULE).items[0], proposal.items[1], 'an untouched item is the same object');
+});
+
+// Owner decision 2026-12-08 (V3-F17-02): a calendar whose switch is off names no clash.
+test('busy time from a calendar whose switch is off names no clash', async () => {
+  const model = scripted(answer('Dentist on Friday at 6pm. Confirm below.', 'propose', [item('Dentist', FRIDAY, '18:00')]));
+  begin(model.provider);
+  try {
+    const uid = uidFor('ChatClashBusyOff');
+    await busyOnFriday(uid);
+    await applyTrustAction(uid, { type: 'set_calendar_consent', granted: false, at: new Date().toISOString() });
+    const body = await chat(uid, 'Dentist on Friday at 6pm', { locale: 'en' });
+    const [dentist] = body.proposal!.items;
+    assert.deepEqual(dentist!.conflicts ?? [], [], 'a switched-off calendar still clashes');
+  } finally {
+    end();
+  }
 });

@@ -270,6 +270,55 @@ test('G4 ICS freshness uses lastVerifiedAt, including the timestamp a conditiona
   }, now.toISOString()))).boundedAndSettled, true);
 });
 
+// Review of #900: links switched off do not count for the email auto-add
+// either — their busy time does not block it, and a stale feed does not hold
+// the decision back — while the phone calendar's switch is on.
+test('G4b links switched off neither block nor hold back the email auto-add', async () => {
+  const storage = createMemoryStorage();
+  const uid = 'ics_links_off';
+  const sourceId = 'ics:feed-1';
+  const runtime: GoogleRuntime = { storage, env: {} as GoogleRuntime['env'], secrets: null,
+    fetchImpl: fetch, now: () => new Date(NOW) };
+  await storage.set(`users/${uid}`, { trust: { ...createPilotTrustState(uid, NOW), calendarConsent: true, icsConsent: false } });
+  await storage.set('system/m5aControls', { email: { epoch: 1, enabled: true }, calendar: { epoch: 1, enabled: true } });
+  await storage.set(userSubDoc(uid, CALENDAR_SOURCES, docIdForKey(sourceId)), {
+    sourceId, kind: 'ics', platform: null, lastSyncedAt: NOW,
+    windowStart: '2026-10-19T00:00:00.000Z', windowEnd: '2026-10-21T00:00:00.000Z', coverageStatus: 'settled',
+  });
+  // Paused and old, as a feed is once its switch went off.
+  await storage.set(userSubDoc(uid, ICS_FEEDS, 'feed-1'), {
+    feedId: 'feed-1', status: 'paused', lastVerifiedAt: '2026-10-18T03:59:59.000Z',
+    lastFetchedAt: '2026-10-18T03:59:59.000Z', createdAt: '2026-10-18T03:00:00.000Z',
+  });
+  await storage.set(userSubDoc(uid, BUSY_BLOCKS, 'lecture'), {
+    blockId: 'lecture', sourceId, sourceKind: 'ics', allDay: false,
+    startAt: '2026-10-20T10:00:00.000Z', endAt: '2026-10-20T11:00:00.000Z',
+  });
+  const snapshot = await storage.runTransaction(tx => loadAutoAddSnapshot(tx, uid, {
+    startsAt: '2026-10-20T09:00:00.000Z', endsAt: '2026-10-20T12:00:00.000Z',
+  }, NOW));
+  assert.equal(snapshot.boundedAndSettled, true, 'a switched-off feed held the auto-add back');
+  assert.deepEqual(snapshot.schedule.busyBlocks.map(row => row.blockId), [], 'switched-off links still block');
+  assert.equal(await calendarCoverageForEmail(uid, runtime), 'fresh');
+
+  // The links on again: the same feed counts and holds the decision back.
+  await storage.set(`users/${uid}`, { trust: { ...createPilotTrustState(uid, NOW), calendarConsent: true, icsConsent: true } });
+  assert.equal((await storage.runTransaction(tx => loadAutoAddSnapshot(tx, uid, {
+    startsAt: '2026-10-20T09:00:00.000Z', endsAt: '2026-10-20T12:00:00.000Z',
+  }, NOW))).boundedAndSettled, false);
+  assert.notEqual(await calendarCoverageForEmail(uid, runtime), 'fresh');
+
+  // The phone calendar off: its busy time leaves the snapshot's schedule too.
+  await storage.set(userSubDoc(uid, BUSY_BLOCKS, 'phone-meeting'), {
+    blockId: 'phone-meeting', sourceId: 'device:phone-1', sourceKind: 'device', allDay: false,
+    startAt: '2026-10-20T10:00:00.000Z', endAt: '2026-10-20T11:00:00.000Z',
+  });
+  await storage.set(`users/${uid}`, { trust: { ...createPilotTrustState(uid, NOW), calendarConsent: false, icsConsent: false } });
+  assert.deepEqual((await storage.runTransaction(tx => loadAutoAddSnapshot(tx, uid, {
+    startsAt: '2026-10-20T09:00:00.000Z', endsAt: '2026-10-20T12:00:00.000Z',
+  }, NOW))).schedule.busyBlocks.map(row => row.blockId), [], 'the switched-off phone calendar still blocks');
+});
+
 test('G5 cleanup preserves an authorised monitor wait and releases it after a pause-epoch takeover', async () => {
   const storage = createMemoryStorage();
   const uid = 'monitor_wait';

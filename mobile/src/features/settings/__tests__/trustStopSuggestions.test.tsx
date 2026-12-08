@@ -1,5 +1,5 @@
 /**
- * «وقّف مشاركتك» stops suggestions and learning, and the app keeps working
+ * «إيقاف المشاركة» stops suggestions and learning, and the app keeps working
  * (QA v3, V3-F35-07; owner decision 2026-11-19).
  *
  * The card sent `{ type: 'revoke' }`, which locked the whole account behind
@@ -31,6 +31,7 @@ import recorded from '../../../api/__fixtures__/consents.personalizationRecorded
 
 import * as consentEndpoints from '../../../api/endpoints/consents';
 import * as trustEndpoints from '../../../api/endpoints/trust';
+import * as clarityModule from '../../../clarity/ClarityProvider';
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -97,7 +98,7 @@ function trustActionsSent(): string[] {
   return ((trustEndpoints.updateTrust as jest.Mock).mock.calls as [{ type: string }][]).map(([action]) => action.type);
 }
 
-describe('«وقّف مشاركتك» on the trust centre', () => {
+describe('«إيقاف المشاركة» on the trust centre', () => {
   it('stops suggestions and learning, and never revokes the account', async () => {
     jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(BOTH_ON as never);
     await show();
@@ -336,9 +337,10 @@ describe('«وقّف مشاركتك» on the trust centre', () => {
     await waitFor(() => expect(screen.queryByTestId('trust-revoke-email')).not.toBeNull());
     expect(screen.getByText(en.trustRevokeEmail)).toBeTruthy();
     for (const copy of [ar, en, he]) {
-      // The watches' own cards keep coming: the card names them by their title.
-      expect(copy.trustRevokeBody).toContain(copy.xProposalsTitle);
-      // It does not claim Watching goes quiet: those cards live there.
+      // Owner decision 2026-12-08: the watches' suggestion cards stop with
+      // suggestions, so the card no longer promises them (it did since #873).
+      expect(copy.trustRevokeBody).not.toContain(copy.xProposalsTitle);
+      // It does not claim Watching goes quiet: the watches themselves go on.
       expect(copy.trustRevokeBody).not.toContain(copy.tabWatching);
     }
     // The confirmation says what stays, without repeating the card.
@@ -357,13 +359,13 @@ describe('«وقّف مشاركتك» on the trust centre', () => {
     for (const copy of [ar, en, he] as unknown as Array<Record<string, string>>) {
       expect(copy.trustRevokeEmailAutoAdd).toBeTruthy();
       // It names the switch it depends on, by the title the screen gives it.
-      expect(copy.trustRevokeEmailAutoAdd).toContain(copy.trustCalendar);
+      expect(copy.trustRevokeEmailAutoAdd).toContain(copy.trustCalendarPhone);
       // And the one-tap removal the added item offers.
       expect(copy.trustRevokeEmailAutoAdd).not.toBe(copy.trustRevokeEmail);
     }
     // Review of #883: «بردّك» read as «بتردّك»; the reply is said as a noun.
     expect(ar.trustRevokeEmailAutoAdd).not.toContain('بردّك');
-    expect(ar.trustRevokeEmailAutoAdd).toContain('وافقت عليه بردّ منك');
+    expect(ar.trustRevokeEmailAutoAdd).toContain('تمت الموافقة عليه بالرد');
   });
 
   it('the same sentence is there once both are off, beside «شغّلها من جديد»', async () => {
@@ -371,5 +373,122 @@ describe('«وقّف مشاركتك» on the trust centre', () => {
     await show();
     await waitFor(() => expect(screen.queryByTestId('trust-resume')).not.toBeNull());
     expect(screen.queryByTestId('trust-revoke-email-autoadd')).not.toBeNull();
+  });
+});
+
+/**
+ * Owner decision 2026-12-08: «إيقاف المشاركة» also stops the usage counts and
+ * session recording, and a watcher's suggestion cards go with suggestions.
+ * Turning them back on leaves sharing off.
+ */
+describe('«إيقاف المشاركة» stops sharing too', () => {
+  const SHARING = { ...trustState, trust: { ...trustState.trust, analyticsConsent: true } };
+
+  function clarityStub() {
+    const setConsent = jest.fn();
+    jest.spyOn(clarityModule, 'useClarityConsent').mockReturnValue({
+      enabled: true, consent: true, setConsent, stage: () => {}, event: () => {},
+    } as never);
+    return setConsent;
+  }
+
+  async function stop() {
+    await waitFor(() => expect(screen.getByTestId('trust-revoke').props.accessibilityState?.disabled).not.toBe(true));
+    await fireEvent.press(screen.getByTestId('trust-revoke'));
+    await fireEvent.press(screen.getByTestId('trust-revoke-confirm'));
+  }
+
+  it('turns off the usage counts and the recording, and never revokes the account', async () => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(BOTH_ON as never);
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue(SHARING as never);
+    const recording = clarityStub();
+    await show();
+    await stop();
+    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith(
+      { type: 'set_analytics_consent', granted: false }, expect.anything(),
+    ));
+    expect(recording).toHaveBeenCalledWith(false);
+    expect(trustActionsSent()).not.toContain('revoke');
+  });
+
+  it('says so when the usage counts did not turn off', async () => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(BOTH_ON as never);
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue(SHARING as never);
+    jest.spyOn(trustEndpoints, 'updateTrust').mockRejectedValue(new NetworkError('offline') as never);
+    clarityStub();
+    await show();
+    await stop();
+    await waitFor(() => expect(screen.queryByTestId('trust-stop-failed')).not.toBeNull());
+    expect(screen.getByText(en.trustStopSharingPartial)).toBeTruthy();
+  });
+
+  it('turning suggestions and learning back on leaves sharing off', async () => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(BOTH_OFF as never);
+    const recording = clarityStub();
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('trust-resume')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('trust-resume'));
+    await waitFor(() => expect(sentStates(consentEndpoints.putRecommendationConsent)).toEqual(['granted']));
+    expect(trustActionsSent()).toEqual([]);
+    expect(recording).not.toHaveBeenCalled();
+  });
+
+  it('a watcher\'s suggestion cards go at once', async () => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(BOTH_ON as never);
+    clarityStub();
+    const key = ['user', USER.uid, 'watcherProposals'];
+    client.setQueryData(key, { success: true, proposals: [{ proposalId: 'wpr_1', signalKind: 'readiness', proposedAt: '2026-11-15T08:00:00.000Z', state: 'proposed', commitmentId: null }] });
+    await show();
+    await stop();
+    await waitFor(() => expect((client.getQueryData(key) as { proposals: unknown[] }).proposals).toEqual([]));
+  });
+
+  // Review of #900: suggestions and learning off with the usage counts still
+  // on — a stop whose last write failed, or one made before this release —
+  // offers the stop again, not only the way back.
+  it('an account stopped before sharing was part of it is offered the rest of the stop', async () => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(BOTH_OFF as never);
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue(SHARING as never);
+    const recording = clarityStub();
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('trust-stop-sharing')).not.toBeNull());
+    expect(screen.getByText(en.trustSharingStillOn)).toBeTruthy();
+    expect(screen.queryByTestId('trust-resume')).not.toBeNull();
+    await fireEvent.press(screen.getByTestId('trust-stop-sharing'));
+    await waitFor(() => expect(trustEndpoints.updateTrust).toHaveBeenCalledWith(
+      { type: 'set_analytics_consent', granted: false }, expect.anything(),
+    ));
+    expect(recording).toHaveBeenCalledWith(false);
+    expect(trustActionsSent()).toEqual(['set_analytics_consent']);
+  });
+
+  it('a stop whose usage-count write failed offers it again, and the retry lands', async () => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValueOnce(BOTH_ON as never).mockResolvedValue(BOTH_OFF as never);
+    jest.spyOn(trustEndpoints, 'getTrust').mockResolvedValue(SHARING as never);
+    jest.spyOn(trustEndpoints, 'updateTrust')
+      .mockRejectedValueOnce(new NetworkError('offline') as never)
+      .mockResolvedValue({ ...SHARING, trust: { ...SHARING.trust, analyticsConsent: false } } as never);
+    clarityStub();
+    await show();
+    await stop();
+    await waitFor(() => expect(screen.getByText(en.trustStopSharingPartial)).toBeTruthy());
+    await waitFor(() => expect(screen.queryByTestId('trust-stop-sharing')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('trust-stop-sharing'));
+    await waitFor(() => expect(trustActionsSent()).toEqual(['set_analytics_consent', 'set_analytics_consent']));
+    await waitFor(() => expect(screen.queryByText(en.trustStopSharingPartial)).toBeNull());
+  });
+
+  it('nothing more is offered once sharing is off too', async () => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(BOTH_OFF as never);
+    clarityStub();
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('trust-resume')).not.toBeNull());
+    expect(screen.queryByTestId('trust-stop-sharing')).toBeNull();
+    expect(screen.queryByText(en.trustSharingStillOn)).toBeNull();
+  });
+
+  it('names what it stops', () => {
+    expect(ar.trustRevoke).toBe('إيقاف المشاركة');
+    expect(ar.trustRevokeBody).toContain('تسجيل الجلسات');
   });
 });

@@ -510,6 +510,8 @@ let changeSeq = 0;
 /** A calendar meeting over `interval`, written the production way, and the change row that announces it. */
 export async function meetingLands(uid: string, interval: { startsAt: string; endsAt: string }, blockId = 'busy-meeting'): Promise<any> {
   const { replaceBusyBlocksAsFixture } = await import('../../support/busyFixtures.ts');
+  const { grantPhoneCalendar } = await import('../../support/liveAccount.ts');
+  await grantPhoneCalendar(uid, currentStorage() as any); // the phone's busy time counts only under its switch
   await replaceBusyBlocksAsFixture(
     uid,
     'device:calendar-m5b',

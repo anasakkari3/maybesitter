@@ -82,6 +82,27 @@ export function FreeStateLine({ state }: { state: FreeState }) {
   );
 }
 
+/**
+ * «التقويم مفصول» (owner decision 2026-12-08, QA v3 V3-F17-02): calendar
+ * links are kept but their switch is off, so their time is not busy and the
+ * day is not unknown because of them. Said in the place the unknown line was,
+ * in the same quiet shape, so the free time above it is read as without them.
+ */
+export function CalendarOffLine() {
+  const { t, p } = useApp();
+  return (
+    <View
+      testID="calendar-off"
+      accessible
+      accessibilityRole="text"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: p.ln, backgroundColor: p.sf, alignSelf: 'flex-start' }}
+    >
+      <View accessible={false} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.mu }} />
+      <Txt size={13} color={p.mu} style={{ flexShrink: 1 }}>{t.yCalendarOff}</Txt>
+    </View>
+  );
+}
+
 /** The day's gaps under «فاضي». */
 export function FreeList({ day, gaps, state, empty }: { day: string; gaps: readonly Gap[]; state: FreeState; empty: boolean }) {
   const { t, p } = useApp();

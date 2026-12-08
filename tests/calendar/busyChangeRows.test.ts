@@ -45,7 +45,7 @@ import {
   type BusyBlock,
 } from '../../lib/calendar/busyBlocks.ts';
 import { acceptLectureSessionsAsBusyBlocks, manualBusySourceId } from '../../lib/calendar/manualBusy.ts';
-import { seedLiveAccount } from '../support/liveAccount.ts';
+import { seedLiveAccount, grantPhoneCalendar } from '../support/liveAccount.ts';
 import { createWeeklyBlock, deleteWeeklyBlock, materializeWeeklyBlock, patchWeeklyBlock } from '../../lib/weeklyBlocks/weeklyBlockService.ts';
 import { resolveChangedEntityFacts } from '../../lib/services/dailyPlan/changedEntityFacts.ts';
 import { DELETE as busyDelete, POST as busyPost } from '../../src/app/api/mobile/calendar/busy/route.ts';
@@ -82,6 +82,7 @@ function block(nativeId: string, from: string, to: string, options: { allDay?: b
 /** A live account: rows are only written for one (see `commitTransitions`). */
 async function liveAccount(storage: StorageAdapter, uid = UID): Promise<void> {
   await storage.set(userDoc(uid), { timezone: 'UTC', locale: 'en' });
+  await grantPhoneCalendar(uid, storage); // the phone's busy time counts only under its switch
 }
 
 async function rows(storage: StorageAdapter, uid = UID): Promise<PlanningStateChange[]> {

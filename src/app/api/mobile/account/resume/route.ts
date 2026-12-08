@@ -1,5 +1,6 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
 import { mobilePilotErrorResponse, resumeRevokedAccount } from '../../../../../../lib/services/mobile/pilotService';
+import { icsConsentOf } from '../../../../../../lib/pilot/closedPilotControls';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,10 @@ export const dynamic = 'force-dynamic';
  *
  * No body is read. The account is the verified token's and nobody else's: a
  * field naming another account would be the one thing never to trust here.
+ *
+ * The answer has the trust route's shape, links switch answered: a resume
+ * clears the links' own answer (null), so they follow the calendar's again,
+ * and the app is told the result, as `GET /pilot/trust` tells it.
  */
 export async function POST(request: Request) {
   let user;
@@ -23,7 +28,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    return Response.json(await resumeRevokedAccount(user.uid));
+    const resumed = await resumeRevokedAccount(user.uid);
+    return Response.json({ ...resumed, trust: { ...resumed.trust, icsConsent: icsConsentOf(resumed.trust) } });
   } catch (error) {
     return mobilePilotErrorResponse(error);
   }

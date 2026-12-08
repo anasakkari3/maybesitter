@@ -48,5 +48,6 @@
     "source": "check_in",
     "level": 2,
     "changedPick": true
-  }
+  },
+  "deferredSteps": []
 }

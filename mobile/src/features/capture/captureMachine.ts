@@ -339,7 +339,11 @@ export interface CaptureState {
    * server, `followUpShown`).
    */
   followUp: ChatFollowUpState | null;
-  /** CA3.10: the latest chat answer said the day's model allowance is spent. */
+  /**
+   * CA3.10: the latest chat answer was read the simpler way because the smart
+   * reading's allowance is spent, for the day or (owner decision 2026-12-08)
+   * for the minute. One line says it: «نقرأ الآن بطريقة أبسط».
+   */
   dailyAiLimitReached: boolean;
   /**
    * The proposal whose cards the person opened from «هيك فهمت» (audit
@@ -1228,7 +1232,7 @@ export function captureReducer(state: CaptureState, event: CaptureEvent): Captur
         replyArrival: state.replyArrival + 1,
         errorReason: null,
         messageKey: null,
-        dailyAiLimitReached: answer.dailyAiLimitReached === true,
+        dailyAiLimitReached: answer.dailyAiLimitReached === true || answer.simplerReading === true,
         // One per session: a second one from the server is never shown.
         followUp: state.followUp ?? (answer.followUp
           ? { items: answer.followUp.items, at: state.earlier.length + answer.turns.length, open: true, answered: [] }

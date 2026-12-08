@@ -22,6 +22,7 @@ import type { IntegrationConnectionRecord } from '../../src/contracts/v1/integra
 import { connectionIdFor } from '../integrations/providers/production/storedConnectionStore';
 import { featuresGranted } from '../integrations/google/googleConfig';
 import type { IcsFeedDocument } from '../calendar/icsFeeds';
+import { icsConsentOf } from '../pilot/closedPilotControls';
 
 const FRESH_MS = 6 * 60 * 60_000;
 
@@ -105,7 +106,9 @@ export async function calendarCoverageForEmail(uid: string, runtime: GoogleRunti
     for (const row of staleRows) tx.delete(`${userCol(uid, DEVICE_STALE_STATE)}/${row.id}`);
   });
   const sourceById = new Map(sources.map(row => [row.data.sourceId, row.data] as const));
-  const staleIcsSince = icsFeeds.flatMap(({ data: feed }) => {
+  // Links switched off do not count (review of #900), so they cannot be stale.
+  const countedFeeds = icsConsentOf(user?.trust) ? icsFeeds : [];
+  const staleIcsSince = countedFeeds.flatMap(({ data: feed }) => {
     const source = sourceById.get(`ics:${feed.feedId}`);
     const verifiedAt = Date.parse(feed.lastVerifiedAt ?? '');
     const verifiedFresh = Number.isFinite(verifiedAt) && now - verifiedAt <= FRESH_MS;

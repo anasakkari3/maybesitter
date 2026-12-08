@@ -13,6 +13,7 @@ import { ReferenceIcon } from '../ui/referenceIcons';
 import { ChevronIcon } from '../ui/icons';
 import { scriptOfText } from '../theme/fonts';
 import { useFeaturesEntryShown } from '../features/settings/featureSettings';
+import { LANGUAGE_ENDONYM } from '../i18n/language';
 
 /**
  * The Settings hub (Stitch `06-settings`): who is signed in, five clear
@@ -30,7 +31,7 @@ import { useFeaturesEntryShown } from '../features/settings/featureSettings';
  * asks again in its own words.
  */
 export function SettingsScreen() {
-  const { t, p, actions } = useApp();
+  const { t, p, lang, actions } = useApp();
   const notificationPermission = useNotificationPermission();
   const auth = useOptionalAuth();
   const user = auth?.user ?? null;
@@ -46,7 +47,7 @@ export function SettingsScreen() {
     { screen: 'settingsAlerts', label: t.settingsCategoryAlerts, sub: t.settingsAlertsNotifications, glyph: 'bell', tint: p.ac, id: 'settings-category-alerts' },
     { screen: 'settingsConnections', label: t.settingsCategoryConnections, sub: t.calendarWriteTitle, glyph: 'link', tint: p.acd, id: 'settings-category-connections' },
     { screen: 'settingsPrivacy', label: t.settingsCategoryPrivacy, sub: t.settingsKnows, glyph: 'shield', tint: p.acd, id: 'settings-category-privacy' },
-    { screen: 'settingsApp', label: t.settingsCategoryApp, sub: t.settingsLangAppearance, glyph: 'sliders', tint: p.tx, id: 'settings-category-app' },
+    { screen: 'settingsApp', label: t.settingsCategoryApp, sub: t.settingsAbout, glyph: 'sliders', tint: p.tx, id: 'settings-category-app' },
   ];
   const version = Constants.expoConfig?.version;
 
@@ -71,6 +72,18 @@ export function SettingsScreen() {
     <ScreenScroll testID="settings-scroll" gap={10} topGap={14} bottom={48}>
       {user ? <AccountCard user={user} onPress={() => actions.go('account')} /> : null}
       <View style={{ gap: 10, marginTop: user ? 12 : 0 }}>
+        {/* Language first (owner decision 2026-12-08, V3-F01-01): somebody
+            stuck in a language they cannot read finds it without guessing
+            which category hides it. Its sub names the current language in
+            itself, as the language page does. It is still in «التطبيق» too. */}
+        <SettingsHubRow
+          label={t.settingsLangAppearance}
+          sub={LANGUAGE_ENDONYM[lang]}
+          glyph="sliders"
+          tint={p.acd}
+          testID="settings-hub-language"
+          onPress={() => actions.go('langAppearance')}
+        />
         {categories.map(category => (
           <SettingsHubRow
             key={category.screen}

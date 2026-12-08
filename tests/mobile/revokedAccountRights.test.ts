@@ -245,6 +245,49 @@ test('a revoked account brings itself back, with suggestions and learning still 
   }
 });
 
+// Owner decision 2026-12-08: quiet mode comes back as it was before the old
+// stop forced it on. The audit stream is the only record of it: every switch
+// of quiet mode wrote one `quiet_mode_changed` line, from off at creation.
+test('a resume brings quiet mode back to what it was before the old stop', async () => {
+  begin();
+  try {
+    const { createPilotAuditEvent } = await import('../../lib/pilot/closedPilotControls.ts');
+    const { readTrust } = await import('../../lib/pilot/pilotTrustStore.ts');
+    const quietLine = (uid: string, at: string) => createPilotAuditEvent({
+      version: 'v1', eventType: 'quiet_mode_changed', participantId: uid, occurredAt: at, outcome: 'recorded', reasonCode: 'set_quiet_mode',
+    });
+    const lockAfter = async (name: string, switches: number): Promise<string> => {
+      const uid = uidFor(name);
+      const start = Date.now() - 10_000;
+      await getOrCreateTrust(uid, new Date(start).toISOString());
+      for (let index = 0; index < switches; index += 1) {
+        const at = new Date(start + 1000 * (index + 1)).toISOString();
+        await applyTrustAction(uid, { type: 'set_quiet_mode', enabled: index % 2 === 0, at }, { audit: quietLine(uid, at) });
+      }
+      const lockedAt = new Date(Date.now() - 1000).toISOString();
+      await applyTrustAction(uid, { type: 'revoke', at: lockedAt }, {
+        audit: createPilotAuditEvent({
+          version: 'v1', eventType: 'revoked', participantId: uid, occurredAt: lockedAt, outcome: 'recorded', reasonCode: 'revoke',
+        }),
+      });
+      return uid;
+    };
+    const quietBefore = await lockAfter('QuietBeforeStop', 1);
+    assert.equal((await resume(quietBefore)).status, 200);
+    assert.equal((await readTrust(quietBefore))?.quietMode, true, 'quiet mode the person had turned on came back off');
+
+    const quietThenLoud = await lockAfter('QuietOnThenOff', 2);
+    assert.equal((await resume(quietThenLoud)).status, 200);
+    assert.equal((await readTrust(quietThenLoud))?.quietMode, false);
+
+    const never = await lockAfter('NeverQuiet', 0);
+    assert.equal((await resume(never)).status, 200);
+    assert.equal((await readTrust(never))?.quietMode, false);
+  } finally {
+    end();
+  }
+});
+
 test('resuming an account that is not revoked changes nothing and writes nothing', async () => {
   begin();
   try {

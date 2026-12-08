@@ -19,6 +19,7 @@ import {
 } from '../../lib/calendar/busyBlocks.ts';
 import { resolveChangedEntityFacts } from '../../lib/services/dailyPlan/changedEntityFacts.ts';
 import type { PlanningStateChange } from '../../src/contracts/v1/watcherContracts.ts';
+import { grantPhoneCalendar } from '../support/liveAccount.ts';
 
 const SOURCE = 'device:5d0c2b1a-9e8f-4a7b-8c6d-1e2f3a4b5c6d';
 const START = Date.parse('2026-09-15T00:00:00.000Z');
@@ -50,6 +51,9 @@ test('firestore: a multi-commit sync writes each block with its row, an identica
   };
   try {
     await storage.set(userDoc(uid), { timezone: 'UTC', locale: 'en' });
+    // Phone and link busy time is stored and counted only under the calendar
+    // switch (owner decision 2026-12-08); the real flow turns it on first.
+    await grantPhoneCalendar(uid, storage);
 
     // 450 blocks: three commits of the producer's chunk size.
     const first = blocksFrom(450);
