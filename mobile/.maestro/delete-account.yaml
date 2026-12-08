@@ -16,16 +16,16 @@ name: MaybeSitter delete account
 - tapOn: 'حذف الحساب'
 
 # The screen has to say what goes and what stays, before anything is offered.
-- assertVisible: 'احذف حسابك'
-- assertVisible: 'هاد نهائي. ما في رجعة وما في فترة سماح.'
-- assertVisible: 'شو بينحذف'
-- assertVisible: 'شو بيضل شوي'
+- assertVisible: 'حذف حسابك'
+- assertVisible: 'هذا الإجراء نهائي، بلا تراجع ولا مهلة.'
+- assertVisible: 'ما نحذفه'
+- assertVisible: 'ما نحتفظ به لفترة محدودة'
 
 # One destructive action, and a confirmation whose default is Cancel.
-- tapOn: 'احذف حسابي'
-- assertVisible: 'تحذف حسابك؟'
+- tapOn: 'حذف الحساب'
+- assertVisible: 'حذف حسابك؟'
 - tapOn: 'إلغاء'
 
 # Cancelling deletes nothing and leaves the screen exactly as it was.
-- assertVisible: 'احذف حسابي'
-- assertVisible: 'احذف حسابك'
+- assertVisible: 'حذف الحساب'
+- assertVisible: 'حذف حسابك'

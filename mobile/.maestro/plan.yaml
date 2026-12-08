@@ -34,7 +34,7 @@ name: Today's plan — open it, read it, accept it
 - assertVisible: 'خطة اليوم'
 
 # ── The reasoning is shown, and it is not badged as the model's ────
-- assertVisible: 'ليش هيك رتّبناها'
+- assertVisible: 'لماذا رتّبناها هكذا'
 - assertVisible:
     id: 'plan-why'
 # `plan.today`'s explanation is `source: 'template'`, so there is no
@@ -96,7 +96,7 @@ name: Today's plan — open it, read it, accept it
 - tapOn: 'الإعدادات'
 - tapOn:
     id: 'settings-notifications'
-- assertVisible: 'خطة الصبح'
+- assertVisible: 'خطة الصباح'
 - assertVisible:
     id: 'plan-morning-toggle'
 - assertVisible:

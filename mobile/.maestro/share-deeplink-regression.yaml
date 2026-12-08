@@ -39,10 +39,10 @@ name: Deep links still work under singleTask
 - tapOn: 'احكيها'
 - tapOn: 'أو اكتب'
 - inputText: 'ذكّرني أحكي مع دانا بكرا الساعة 4'
-- tapOn: 'فهمها'
+- tapOn: 'تحليل'
 - assertVisible: 'هذا اقتراح. لم يتغيّر أي شيء بعد.'
 - tapOn:
-    text: 'أكّد.*'
+    text: 'تأكيد.*'
 - tapOn: 'اليوم'
 - tapOn:
     id: 'today-item-.*'

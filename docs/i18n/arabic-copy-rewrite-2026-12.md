@@ -30,9 +30,9 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 ## Counts
 
 - Keys in `ar.json`: 2300
-- Changed: 1898
+- Changed: 1896
 - Unchanged: 388 (of which 12 carry no Arabic words — placeholders, brand names, ICU-only)
-- Kept as contract, unchanged: 14 (every key whose value is «احكيها»، «تمّت»، «خطوة مقترحة» or the suggestion note)
+- Kept as contract, unchanged: 16 (every key whose value is «احكيها»، «تمّت»، «خطوة مقترحة» or the suggestion note, plus the server-pinned `notifHardTitle`/`notifHardBody`, which `tests/reminders/hardReminderJob.test.ts` holds equal to the push the server sends)
 - Keys added or removed: 0 added, 0 removed (keys are unchanged byte for byte)
 
 ## Every changed string
@@ -400,8 +400,6 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `notifChannelHard` | تذكيرات الضروري | تذكيرات «ضروري» |
 | `notifActionLater` | بعدين · ساعة | لاحقًا · ساعة |
 | `notifActionDrop` | مش رح أعملها | لن أفعلها |
-| `notifHardTitle` | في إشي ضروري بيبلش قريب | التزام «ضروري» يبدأ بعد قليل |
-| `notifHardBody` | افتح MaybeSitter تشوفه. | افتح MaybeSitter لتراه. |
 | `notifMustTitle` | تذكيرات الضروري | تذكيرات «ضروري» |
 | `notifMustBody` | لوين ممكن يوصل التذكير. بس الأشياء اللي حطّيتها ضرورية ممكن يرن التلفون عشانها. | إلى أي مدى يمكن أن يصل التذكير. لا يرنّ الهاتف إلا للالتزامات التي حدّدتها «ضروري». |
 | `notifCeilingSoft` | خفيف بس | خفيف فقط |
@@ -863,7 +861,7 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `obSetupFinish` | خلّص بدون أجوبة | إنهاء دون إجابات |
 | `obSetupDayPrompt` | كيف بيمشي يومك العادي؟ | كيف يبدو يومك المعتاد؟ |
 | `obSetupDayChip1` | بفيق بكير، وصبحي مشغول | أستيقظ باكرًا، وصباحي مزدحم |
-| `obSetupDayChip2` | يومي بيبلّش على مهل | يبدأ يومي متأخرًا |
+| `obSetupDayChip2` | يومي بيبلّش على مهل | يبدأ يومي على مهل |
 | `obSetupDayChip3` | ساعات طويلة، وقت فاضي قليل | ساعات طويلة، ووقت متاح قليل |
 | `obSetupDayChip4` | كل يوم غير التاني | كل يوم مختلف عن الآخر |
 | `obSetupPlacesPrompt` | وين بتروح بشكل منتظم؟ | إلى أين تذهب بانتظام؟ |
@@ -2058,6 +2056,8 @@ The binding rules and glossary are in `mobile/src/i18n/ARABIC_STYLE_GUIDE.md`;
 | `notifLead15` | ربع ساعة | already MSA |
 | `notifQuietTitle` | ساعات الهدوء | already MSA |
 | `notifActionDone` | تمّت | contract |
+| `notifHardTitle` | في إشي ضروري بيبلش قريب | server-pinned (lib/services/reminders/hardReminderJob.ts) |
+| `notifHardBody` | افتح MaybeSitter تشوفه. | server-pinned (lib/services/reminders/hardReminderJob.ts) |
 | `notifCeilingFollowUp` | خفيف + متابعة | already MSA |
 | `aboutVersion` | الإصدار | already MSA |
 | `memoryFromSurvey` | من الأسئلة الأولى | already MSA |

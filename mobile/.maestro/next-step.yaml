@@ -10,7 +10,7 @@ name: The next step, accepted and dismissed
 - launchApp
 
 - assertVisible: 'يومك'
-- assertVisible: 'خطوتك التالية'
+- assertVisible: 'الخطوة التالية'
 
 # ── It never implies it has acted ──────────────────────────────────
 # Unconditional, on every proposal. If this line is missing the card is
@@ -26,12 +26,12 @@ name: The next step, accepted and dismissed
 # means the card fell back to them instead of rendering the codes.
 - assertNotVisible: 'overdue'
 - assertNotVisible: 'Based on'
-- assertVisible: 'استعملنا بس التزاماتك ومواعيدك وروتينك.'
+- assertVisible: 'استخدمنا فقط التزاماتك ومواعيدك وروتينك.'
 
 # ── Later asks when, and shows what each choice means ──────────────
 - tapOn:
     id: 'next-step-defer'
-- assertVisible: 'إمتى نرجّعها؟'
+- assertVisible: 'متى نعيده؟'
 - assertVisible:
     id: 'next-step-defer-when-oneHour'
 - tapOn:
@@ -41,7 +41,7 @@ name: The next step, accepted and dismissed
     id: 'next-step-defer-oneHour'
 
 # ── Dismiss ────────────────────────────────────────────────────────
-- assertVisible: 'خطوتك التالية'
+- assertVisible: 'الخطوة التالية'
 # «مش هاي» sits behind «المزيد» (Stitch: accept, done and «مش هلّق» up front).
 - tapOn:
     id: 'next-step-more'

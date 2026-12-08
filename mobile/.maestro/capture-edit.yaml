@@ -34,7 +34,7 @@ name: Editing a proposed item before anything is saved
     id: 'review-edit-.*'
 - assertVisible:
     id: 'edit-item-sheet'
-- assertVisible: 'غيّر هاي'
+- assertVisible: 'تعديل الالتزام'
 
 # ── An empty title is refused here, not at the server ──────────────
 #
@@ -45,7 +45,7 @@ name: Editing a proposed item before anything is saved
 - eraseText
 - assertVisible:
     id: 'edit-item-problem'
-- assertVisible: 'حطّلها اسم.'
+- assertVisible: 'أضف اسمًا.'
 
 # ── Give it a name and a level ─────────────────────────────────────
 - inputText: 'سلّم التقرير النهائي'

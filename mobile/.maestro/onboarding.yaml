@@ -24,14 +24,14 @@ name: MaybeSitter onboarding
 
 # ── Welcome ────────────────────────────────────────────────────────
 # Arabic is the default language.
-- assertVisible: 'MaybeSitter بيمسك اللي بتقوله'
+- assertVisible: 'MaybeSitter يحفظ ما تقوله'
 # And the product is not reachable behind it.
 - assertNotVisible: 'احكيها'
-- assertVisible: 'ما بينحفظ إشي قبل ما تأكّده.'
-- tapOn: 'كمّل'
+- assertVisible: 'لا يُحفظ شيء قبل أن تؤكّده.'
+- tapOn: 'متابعة'
 
 # ── Consent ────────────────────────────────────────────────────────
-- assertVisible: 'شو بيقدر MaybeSitter يستخدم؟'
+- assertVisible: 'ما الذي يُسمح لـMaybeSitter باستخدامه؟'
 # Nothing is chosen: the screen says what it is waiting for.
 - assertVisible: 'اختار وحدة من الجوابين فوق عشان تكمّل.'
 # The AI card names what is sent, to whom, and what never is.
@@ -50,17 +50,17 @@ name: MaybeSitter onboarding
 # The two switches start off; turn one on so the survey step is reached with a
 # mixed set of answers rather than all-or-nothing.
 - tapOn:
-    id: 'اقترح خطوة وحدة جاية'
-- tapOn: 'كمّل'
+    id: 'اقتراح خطوة تالية واحدة'
+- tapOn: 'متابعة'
 
 # ── Routine ────────────────────────────────────────────────────────
-- assertVisible: 'كيف بيمشي يومك عادةً؟'
+- assertVisible: 'كيف يمضي يومك عادة؟'
 # The one notice that these answers leave the device.
 - assertVisible:
     id: 'routine-sync-disclosure'
-- tapOn: 'عادي — حوالي 23:30'
+- tapOn: 'كالمعتاد — حوالي 23:30'
 - tapOn: 'من 22:30'
-- tapOn: 'كمّل'
+- tapOn: 'متابعة'
 
 # ── Guided setup (#469) ────────────────────────────────────────────
 # AI was allowed above, so the setup opens on the life narrative: an
@@ -68,7 +68,7 @@ name: MaybeSitter onboarding
 # frame. An inspiration prompt is not an answer, so the CTA waits for words.
 - assertVisible:
     id: 'onboarding-setup'
-- assertVisible: 'خلّيني أتعرف عليك شوي'
+- assertVisible: 'لنتعرّف إليك قليلًا'
 - assertVisible: 'مش هلق'
 - assertNotVisible:
     id: 'setup-question-of'
@@ -78,22 +78,22 @@ name: MaybeSitter onboarding
     id: 'setup-life-input'
 - inputText: 'بدرس وبشتغل بالليل'
 - hideKeyboard
-- tapOn: 'خلّيك تعرفني أكثر'
-- assertVisible: 'كيف بيمشي يومك العادي؟'
+- tapOn: 'تعرّف إليّ'
+- assertVisible: 'كيف يبدو يومك المعتاد؟'
 - tapOn: 'التالي'
 - tapOn: 'التالي'
 - tapOn: 'التالي'
-- assertVisible: 'عادات بتحافظ عليها، أو بدك تحافظ عليها؟'
-- tapOn: 'اقرا أجوبتي'
+- assertVisible: 'عادات تحافظ عليها، أو تريد أن تحافظ عليها؟'
+- tapOn: 'قراءة إجاباتي'
 # The review: nothing is ticked, and saving nothing is a first-class answer.
-- assertVisible: 'في إشي من هدول صح؟'
-- tapOn: 'ما تحفظ إشي'
+- assertVisible: 'هل يصحّ شيء من هذا؟'
+- tapOn: 'عدم الحفظ'
 
 # ── Notifications, education only ──────────────────────────────────
-- assertVisible: 'تذكيرات، وقت ما بدك ياها'
+- assertVisible: 'تذكيرات في الوقت الذي يناسبك'
 # No OS permission dialog appears here: the request belongs to S3 reminders.
 - assertNotVisible: 'Allow'
-- tapOn: 'يلا نبلّش'
+- tapOn: 'بدء الاستخدام'
 
 # ── Today ──────────────────────────────────────────────────────────
 - assertVisible: 'احكيها'
@@ -101,4 +101,4 @@ name: MaybeSitter onboarding
 # And a relaunch goes straight there: onboarding is not shown twice.
 - launchApp
 - assertVisible: 'احكيها'
-- assertNotVisible: 'MaybeSitter بيمسك اللي بتقوله'
+- assertNotVisible: 'MaybeSitter يحفظ ما تقوله'

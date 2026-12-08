@@ -61,14 +61,23 @@ const DIALECT: readonly { name: string; re: RegExp }[] = [
   { name: '«عم» + verb', re: new RegExp(`(?<![${L}])عم\\s+[بيتنأ][${L}]+`) },
   // «هالأسبوع», «بهالجلسة»: the spoken demonstrative prefix («هالة» is a word).
   { name: '«هال-» demonstrative', re: new RegExp(`(?<![${L}])[وفبل]?هال(?!ة(?![${L}])|ك(?![${L}]))[${L}]{2,}`) },
+  // «تشوفه», «نشوف», «شوف»: the spoken verb for "see"; MSA copy says «ترى»/«اعرض».
+  { name: '«شاف» (see)', re: new RegExp(`(?<![${L}])[وف]?[تينأب]?شوف[${L}]{0,3}(?![${L}])`) },
 ];
 
 /**
- * Keys allowed a match, each with the reason. Empty: the product-contract
- * words that used to be dialect («لسّا») were replaced by the owner on
- * 2026-12-08. «احكيها», the capture feature's name, matches nothing here.
+ * Keys allowed a match, each with the reason. The product-contract words that
+ * used to be dialect («لسّا») were replaced by the owner on 2026-12-08, and
+ * «احكيها», the capture feature's name, matches nothing here.
+ *
+ * What is left is server-pinned: the server sends the Must push itself, and
+ * `tests/reminders/hardReminderJob.test.ts` holds it equal to these two keys.
+ * They move to MSA together with `lib/services/reminders/hardReminderJob.ts`.
  */
-const ALLOWED: Readonly<Record<string, string>> = {};
+const ALLOWED: Readonly<Record<string, string>> = {
+  notifHardTitle: 'server-pinned: HARD_REMINDER_COPY.ar.title in lib/services/reminders/hardReminderJob.ts',
+  notifHardBody: 'server-pinned: HARD_REMINDER_COPY.ar.body in lib/services/reminders/hardReminderJob.ts',
+};
 
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.map(String) : typeof value === 'string' ? [value] : []);
 
@@ -87,6 +96,15 @@ describe('Arabic register', () => {
     expect(dialectIn(ar as Bundle)).toEqual([]);
   });
 
+  it('allows only keys that still need it, so an exemption cannot outlive its reason', () => {
+    const bundle = ar as Bundle;
+    const stale = Object.keys(ALLOWED).filter((key) => {
+      const plain = strings(bundle[key]).join(' ').replace(DIACRITICS, '');
+      return !DIALECT.some(({ re }) => re.test(plain));
+    });
+    expect(stale).toEqual([]);
+  });
+
   // The patterns themselves, so a refactor of this file cannot quietly turn
   // the check above into a no-op.
   it('refuses each kind of dialect marker and passes plain MSA', () => {
@@ -99,6 +117,7 @@ describe('Arabic register', () => {
       'بيبيّن هون.',
       'منعمل خطة هالأسبوع.',
       'اللي بتكتبه بضل معك.',
+      'افتح التطبيق تشوفه.',
     ];
     for (const text of refused) expect({ text, found: dialectIn({ k: text }).length > 0 }).toEqual({ text, found: true });
 
@@ -111,6 +130,7 @@ describe('Arabic register', () => {
       'يظهر هنا.',
       'نعدّ خطة هذا الأسبوع.',
       'ما تكتبه يبقى معك.',
+      'افتح التطبيق لتراه.',
       'وضع الهدوء مفعّل منذ منتصف الليل في المنزل.',
       'احكيها',
       'بيانات حسابك بتاريخ اليوم بين 9 و10.',

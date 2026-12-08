@@ -33,7 +33,7 @@ name: What MaybeSitter remembers, added, edited and forgotten
 - assertVisible: 'مركز الثقة'
 - tapOn:
     id: 'trust-knows'
-- assertVisible: 'شو بيعرف MaybeSitter'
+- assertVisible: 'ما يعرفه MaybeSitter'
 
 # The feature is off: no section, and no empty state either — the absence is
 # the whole section, not a row saying nothing is here.
@@ -52,7 +52,7 @@ name: What MaybeSitter remembers, added, edited and forgotten
       visible:
         id: 'memory-section'
     commands:
-      - assertVisible: 'شو بيتذكّر'
+      - assertVisible: 'ما يتذكّره'
 
       # ── Adding one ────────────────────────────────────────────────
       - tapOn:
@@ -71,7 +71,7 @@ name: What MaybeSitter remembers, added, edited and forgotten
       # not be shown as one the product worked out (#167).
       - assertVisible:
           id: 'memory-chip-mem_.*'
-      - assertVisible: 'إنت قلت'
+      - assertVisible: 'من كلامك'
 
       # ── Editing one ───────────────────────────────────────────────
       - tapOn:
@@ -95,7 +95,7 @@ name: What MaybeSitter remembers, added, edited and forgotten
       # noticed would be claiming an inference it never made.
       - tapOn:
           id: 'memory-open'
-      - assertVisible: 'شو بيتذكّر عنك'
+      - assertVisible: 'ما يتذكّره عنك'
       - assertVisible:
           id: 'memory-group-told'
       - assertVisible:
@@ -118,7 +118,7 @@ name: What MaybeSitter remembers, added, edited and forgotten
             visible:
               id: 'memory-suggestions'
           commands:
-            - assertVisible: 'لاحظه، وما انحفظ'
+            - assertVisible: 'لاحظناه، ولم نحفظه'
             - assertVisible:
                 id: 'memory-suggestion-keep-R1_focus_window:.*'
             - assertVisible:
@@ -155,7 +155,7 @@ name: What MaybeSitter remembers, added, edited and forgotten
           id: 'memory-undo-bar'
 
       - tapOn: 'رجوع'
-      - assertVisible: 'شو بيعرف MaybeSitter'
+      - assertVisible: 'ما يعرفه MaybeSitter'
 
       # ── Forgetting one asks first ─────────────────────────────────
       #
@@ -163,7 +163,7 @@ name: What MaybeSitter remembers, added, edited and forgotten
       # must leave the record exactly as it was.
       - tapOn:
           id: 'memory-delete-mem_.*'
-      - assertVisible: 'تمسحه؟ ما في رجعة.'
+      - assertVisible: 'حذف هذا العنصر؟ لا يمكن التراجع عن ذلك.'
       - tapOn: 'إلغاء'
       - assertVisible: 'يوم الأربعا'
 

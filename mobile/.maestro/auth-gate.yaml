@@ -18,26 +18,26 @@ name: MaybeSitter sign-in gate
     id: 'language-continue'
 
 # Arabic is the default language, so the sign-in screen reads «أهلاً فيك».
-- assertVisible: 'أهلاً فيك بـMaybeSitter'
-- assertVisible: 'تابع بالإيميل'
+- assertVisible: 'مرحبًا بك في MaybeSitter'
+- assertVisible: 'المتابعة بالبريد الإلكتروني'
 # The app itself must not be behind it.
 - assertNotVisible: 'اليوم'
 - assertNotVisible: 'احكيها'
 
 # A deep link straight at Today still lands on sign-in.
 - openLink: maybesitter://today
-- assertVisible: 'أهلاً فيك بـMaybeSitter'
+- assertVisible: 'مرحبًا بك في MaybeSitter'
 - assertNotVisible: 'احكيها'
 
 # The email flow opens, and closes back to the provider list.
-- tapOn: 'تابع بالإيميل'
-- assertVisible: 'الإيميل'
+- tapOn: 'المتابعة بالبريد الإلكتروني'
+- assertVisible: 'البريد الإلكتروني'
 - assertVisible: 'كلمة السر'
 - tapOn: 'رجوع'
-- assertVisible: 'أهلاً فيك بـMaybeSitter'
+- assertVisible: 'مرحبًا بك في MaybeSitter'
 
 # Password reset asks for an address and nothing else.
-- tapOn: 'تابع بالإيميل'
+- tapOn: 'المتابعة بالبريد الإلكتروني'
 - tapOn: 'نسيت كلمة السر؟'
-- assertVisible: 'عيّد ضبط كلمة السر'
+- assertVisible: 'إعادة تعيين كلمة السر'
 - assertNotVisible: 'كلمة السر'

@@ -22,11 +22,11 @@ name: Today, and the actions on a commitment
 - tapOn: 'احكيها'
 - tapOn: 'أو اكتب'
 - inputText: 'ذكّرني أسلّم التقرير بكرا الساعة 3'
-- tapOn: 'فهمها'
+- tapOn: 'تحليل'
 # The review screen says nothing has been saved yet; confirming is what saves.
 - assertVisible: 'هذا اقتراح. لم يتغيّر أي شيء بعد.'
 - tapOn:
-    text: 'أكّد.*'
+    text: 'تأكيد.*'
 
 # ── It is on the day, in a group ───────────────────────────────────
 - tapOn: 'اليوم'
@@ -39,14 +39,14 @@ name: Today, and the actions on a commitment
 - assertVisible: 'رجوع'
 - tapOn:
     id: 'details-postpone'
-- assertVisible: 'إمتى نرجّعها؟'
+- assertVisible: 'متى نعيده؟'
 # Each preset shows the instant it resolves to, not just its name.
 - assertVisible:
     id: 'postpone-when-oneHour'
 - tapOn:
     id: 'postpone-oneHour'
-- assertVisible: 'تمام. أجّلناها.'
-- tapOn: 'تمام'
+- assertVisible: 'تم التأجيل.'
+- tapOn: 'حسنًا'
 
 # ── Edit the title ─────────────────────────────────────────────────
 - tapOn:
@@ -76,4 +76,4 @@ name: Today, and the actions on a commitment
 - assertVisible: 'بدك تحذفها؟'
 - tapOn:
     id: 'confirm-delete'
-- assertVisible: 'انحذفت.'
+- assertVisible: 'تم الحذف.'
