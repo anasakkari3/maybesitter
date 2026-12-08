@@ -12,6 +12,7 @@
  *  - the undo window holds the delete, and **leaving the screen commits it** —
  *    a delete that silently did not happen is the worse of the two failures.
  */
+import { ToastHost } from '../../../ui/toast';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react-native';
@@ -193,7 +194,7 @@ async function show(node: React.ReactNode) {
     <SafeAreaProvider initialMetrics={METRICS}>
       <AppProvider>
         <AuthProvider repository={repository} isDevBundle={false}>
-          <QueryClientProvider client={client}>{node}</QueryClientProvider>
+          <QueryClientProvider client={client}>{node}<ToastHost /></QueryClientProvider>
         </AuthProvider>
       </AppProvider>
     </SafeAreaProvider>,
@@ -352,7 +353,11 @@ describe('delete, and the five seconds after it', () => {
     await fireEvent.press(screen.getByTestId('memory-screen-delete-mem_told'));
 
     expect(screen.queryByTestId('memory-screen-item-mem_told')).toBeNull();
-    expect(screen.queryByTestId('memory-undo-bar')).not.toBeNull();
+    // QA v3 V3-F26-06: the app's own toast, where every undo is — not a line
+    // inside the scroller, which drew it far above the screen (y = -924).
+    expect(screen.queryByTestId('memory-undo-bar')).toBeNull();
+    expect(screen.getByTestId('toast-text').props.children).toBe(en.memoryDeletedNotice);
+    expect(screen.queryByTestId('toast-undo-button')).not.toBeNull();
     expect(profileEndpoints.deleteMemory).not.toHaveBeenCalled();
   });
 
@@ -362,7 +367,7 @@ describe('delete, and the five seconds after it', () => {
     await waitFor(() => expect(screen.queryByTestId('memory-screen-delete-mem_told')).not.toBeNull());
 
     await fireEvent.press(screen.getByTestId('memory-screen-delete-mem_told'));
-    await fireEvent.press(screen.getByTestId('memory-undo'));
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
 
     expect(screen.queryByTestId('memory-screen-item-mem_told')).not.toBeNull();
     await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS * 2); });
@@ -407,7 +412,7 @@ describe('delete, and the five seconds after it', () => {
     await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS + 500); });
 
     expect(profileEndpoints.deleteMemory).toHaveBeenCalled();
-    expect(screen.queryByTestId('memory-undo-bar')).toBeNull();
+    expect(screen.queryByTestId('toast-undo-button')).toBeNull();
     expect(screen.queryByTestId('memory-screen-item-mem_told')).toBeNull();
   });
 
