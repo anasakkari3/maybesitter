@@ -1139,6 +1139,7 @@
   "planGeneratingSub": "حول مواعيدك، وضمن ساعاتك",
   "planWhyFallback": "رتّبناها حول مواعيدك وضمن ساعاتك.",
   "planItemFixed": "ثابت",
+  "planFixedClash": "{n, plural, two{التزامان ثابتان في الوقت نفسه: {time}} few{# التزامات ثابتة في الوقت نفسه: {time}} many{# التزامًا ثابتًا في الوقت نفسه: {time}} other{# التزام ثابت في الوقت نفسه: {time}}}",
   "planLengthUnknown": "المدة غير محددة",
   "planItemMovable": "قابل للنقل",
   "toastClose": "إغلاق",

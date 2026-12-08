@@ -1139,6 +1139,7 @@
   "planGeneratingSub": "Around your appointments, within your hours",
   "planWhyFallback": "Arranged around your appointments and within your hours.",
   "planItemFixed": "Fixed",
+  "planFixedClash": "{n, plural, other{# fixed items at the same time: {time}}}",
   "planLengthUnknown": "Length not set",
   "planItemMovable": "Can move",
   "toastClose": "Close",

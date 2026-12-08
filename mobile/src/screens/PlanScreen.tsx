@@ -39,7 +39,7 @@ import { editRefusalOf, unplacedReasonKey } from '../features/plan/reasons';
 import { canRegenerate, rebuildsLeft } from '../features/plan/regenerateCap';
 import { moveKeepingLength } from '../features/plan/optimisticEdit';
 import { useOneAtATime } from '../features/plan/oneAtATime';
-import { dayAfter, planRows, workingHoursOver } from '../features/plan/lateDay';
+import { dayAfter, fixedClash, planRows, workingHoursOver } from '../features/plan/lateDay';
 import { planBuildFailureOf } from '../features/goalPlan/planFailures';
 import { useM5bOn } from '../features/m5b/capabilities';
 import { PlanEnergy, PlanEnergyAsk } from '../features/m5b/energy';
@@ -309,6 +309,7 @@ function LoadedPlan({ plan, date, readOnly }: { plan: DailyPlan; date: string; r
     || rebuild.error instanceof QuotaExceededError;
   // The day in time order: placed work and what is pinned to a time (L5).
   const rows = useMemo(() => planRows(plan), [plan]);
+  const clash = useMemo(() => fixedClash(plan), [plan]);
   const m5bOn = useM5bOn();
   // At the cap, a plan whose reading changed says it stays as it is, and the
   // rebuild it can no longer have is not drawn (M5B-010).
@@ -444,6 +445,12 @@ function LoadedPlan({ plan, date, readOnly }: { plan: DailyPlan; date: string; r
         <Card pad={18}>
           <Txt size={14} color={p.mu} testID="plan-nothing-placed">{t.planNothingPlaced}</Txt>
         </Card>
+      ) : null}
+      {/* Two fixed things at one minute cannot both happen (V3-F14-02): one small line, no action. */}
+      {clash ? (
+        <Txt size={13} color={p.wm} testID="plan-fixed-clash">
+          {tr('planFixedClash', { n: clash.count, time: ltr(formatTime(new Date(clash.startsAt), { locale: lang, timeZone: zone })) })}
+        </Txt>
       ) : null}
       {rows.length > 0 ? (
         <View style={{ gap: 10 }}>

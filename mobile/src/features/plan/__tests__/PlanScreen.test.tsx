@@ -1138,6 +1138,23 @@ describe('what is pinned to a time today (L5)', () => {
     expect(screen.queryByTestId('plan-fixed-fx1')).not.toBeNull();
   });
 
+  // V3-F14-02: a lecture and a deadline both at 15:00 were drawn «ثابت» with no word.
+  it('says when two fixed rows start at the same time', async () => {
+    const HOMEWORK = { ...LATE, itemId: 'fx3', title: 'Homework due', blockId: null };
+    jest.spyOn(planEndpoints, 'getPlan').mockResolvedValue(planWith({ fixed: [DENTIST, LATE, HOMEWORK] }) as never);
+    await loaded();
+    const line = screen.getByTestId('plan-fixed-clash');
+    expect(String(line.props.children)).toMatch(/^2 fixed items at the same time: /);
+    // The clock, on the plan's own zone, as one left-to-right unit.
+    expect(String(line.props.children)).toMatch(/: \u2066\d{1,2}:\d{2}\u2069$/);
+  });
+
+  it('says nothing about a clash when the fixed rows start apart', async () => {
+    jest.spyOn(planEndpoints, 'getPlan').mockResolvedValue(planWith({ fixed: [DENTIST, LATE] }) as never);
+    await loaded();
+    expect(screen.queryByTestId('plan-fixed-clash')).toBeNull();
+  });
+
   it('says nothing is placed only when nothing is placed and nothing is pinned', async () => {
     jest.spyOn(planEndpoints, 'getPlan').mockResolvedValue(planWith({ scheduled: [], fixed: [] }) as never);
     await loaded();

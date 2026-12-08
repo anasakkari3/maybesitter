@@ -1142,6 +1142,7 @@
   "planGeneratingSub": "סביב הפגישות שלך, בתוך השעות שלך",
   "planWhyFallback": "סודר סביב הפגישות שלך ובתוך השעות שלך.",
   "planItemFixed": "קבוע",
+  "planFixedClash": "{n, plural, other{# פריטים קבועים באותה שעה: {time}}}",
   "planLengthUnknown": "משך לא ידוע",
   "planItemMovable": "אפשר להזיז",
   "toastClose": "סגירה",
