@@ -155,6 +155,7 @@ const TEXT_PAIRS: { name: string; fg: keyof ColorRoles; bg: keyof ColorRoles }[]
   { name: 'attention label on surface', fg: 'must', bg: 'surface' },
   { name: 'attention label on background', fg: 'must', bg: 'background' },
   { name: 'attention label on the raised surface', fg: 'must', bg: 'surfaceAlt' },
+  { name: 'today\'s weekday (attention) on the selected-day tint', fg: 'must', bg: 'brandContainer' },
   { name: 'muted text on the attention container', fg: 'textMuted', bg: 'mustContainer' },
   { name: 'muted text on the brand tint', fg: 'textMuted', bg: 'brandContainer' },
   { name: 'primary text on the raised surface', fg: 'textPrimary', bg: 'surfaceAlt' },
