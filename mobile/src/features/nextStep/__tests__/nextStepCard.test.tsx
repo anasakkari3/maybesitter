@@ -22,6 +22,14 @@ import ar from '../../../i18n/locales/ar.json';
 import * as nextStepEndpoints from '../../../api/endpoints/nextStep';
 import type { CommitmentView } from '../../commitments/model';
 import { deviceTimeZone } from '../../../i18n/timezone';
+import * as commitmentEndpoints from '../../../api/endpoints/commitments';
+import { ToastHost } from '../../../ui/toast';
+import { flushPendingCommits, pendingCommitCount } from '../../../state/undoWindow';
+
+/** Sends what the toast's «رجّعها» window holds (QA v3, owner decision A). */
+async function releaseHeld(): Promise<void> {
+  await act(async () => { await flushPendingCommits(); });
+}
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -69,7 +77,8 @@ beforeEach(() => {
   setAuthRepository(repository);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await flushPendingCommits();
   client.clear();
   resetAuthForTests();
   jest.restoreAllMocks();
@@ -83,7 +92,7 @@ async function show(data: unknown = response(), lookup?: ReadonlyMap<string, Com
     <SafeAreaProvider initialMetrics={METRICS}>
       <AppProvider>
         <AuthProvider repository={repository} isDevBundle={false}>
-          <QueryClientProvider client={client}><NextStepCard lookup={lookup} /></QueryClientProvider>
+          <QueryClientProvider client={client}><NextStepCard lookup={lookup} /><ToastHost /></QueryClientProvider>
         </AuthProvider>
       </AppProvider>
     </SafeAreaProvider>,
@@ -257,6 +266,7 @@ describe('one tap is one decision', () => {
     const decide = mockDecision();
     await show();
     await fireEvent.press(screen.getByTestId('next-step-accept'));
+    await releaseHeld();
     await waitFor(() => expect(decide).toHaveBeenCalled());
     const sent = decide.mock.calls[0]![0] as { proposal: { proposalId: string }; idempotencyKey: string };
     expect(sent.proposal.proposalId).toBe('p-1');
@@ -276,6 +286,7 @@ describe('one tap is one decision', () => {
       await fireEvent.press(button);
       await fireEvent.press(button);
     });
+    await releaseHeld();
     await waitFor(() => expect(decide).toHaveBeenCalled());
     expect(decide).toHaveBeenCalledTimes(1);
   });
@@ -313,6 +324,7 @@ describe('when the proposal has moved', () => {
       .mockRejectedValue(new ConflictError('stale'));
     await show();
     await fireEvent.press(screen.getByTestId('next-step-accept'));
+    await releaseHeld();
     await waitFor(() => expect(screen.queryByTestId('next-step-stale')).not.toBeNull());
     expect(screen.queryByText(en.nextStepStale)).not.toBeNull();
     // Applying a decision the user made about a different suggestion is worse
@@ -517,11 +529,59 @@ describe('later, and when', () => {
   });
 });
 
+/*
+ * QA v3 V3-F09-01 and V3-F12-01 (owner decision A): «بلّش فيها» and «خلصتها»
+ * on the card offer the same «رجّعها» toast as everywhere else.
+ */
+describe('undo on the card', () => {
+  it('«بلّش فيها» shows started at once, says so with «رجّعها», and sends accept only when the window closes', async () => {
+    const decide = mockDecision();
+    await show();
+    await fireEvent.press(screen.getByTestId('next-step-accept'));
+    await waitFor(() => expect(screen.queryByTestId('next-step-started-note')).not.toBeNull());
+    expect(screen.getByTestId('toast-text').props.children).toBe(en.toastStarted);
+    expect(screen.queryByTestId('toast-undo')).not.toBeNull();
+    expect(decide).not.toHaveBeenCalled();
+    await releaseHeld();
+    await waitFor(() => expect(decide).toHaveBeenCalledTimes(1));
+    expect((decide.mock.calls[0]![0] as { decision: string }).decision).toBe('accept');
+  });
+
+  it('«رجّعها» after «بلّش فيها» brings back every answer and sends nothing', async () => {
+    const decide = mockDecision();
+    await show();
+    await fireEvent.press(screen.getByTestId('next-step-accept'));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
+    expect(pendingCommitCount()).toBe(0);
+    await waitFor(() => expect(screen.queryByTestId('next-step-started-note')).toBeNull());
+    expect(screen.queryByTestId('next-step-accept')).not.toBeNull();
+    expect(screen.queryByTestId('next-step-defer')).not.toBeNull();
+    await releaseHeld();
+    expect(decide).not.toHaveBeenCalled();
+  });
+
+  it('«خلصتها» says it is done with «رجّعها», which reopens the commitment', async () => {
+    mockDecision();
+    const reopen = jest.spyOn(commitmentEndpoints, 'actOnCommitment')
+      .mockResolvedValue({ data: { success: true, id: 'c-1', commitment: {} }, etag: 'W/"v3"' } as never);
+    await show();
+    await fireEvent.press(screen.getByTestId('next-step-done'));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    expect(screen.getByTestId('toast-text').props.children).toBe(en.toastDone);
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
+    await waitFor(() => expect(reopen).toHaveBeenCalled());
+    expect(reopen.mock.calls[0]![0]).toBe('c-1');
+    expect(reopen.mock.calls[0]![1]).toBe('reopen');
+  });
+});
+
 describe('the three answers up front (Stitch)', () => {
   it('«بلّش فيها» records accept — started, never done', async () => {
     const decide = mockDecision();
     await show();
     await fireEvent.press(screen.getByTestId('next-step-accept'));
+    await releaseHeld();
     await waitFor(() => expect(decide).toHaveBeenCalled());
     expect((decide.mock.calls[0]![0] as { decision: string }).decision).toBe('accept');
     await waitFor(() => expect(screen.queryByTestId('next-step-started-note')).not.toBeNull());
