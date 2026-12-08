@@ -18,7 +18,7 @@ import type { CommitmentView } from './model';
  *
  * Not a second set of accessibility copy. Two vocabularies for one row is how
  * they drift, and a screen reader saying "high priority" while the screen says
- * «لازم» is worse than a short label.
+ * «ضروري» is worse than a short label.
  */
 export interface RowStrings {
   todayGroupMust: string;

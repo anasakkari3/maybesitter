@@ -84,8 +84,8 @@ import { TodayHabits } from '../features/today/HabitsToday';
  *
  * ── The first screen (Stitch, 2026-10-02) ────────────────────────
  *
- * The conflict line when something clashes, the one next step, and «لازم»,
- * open. «مهم» and «حلو» fold to a line each that names their first item; the
+ * The conflict line when something clashes, the one next step, and «ضروري»,
+ * open. «مهم» and «إضافي» fold to a line each that names their first item; the
  * plan, today's habits, the weekly fixed time and what is finished come after. «مش هلّق»
  * asks when (the postpone sheet); the conflict line explains, it never
  * postpones. A football match is drawn with a ball, not a circle to tick.
@@ -347,7 +347,7 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
             </>
           ) : (
             <>
-              {/* FIRST SCREEN · the clash (if any), the one next step, «لازم». */}
+              {/* FIRST SCREEN · the clash (if any), the one next step, «ضروري». */}
               {conflict ? <ConflictLine conflict={conflict} onOpen={() => setConflictOpen(true)} /> : null}
 
               <PrimaryCard primary={model.primary} quietEndsAt={quietEndsAt} holding={holding} lookup={byId} strings={strings} timezone={timezone} lang={lang} busy={busy} onPostpone={setPostponeId} />
@@ -361,7 +361,7 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
 
               <Group kind="must" items={restGroups.must} timezone={timezone} lang={lang} busy={busy} football={football} />
 
-              {/* The plan, always present, always honest. Under «لازم» and
+              {/* The plan, always present, always honest. Under «ضروري» and
                   above the rest: the items it previews are taken out of those
                   groups, so below them it would land under the finished ones. */}
               <TodayPlanRow row={model.plan} preview={preview} />
@@ -695,8 +695,8 @@ function importanceInk(importance: CommitmentView['importance'], p: ReturnType<t
 }
 
 /**
- * One importance group (Stitch). «لازم» is always open: it is part of the
- * first screen. «مهم» and «حلو» fold to one line — their chip, the first
+ * One importance group (Stitch). «ضروري» is always open: it is part of the
+ * first screen. «مهم» and «إضافي» fold to one line — their chip, the first
  * item and its time, and how many more — and open on a tap.
  */
 /** Opens Today's postpone sheet for a row (M4b R3.3). */
@@ -918,7 +918,7 @@ function LaterRow({ item, first, timezone, lang }: { item: CommitmentView; first
 /**
  * Done and dropped, collapsed. No time on these rows: when a thing was due
  * stopped mattering the moment it was resolved. Both are finished and both
- * collapse, but the row says which: «أسقطه بوعي» carries the same weight as
+ * collapse, but the row says which: «إلغاء عن قصد» carries the same weight as
  * «تمّت», and folding a deliberate drop into "done" would erase a decision.
  */
 function FinishedGroup({ items }: { items: CommitmentView[] }) {

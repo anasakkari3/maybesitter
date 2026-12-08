@@ -4,7 +4,7 @@ import { decideReschedule, getReschedule } from '../../api/endpoints/reschedule'
 import { useUid } from '../../api/queries';
 
 /**
- * Under `commitments`, so everything that moves a commitment (done, «لسّا», a
+ * Under `commitments`, so everything that moves a commitment (done, «ليس بعد», a
  * plan change) refreshes the card with it.
  */
 export const rescheduleKey = (uid: string) => ['user', uid, 'commitments', 'reschedule'] as const;

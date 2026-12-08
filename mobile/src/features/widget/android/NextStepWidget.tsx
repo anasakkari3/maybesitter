@@ -44,7 +44,7 @@ export type NextStepWidgetProps = {
 const c = (value: string) => value as ColorProp;
 
 function importanceColor(item: WidgetItem, roles: ColorRoles): ColorProp {
-  // The app's chips (`priorityTagKind`): «لازم» the accent, «مهم» coral.
+  // The app's chips (`priorityTagKind`): «ضروري» the accent, «مهم» coral.
   if (item.priority === 'must') return c(roles.brand);
   if (item.priority === 'should') return c(roles.must);
   return c(roles.textMuted);

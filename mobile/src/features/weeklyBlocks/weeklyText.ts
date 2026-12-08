@@ -9,7 +9,7 @@
  * ── Three shapes ──────────────────────────────────────────────────
  *
  *   all seven            «كل يوم»
- *   three+ in a row      «من الأحد للخميس» — a working week read out as five
+ *   three+ in a row      «من الأحد إلى الخميس» — a working week read out as five
  *                        names is a sentence nobody says
  *   anything else        «كل سبت», «كل أحد وسبت», «كل أحد، ثلاثاء وخميس»
  *
@@ -20,7 +20,7 @@
  * ── Hours ─────────────────────────────────────────────────────────
  *
  * On screen the hours are one left-to-right unit (`formatClockRange`), so an
- * Arabic line cannot show «16:00–10:00». Read aloud they are «من 10:00 لـ
+ * Arabic line cannot show «16:00–10:00». Read aloud they are «من 10:00 إلى
  * 16:00» (`wbA11yTime`): a screen reader pronounces a dash between two times
  * as a minus, or not at all.
  */
@@ -45,7 +45,7 @@ function isRun(days: readonly number[]): boolean {
   return days.every((day, index) => index === 0 || day === days[index - 1]! + 1);
 }
 
-/** «كل سبت» / «من الأحد للخميس» / «كل يوم». Empty for no valid day. */
+/** «كل سبت» / «من الأحد إلى الخميس» / «كل يوم». Empty for no valid day. */
 export function weekdaysPhrase(weekdays: readonly number[], lang: Lang): string {
   const t = strings[lang];
   const days = normalized(weekdays);
@@ -71,7 +71,7 @@ export function weeklyLine(block: WeeklyShape, lang: Lang, options: { withTitle?
   return parts.join(' · ');
 }
 
-/** «تدريب، كل سبت، من 10:00 لـ 16:00» — what VoiceOver and TalkBack read. */
+/** «تدريب، كل سبت، من 10:00 إلى 16:00» — what VoiceOver and TalkBack read. */
 export function weeklyA11yLabel(block: WeeklyShape, lang: Lang, options: { withTitle?: boolean } = {}): string {
   const t = strings[lang];
   const parts = [weekdaysPhrase(block.weekdays, lang), fill(t.wbA11yTime, { start: block.start, end: block.end })];

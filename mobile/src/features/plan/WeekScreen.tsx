@@ -36,7 +36,7 @@ import { ProductPage } from '../../ui/product';
  * the screen forgets the unsaved decisions, which is what a suggestion is.
  *
  * «مش بالأيام اللي بحفظها» / "Not in days I save" is deliberately not
- * «أسقطه بوعي»: it keeps a step out of the days saved from this screen and
+ * «إلغاء عن قصد»: it keeps a step out of the days saved from this screen and
  * changes nothing about the commitment. It is screen-only, so its words
  * promise no more than that — a morning plan may still offer the step.
  *

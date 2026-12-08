@@ -47,8 +47,9 @@ syntax leaks on Hermes. Plain substitutions that do not inflect still use
 `fill()`.
 
 Arabic product copy follows [ARABIC_STYLE_GUIDE.md](./ARABIC_STYLE_GUIDE.md).
-It records the simple-MSA baseline, the small set of Levantine forms, canonical
-button labels, terminology, and the ban on developer notes in user copy.
+It records the simplified-MSA register (no dialect, since 2026-12-08), the one
+voice, canonical button labels, the locked glossary, the product's contract
+words, and the ban on developer notes in user copy.
 
 ## Digits
 

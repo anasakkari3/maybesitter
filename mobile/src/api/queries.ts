@@ -414,7 +414,7 @@ export function useUpcoming(options: { referenceTime?: string } = {}) {
 
 /**
  * «ما اتصرّفت فيها» (lane E2): what Today's quiet entry counts and the place's
- * screen lists. Done, a new date and «أسقطه بوعي» are `useCommitmentAction`.
+ * screen lists. Done, a new date and «إلغاء عن قصد» are `useCommitmentAction`.
  */
 export function useUnhandled() {
   const uid = useUid();

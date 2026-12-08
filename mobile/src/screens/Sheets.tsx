@@ -692,7 +692,7 @@ const LEVEL_LABEL = (t: Strings): Record<PriorityLevel, string> => ({
  *
  * Dropping on purpose and deleting are deliberately not the same button and
  * not the same sentence: one keeps the commitment in the user's history and
- * the other does not, and that difference is the whole reason «أسقطه بوعي»
+ * the other does not, and that difference is the whole reason «إلغاء عن قصد»
  * exists in this product. Round 2 asked both in a centred dialog; the Stitch
  * redesign asks them in a sheet over the details screen, each with its own
  * icon (an archive box for a drop, a bin for a deletion) and its own warm
