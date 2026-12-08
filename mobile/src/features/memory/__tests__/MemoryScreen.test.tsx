@@ -34,6 +34,10 @@ import { LANGUAGE_STORAGE_KEY } from '../../../i18n/language';
 import { ForbiddenError, NotFoundError, NetworkError } from '../../../api/errors';
 
 import * as profileEndpoints from '../../../api/endpoints/profile';
+import * as goalEndpoints from '../../../api/endpoints/goals';
+import * as habitEndpoints from '../../../api/endpoints/habits';
+import { flushPendingCommits } from '../../../state/undoWindow';
+import { forgetHiddenGoals } from '../../goals/goalDelete';
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -447,6 +451,74 @@ describe('delete, and the five seconds after it', () => {
 
     await waitFor(() => expect(screen.queryByTestId('memory-screen-item-mem_two')).not.toBeNull());
     expect(screen.queryByTestId('memory-screen-item-mem_told')).not.toBeNull();
+  });
+});
+
+// QA v3 V3-F22-12: a goal takes its plan's open steps and habits with it, so
+// its delete asks once, here as on the goal's own page.
+describe('a goal row asks once before it goes', () => {
+  const GOAL = item({ id: 'mem_goal', kind: 'goal', content: 'Run a marathon' });
+  beforeEach(() => {
+    forgetHiddenGoals();
+    listing([GOAL]);
+    jest.spyOn(goalEndpoints, 'getGoalExecution').mockResolvedValue({
+      success: true,
+      graph: {
+        version: 'v1', schema: 'goal-graph-v1', graphId: 'graph-1', goalMemoryId: 'mem_goal', scopeId: 'memory-user', language: 'en',
+        nodes: [{ nodeId: 'n-habit', kind: 'linked_habit', status: 'confirmed', habitId: 'habit-1' }],
+        edges: [], generatedAt: RECORDED, generation: 1,
+        provenance: { decompositionProposalId: 'proposal-1', decompositionOutcome: 'decomposed' },
+      },
+      progress: { scopeId: 'memory-user', goalMemoryId: 'mem_goal', confirmedCount: 0, completedCount: 0, nodes: [], derivedAt: RECORDED, period: null },
+    } as never);
+    jest.spyOn(habitEndpoints, 'listHabits').mockResolvedValue([{ habitId: 'habit-1', title: 'Run 5 km', status: 'active' }] as never);
+  });
+
+  it('opens the goal question instead of deleting at once', async () => {
+    jest.useFakeTimers();
+    await show(<MemoryScreen onBack={() => {}} />);
+    await waitFor(() => expect(screen.queryByTestId('memory-screen-delete-mem_goal')).not.toBeNull());
+
+    await fireEvent.press(screen.getByTestId('memory-screen-delete-mem_goal'));
+
+    await waitFor(() => expect(screen.queryByTestId('goal-delete-sheet')).not.toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('goal-delete-item-habit-1')).not.toBeNull());
+    expect(screen.queryByTestId('memory-screen-item-mem_goal')).not.toBeNull();
+    expect(screen.queryByTestId('toast-text')).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS * 2); });
+    expect(profileEndpoints.deleteMemory).not.toHaveBeenCalled();
+  });
+
+  it('keeping the habits hides the goal under the goal toast and sends the delete with them kept', async () => {
+    jest.useFakeTimers();
+    await show(<MemoryScreen onBack={() => {}} />);
+    await waitFor(() => expect(screen.queryByTestId('memory-screen-delete-mem_goal')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('memory-screen-delete-mem_goal'));
+    await waitFor(() => expect(screen.queryByTestId('goal-delete-keep-habits')).not.toBeNull());
+
+    await fireEvent.press(screen.getByTestId('goal-delete-keep-habits'));
+
+    expect(screen.queryByTestId('memory-screen-item-mem_goal')).toBeNull();
+    expect(screen.getByTestId('toast-text').props.children).toBe(en.toastGoalDeleted);
+    expect(profileEndpoints.deleteMemory).not.toHaveBeenCalled();
+    await act(async () => { jest.advanceTimersByTime(UNDO_WINDOW_MS); });
+    expect(profileEndpoints.deleteMemory).toHaveBeenCalledWith('mem_goal', { asUid: 'memory-user', keepHabits: true });
+  });
+
+  it('MemorySection: a goal asks the same question, then waits behind the undo toast', async () => {
+    await show(<MemorySection />);
+    await waitFor(() => expect(screen.queryByTestId('memory-delete-mem_goal')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('memory-delete-mem_goal'));
+
+    await waitFor(() => expect(screen.queryByTestId('goal-delete-confirm')).not.toBeNull());
+    expect(screen.queryByTestId('memory-delete-confirm-mem_goal')).toBeNull();
+    await fireEvent.press(screen.getByTestId('goal-delete-confirm'));
+
+    expect(screen.getByTestId('toast-text').props.children).toBe(en.toastGoalDeleted);
+    expect(screen.queryByTestId('memory-delete-mem_goal')).toBeNull();
+    expect(profileEndpoints.deleteMemory).not.toHaveBeenCalled();
+    await act(async () => { await flushPendingCommits(); });
+    expect(profileEndpoints.deleteMemory).toHaveBeenCalledWith('mem_goal', { asUid: 'memory-user' });
   });
 });
 
