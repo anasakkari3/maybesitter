@@ -13,7 +13,10 @@ export const trustResponseSchema = z.object({
     calendarConsent: z.boolean(),
     // The shared links' own switch (owner decision 2026-12-08); absent from an
     // older server, where the phone calendar's switch covered the links too.
-    icsConsent: z.boolean().optional(),
+    // The server answers a boolean; null (stored for links that follow the
+    // calendar) is accepted so a route that forgets the conversion never
+    // blanks the screen, and reads as absent (`linksConsentOf`).
+    icsConsent: z.boolean().nullish(),
     firstValueAt: isoDateTime.nullable(),
     quietMode: z.boolean(),
     revokedAt: isoDateTime.nullable(),
@@ -36,7 +39,7 @@ export const trustResponseSchema = z.object({
 
 export type TrustResponse = z.infer<typeof trustResponseSchema>;
 
-type CalendarSwitches = { readonly calendarConsent: boolean; readonly icsConsent?: boolean | undefined };
+type CalendarSwitches = { readonly calendarConsent: boolean; readonly icsConsent?: boolean | null | undefined };
 
 /**
  * The shared links' switch (owner decision 2026-12-08): its own when the

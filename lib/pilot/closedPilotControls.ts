@@ -43,7 +43,8 @@ export interface PilotTrustState {
    * which knows one calendar switch and sends `set_calendar_consent`, means by
    * it. Written only by an explicit `set_ics_consent`, or by the two-switch
    * app's `set_calendar_consent` with `keepLinks`; cleared back to null
-   * (`clear_ics_consent`) by a disconnect, a revoke, a resume and a delete.
+   * (`clear_ics_consent`) by a disconnect, a revoke, a resume and a delete,
+   * and from `true` by `set_calendar_consent` off without `keepLinks`.
    * Null rather than a missing key: Firestore merges nested maps, so a key
    * left out of a write would keep its old value.
    */
@@ -278,9 +279,15 @@ export function applyPilotTrustAction(state: PilotTrustState, action: PilotTrust
       // calendar switch turns the links off and on with it. The two-switch app
       // asks to keep them (`keepLinks`): their answer as it stands is written
       // down in this same write, so no other write can land between the two.
+      // Without `keepLinks`, "off" is an installed app's one switch, which
+      // means the links too: links pinned on go back to following it, so they
+      // stop now even if a two-switch app on another phone pinned them (delta
+      // review of #900). Links pinned off stay off, and "on" never touches
+      // the answer, so no switch brings back links the person turned off.
       return {
         ...state,
         ...(action.keepLinks === true && typeof state.icsConsent !== 'boolean' ? { icsConsent: icsConsentOf(state) } : {}),
+        ...(action.keepLinks !== true && !action.granted && state.icsConsent === true ? { icsConsent: null } : {}),
         calendarConsent: action.granted, updatedAt: action.at,
       };
     case 'set_ics_consent':

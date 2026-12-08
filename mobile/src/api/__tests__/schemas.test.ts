@@ -47,7 +47,7 @@ import {
 } from '../schemas/intelligence';
 import { meetingPrepResponseSchema } from '../schemas/meetings';
 import { nextStepDecisionResponseSchema, nextStepResponseSchema } from '../schemas/nextStep';
-import { pilotIncidentResponseSchema, trustResponseSchema } from '../schemas/trust';
+import { linksConsentOf, pilotIncidentResponseSchema, trustResponseSchema } from '../schemas/trust';
 import { habitChangedSchema } from '../schemas/habits';
 import {
   weeklyBlockChangedSchema,
@@ -1020,5 +1020,18 @@ describe('timeSpec.deadline (owner decision 2026-11-19)', () => {
   it('reads a value this build does not know, or none, as no limit — never as an unparseable row', () => {
     expect(timeSpecSchema.parse({ ...base, deadline: 'soft' }).deadline).toBeUndefined();
     expect(timeSpecSchema.parse(base).deadline).toBeUndefined();
+  });
+});
+
+describe('trust.icsConsent (delta review of #900)', () => {
+  // The server stores null for links that follow the calendar again, and
+  // answers a boolean. A route that forgets the conversion must not blank the
+  // screen: null parses, and reads as following the calendar's answer.
+  it('parses a null links answer and reads it as following the calendar', () => {
+    const state = fixture('trust.state') as { trust: Record<string, unknown> };
+    const parsed = trustResponseSchema.parse({ ...state, trust: { ...state.trust, calendarConsent: true, icsConsent: null } });
+    expect(parsed.trust.icsConsent).toBeNull();
+    expect(linksConsentOf(parsed.trust)).toBe(true);
+    expect(linksConsentOf({ ...parsed.trust, calendarConsent: false })).toBe(false);
   });
 });

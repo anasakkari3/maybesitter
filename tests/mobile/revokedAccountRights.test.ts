@@ -220,12 +220,16 @@ test('a revoked account brings itself back, with suggestions and learning still 
     const response = await resume(uid);
     assert.equal(response.status, 200, 'a revoked account could not bring itself back');
     assert.equal(auth!.lastForceRevocationCheck(), true);
-    const body = await response.json() as { success: boolean; trust: { revokedAt: string | null; recommendationConsent: boolean; analyticsConsent: boolean; calendarConsent: boolean } };
+    const body = await response.json() as { success: boolean; trust: { revokedAt: string | null; recommendationConsent: boolean; analyticsConsent: boolean; calendarConsent: boolean; icsConsent?: unknown } };
     assert.equal(body.success, true);
     assert.equal(body.trust.revokedAt, null);
     assert.equal(body.trust.recommendationConsent, false);
     assert.equal(body.trust.analyticsConsent, false);
     assert.equal(body.trust.calendarConsent, false);
+    // The resume stores the links answer as null (they follow the calendar
+    // again); the app is told the result, a boolean, as GET /pilot/trust does.
+    assert.equal((await readTrust(uid))?.icsConsent, null, 'fixture: the resume did not clear the links answer');
+    assert.equal(body.trust.icsConsent, false, 'the resume answered the links switch with something other than its boolean');
     assert.equal((await readTrust(uid))?.revokedAt, null);
 
     // The account answers again.

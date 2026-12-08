@@ -251,12 +251,12 @@ test('links consent: its own switch, following the calendar answer until it is s
   assert.equal(icsConsentOf(oldOff), false, 'an old app turning "Calendar" off stops the links too');
   const oldOn = applyPilotTrustAction(oldOff, { type: 'set_calendar_consent', granted: true, at: t3 });
   assert.equal(icsConsentOf(oldOn), true, 'and turning it back on brings them back');
-  // The two-switch app pins the links first, so the phone switch leaves them.
+  // The two-switch app pins the links, and its phone switch (`keepLinks`) leaves them.
   const t4 = new Date(Date.parse(AT) + 240_000).toISOString();
   const t5 = new Date(Date.parse(AT) + 300_000).toISOString();
   const pinned = applyPilotTrustAction(
     applyPilotTrustAction(oldOn, { type: 'set_ics_consent', granted: true, at: t4 }),
-    { type: 'set_calendar_consent', granted: false, at: t5 },
+    { type: 'set_calendar_consent', granted: false, at: t5, keepLinks: true },
   );
   assert.deepEqual([pinned.calendarConsent, icsConsentOf(pinned)], [false, true]);
   // Or in the same write, with `keepLinks`: the links' answer as it stands.
@@ -292,6 +292,36 @@ test('links consent: its own switch, following the calendar answer until it is s
   assert.equal(stopped.icsConsent, null);
   assert.equal(applyPilotTrustAction(stopped, { type: 'resume', at: later }).icsConsent, null);
   assert.equal(applyPilotTrustAction(pinned, { type: 'delete', at: later }).icsConsent, null);
+});
+
+// Delta review of #900: two devices. The new app pinned the links on; the
+// old app on the other phone has one calendar switch, and turning it off
+// must stop the links too. Turning it on never brings back links the person
+// turned off.
+test('links consent: an old app turning "Calendar" off stops links the new app pinned on, and never revives links turned off', () => {
+  const at = (minutes: number) => new Date(Date.parse(AT) + minutes * 60_000).toISOString();
+  const on = applyPilotTrustAction(createPilotTrustState('pilot-1', AT), { type: 'set_calendar_consent', granted: true, at: at(1) });
+
+  const pinnedOn = applyPilotTrustAction(on, { type: 'set_ics_consent', granted: true, at: at(2) });
+  const oldOff = applyPilotTrustAction(pinnedOn, { type: 'set_calendar_consent', granted: false, at: at(3) });
+  assert.equal(oldOff.icsConsent, null, 'an old app turning "Calendar" off left the pinned links answer in place');
+  assert.equal(icsConsentOf(oldOff), false, 'the links kept running after an old app turned "Calendar" off');
+  assert.equal(requirePilotTrustState(JSON.parse(JSON.stringify(oldOff))).icsConsent, null);
+  // Its own switch on again: the links follow it, as that app means.
+  assert.equal(icsConsentOf(applyPilotTrustAction(oldOff, { type: 'set_calendar_consent', granted: true, at: at(4) })), true);
+  // "On" writes nothing for the links: the answer the new app pinned stays.
+  assert.equal(applyPilotTrustAction(pinnedOn, { type: 'set_calendar_consent', granted: true, at: at(3) }).icsConsent, true, 'turning "Calendar" on rewrote the links answer');
+  // The new app's own phone switch still keeps them.
+  assert.equal(applyPilotTrustAction(pinnedOn, { type: 'set_calendar_consent', granted: false, at: at(3), keepLinks: true }).icsConsent, true);
+
+  // Links the person turned off stay off, whatever the old switch does.
+  const pinnedOff = applyPilotTrustAction(on, { type: 'set_ics_consent', granted: false, at: at(2) });
+  const offAgain = applyPilotTrustAction(pinnedOff, { type: 'set_calendar_consent', granted: false, at: at(3) });
+  assert.equal(offAgain.icsConsent, false, 'turning "Calendar" off forgot that the links were turned off');
+  const onAgain = applyPilotTrustAction(offAgain, { type: 'set_calendar_consent', granted: true, at: at(4) });
+  assert.equal(onAgain.icsConsent, false);
+  assert.equal(icsConsentOf(onAgain), false, 'turning "Calendar" on brought back links the person turned off');
+  assert.equal(icsConsentOf(applyPilotTrustAction(pinnedOff, { type: 'set_calendar_consent', granted: true, at: at(3) })), false);
 });
 
 // Review of #883: the operator's revoke is marked, and the account cannot undo it.

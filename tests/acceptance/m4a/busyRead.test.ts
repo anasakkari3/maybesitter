@@ -439,10 +439,17 @@ test('NAPI-A10.1: a feed reads paused, not ok, while the links switch is off, wh
     await consent(uid, true);
     await icsFeed(uid, 'feed1', 'ok', new Date().toISOString());
     assert.equal((await listIcsFeeds(uid))[0]!.status, 'ok');
-    await consent(uid, false);
+    // The two-switch app's phone switch (`keepLinks`) leaves the links.
+    await applyTrustAction(uid, { type: 'set_calendar_consent', granted: false, keepLinks: true, at: new Date().toISOString() });
     assert.equal((await listIcsFeeds(uid))[0]!.status, 'ok', 'the phone switch paused the links');
     await applyTrustAction(uid, { type: 'set_ics_consent', granted: false, at: new Date().toISOString() });
     assert.equal((await listIcsFeeds(uid))[0]!.status, 'paused');
+    // Delta review of #900: links pinned on, and an installed one-switch app
+    // on another phone turns "Calendar" off: that switch means the links too.
+    await applyTrustAction(uid, { type: 'set_ics_consent', granted: true, at: new Date().toISOString() });
+    assert.equal((await listIcsFeeds(uid))[0]!.status, 'ok');
+    await consent(uid, false);
+    assert.equal((await listIcsFeeds(uid))[0]!.status, 'paused', 'an old app\'s "Calendar" off left the pinned links running');
   } finally { end(); }
 });
 
