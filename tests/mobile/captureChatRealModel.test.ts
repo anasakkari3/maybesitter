@@ -1189,7 +1189,7 @@ test('a reply never claims a change and asks for it at once (the staging reply)'
   ] } as never;
   const { reply } = safeChatReply('تمام، خليت خطبة صاحبك الثاني يوم الجمعة الساعة ٧. أكّد من تحت.', { language: 'ar', proposal, updated: true, timezone: TZ });
   assert.doesNotMatch(reply, /الساعة ٧/, reply);
-  assert.match(reply, /في أي ساعة «خطبة صاحبي الثاني»؟$/);
+  assert.match(reply, /في أي ساعة تريد «خطبة صاحبي الثاني»؟$/);
   // A sentence about both items stands: it is true of the one that is settled.
   const both = safeChatReply('الأول الجمعة الساعة ٤ والثاني الجمعة. أكّد من تحت.', { language: 'ar', proposal, timezone: TZ }).reply;
   assert.match(both, /^الأول الجمعة الساعة ٤ والثاني الجمعة\./);

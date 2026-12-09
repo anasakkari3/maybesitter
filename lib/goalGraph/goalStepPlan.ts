@@ -377,6 +377,13 @@ type GoalShape = 'dated' | 'recurring' | 'open';
 
 interface TemplateStep {
   readonly title: string;
+  /**
+   * The wording the step's id is hashed from, when the title was reworded:
+   * the Arabic templates were Levantine until 2026-12-08, and a step the
+   * person already confirmed or dismissed keeps its id, so it is not offered
+   * again under its new words. Never shown.
+   */
+  readonly idTitle?: string;
   readonly suggestedAs: GoalStepSuggestedKind;
   readonly suggestedWhen: GoalStepSuggestedWhen | null;
   readonly durationMinutes?: number;
@@ -385,19 +392,19 @@ interface TemplateStep {
 const TEMPLATES: Readonly<Record<GoalStepLanguage, Readonly<Record<GoalShape, readonly TemplateStep[]>>>> = {
   ar: {
     dated: [
-      { title: 'قسّم «{goal}» إلى ثلاث مراحل، لكل مرحلة موعد', suggestedAs: 'commitment', suggestedWhen: 'this_week' },
-      { title: 'اختر أول مرحلة من «{goal}» وما يجب إنجازه فيها', suggestedAs: 'commitment', suggestedWhen: 'this_week' },
-      { title: 'اعمل على «{goal}» عدة مرات في الأسبوع', suggestedAs: 'habit', suggestedWhen: null },
+      { title: 'قسّم «{goal}» إلى ثلاث مراحل، لكل مرحلة موعد', idTitle: 'قسّم «{goal}» لتلات مراحل، ولكل مرحلة موعد', suggestedAs: 'commitment', suggestedWhen: 'this_week' },
+      { title: 'اختر أول مرحلة من «{goal}» وما يجب إنجازه فيها', idTitle: 'اختار أول مرحلة من «{goal}» وشو لازم يخلص فيها', suggestedAs: 'commitment', suggestedWhen: 'this_week' },
+      { title: 'اعمل على «{goal}» عدة مرات في الأسبوع', idTitle: 'اشتغل على «{goal}» كم مرة بالأسبوع', suggestedAs: 'habit', suggestedWhen: null },
     ],
     recurring: [
-      { title: 'جهّز ما تحتاج إليه لـ«{goal}»', suggestedAs: 'commitment', suggestedWhen: 'today' },
-      { title: 'خصّص وقتًا لـ«{goal}» عدة مرات في الأسبوع', suggestedAs: 'habit', suggestedWhen: null },
-      { title: 'حدّد كيف ستعرف أنك تقدّمت في «{goal}» بعد شهر', suggestedAs: 'commitment', suggestedWhen: 'this_month' },
+      { title: 'جهّز ما تحتاج إليه لـ«{goal}»', idTitle: 'جهّز اللي بتحتاجه لـ«{goal}»', suggestedAs: 'commitment', suggestedWhen: 'today' },
+      { title: 'خصّص وقتًا لـ«{goal}» عدة مرات في الأسبوع', idTitle: 'خصّص وقت لـ«{goal}» كم مرة بالأسبوع', suggestedAs: 'habit', suggestedWhen: null },
+      { title: 'حدّد كيف ستعرف أنك تقدّمت في «{goal}» بعد شهر', idTitle: 'قرّر كيف بتعرف إنك تقدّمت بـ«{goal}» بعد شهر', suggestedAs: 'commitment', suggestedWhen: 'this_month' },
     ],
     open: [
-      { title: 'اكتب ما يعنيه إنجاز «{goal}» بالنسبة إليك', suggestedAs: 'commitment', suggestedWhen: 'this_week' },
-      { title: 'اختر خطوة أولى صغيرة لـ«{goal}» واعمل عليها ربع ساعة', suggestedAs: 'commitment', suggestedWhen: 'today', durationMinutes: 15 },
-      { title: 'اعمل على «{goal}» قليلًا عدة مرات في الأسبوع', suggestedAs: 'habit', suggestedWhen: null },
+      { title: 'اكتب ما يعنيه إنجاز «{goal}» بالنسبة إليك', idTitle: 'اكتب شو يعني إنك خلّصت «{goal}»', suggestedAs: 'commitment', suggestedWhen: 'this_week' },
+      { title: 'اختر خطوة أولى صغيرة لـ«{goal}» واعمل عليها ربع ساعة', idTitle: 'اختار أول خطوة صغيرة لـ«{goal}» واشتغل عليها ربع ساعة', suggestedAs: 'commitment', suggestedWhen: 'today', durationMinutes: 15 },
+      { title: 'اعمل على «{goal}» قليلًا عدة مرات في الأسبوع', idTitle: 'اشتغل على «{goal}» شوي كم مرة بالأسبوع', suggestedAs: 'habit', suggestedWhen: null },
     ],
   },
   he: {
@@ -486,7 +493,7 @@ export function templateGoalSteps(goalText: string, language: GoalStepLanguage):
   return Object.freeze(TEMPLATES[language][shape].map((template) => {
     const title = template.title.replace('{goal}', goal);
     return Object.freeze({
-      stepId: goalStepIdFor('template', title),
+      stepId: goalStepIdFor('template', (template.idTitle ?? template.title).replace('{goal}', goal)),
       title,
       suggestedAs: template.suggestedAs,
       suggestedWhen: template.suggestedWhen,

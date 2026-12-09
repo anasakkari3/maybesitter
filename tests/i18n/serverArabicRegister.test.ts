@@ -14,7 +14,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { arabicDialectMarkers, hasDialectArabic } from '../../lib/i18n/arabicRegister.ts';
+import { arabicDialectMarkers, arabicVoiceMarkers, hasDialectArabic } from '../../lib/i18n/arabicRegister.ts';
 import { ARABIC_CHAT_COPY } from '../../lib/services/captureChat/chatReply.ts';
 import { cardWhen, clashSentence } from '../../lib/services/captureChat/chatWhy.ts';
 import { EDIT_APPLIED_REPLY, editTurns } from '../../lib/services/captureBoundary/structuredEdit.ts';
@@ -101,6 +101,13 @@ test('every fixed Arabic sentence the server sends is simplified MSA, with no di
   assert.deepEqual(found, []);
 });
 
+test('every fixed Arabic sentence speaks as «نحن» or impersonally, never as «أنا»', () => {
+  const found = serverArabic()
+    .map(({ where, text }) => ({ where, text, markers: arabicVoiceMarkers(text) }))
+    .filter(({ markers }) => markers.length > 0);
+  assert.deepEqual(found, []);
+});
+
 test('the sentences are really read: the collection is not empty and holds Arabic', () => {
   const all = serverArabic();
   assert.ok(all.length > 60, `only ${all.length} sentences collected`);
@@ -146,6 +153,12 @@ test('the marker check refuses each kind of dialect and passes plain MSA', () =>
     'إيمتى بدك «الطبيب»؟ احكيلي اليوم والساعة.',
     'غالباً بتخلّص أشغالك بين 09:00 و12:00.',
     'تقويمك بيقول إنك مشغول اليوم الساعة 17:00.',
+    // review of #909: the parts of the day, the card, «من تحت», «نص ساعة»
+    'الصبح ولا المسا؟',
+    'بتلاقيه بالكرت.',
+    'عدّله من تحت.',
+    'خصّص نص ساعة.',
+    'عم نجهّز القائمة.',
   ];
   for (const text of refused) assert.equal(hasDialectArabic(text), true, `not caught: ${text}`);
 
@@ -163,6 +176,25 @@ test('the marker check refuses each kind of dialect and passes plain MSA', () =>
     'وضع الهدوء مفعّل منذ منتصف الليل في المنزل.',
     'احكيها',
     'بيانات حسابك بتاريخ اليوم بين 9 و10.',
+    // review of #909: MSA that shares letters with a marker
+    'زيارة عم أحمد يوم الجمعة.',
+    'اتصل بعم يوسف.',
+    'تحت الطاولة كتاب.',
+    'راجع النصّ أدناه.',
+    'نصف ساعة صباحًا أو في المساء.',
+    'الصباح هادئ.',
+    'بطاقة الهوية.',
   ];
   for (const text of passed) assert.deepEqual(arabicDialectMarkers(text), [], `wrongly caught: ${text}`);
+});
+
+test('the voice check refuses the first person singular and passes «نحن» and the impersonal', () => {
+  for (const text of ['أنا هنا.', 'انا هنا لمساعدتك.', 'سأضيفه الآن.', 'لا أستطيع المساعدة في هذا.']) {
+    assert.notDeepEqual(arabicVoiceMarkers(text), [], `not caught: ${text}`);
+  }
+  for (const text of ['نحن هنا.', 'سنجهّزه لتأكيده.', 'لا يمكننا المساعدة في هذا.', 'يمكنك سؤالنا.', 'أنابيب المياه.', 'سألناك عن الساعة.']) {
+    assert.deepEqual(arabicVoiceMarkers(text), [], `wrongly caught: ${text}`);
+  }
+  // Not dialect: a goal step the model writes is not asked for again for it.
+  assert.equal(hasDialectArabic('سأضيفه الآن.'), false);
 });

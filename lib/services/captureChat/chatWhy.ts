@@ -280,7 +280,7 @@ const WHEN: Readonly<Record<ChatLanguage, { at: string; range: string }>> = {
 const CLASH_SENTENCE: Readonly<Record<ChatLanguage, { named: string; busy: string }>> = {
   ar: {
     named: 'يتعارض «{item}» مع «{other}» {when}.',
-    busy: 'يُظهر تقويمك أن وقتك محجوز {when}، في وقت «{item}» نفسه.',
+    busy: 'يُظهر تقويمك أنك مشغول {when}، في وقت «{item}» نفسه.',
   },
   en: {
     named: '"{item}" clashes with "{other}" {when}.',

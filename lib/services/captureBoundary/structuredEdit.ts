@@ -114,7 +114,7 @@ function seedResult(summary: string): ExtractionResult {
 export const EDIT_APPLIED_REPLY: Readonly<Record<CaptureAppLocale, string>> = Object.freeze({
   en: 'Updated. Review the list and confirm below.',
   he: 'עודכן. אפשר לבדוק את הרשימה ולאשר למטה.',
-  ar: 'تم التعديل. راجع القائمة وأكّدها في الأسفل.',
+  ar: 'تم التعديل. راجع القائمة وأكّدها أدناه.',
 });
 
 /** The chat's display pair for an edit made on a card: what was changed, and the reply. */

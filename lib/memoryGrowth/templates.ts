@@ -21,7 +21,7 @@ export const KEPT_SUGGESTION_LANGUAGES: readonly KeptSuggestionLanguage[] = ['en
 
 export const KEPT_SUGGESTION_CONTENT: Readonly<Record<KeptSuggestionLanguage, string>> = Object.freeze({
   en: 'You often finish things between {start} and {end}.',
-  ar: 'تنهي أعمالك في الغالب بين {start} و{end}.',
+  ar: 'تنهي التزاماتك في الغالب بين {start} و{end}.',
   he: 'לרוב דברים מסתיימים אצלך בין {start} ל-{end}.',
 });
 

@@ -21,6 +21,12 @@
  * Diacritics are stripped before matching, so «بدّك» and «بدك» are one word.
  */
 
+/** Names that follow «عم» as "uncle", so «عم أحمد» is not the progressive «عم». */
+const UNCLE_NAMES: readonly string[] = Object.freeze([
+  'أحمد', 'احمد', 'أسامة', 'اسامة', 'أكرم', 'أنس', 'أيمن', 'أمين', 'إبراهيم', 'ابراهيم', 'يوسف', 'يحيى', 'يزن', 'ياسر', 'يعقوب',
+  'تامر', 'توفيق', 'نبيل', 'نادر', 'ناصر', 'نزار', 'نعيم', 'بسام', 'باسم', 'بشير', 'بلال',
+]);
+
 /** Arabic letters, without the harakat (those are stripped first). */
 const L = '\\u0621-\\u063A\\u0641-\\u064A';
 const DIACRITICS = /[ً-ْٰ]/g;
@@ -40,6 +46,9 @@ export const DIALECT_WORDS: readonly string[] = Object.freeze([
   'إيمتى', 'ايمتى', 'إشيا', 'احكيلي', 'بالزبط', 'عالساعة', 'ونص', 'ضل', 'ضلوا', 'لحال', 'أكتر', 'الجاي',
   // …and the goal-step answers recorded in Levantine (CL3, 2026-09-26).
   'بلش', 'حدا', 'حلو', 'حلوة',
+  // …and the parts of the day and the card the old replies said («الصبح ولا المسا», «من الكرت»).
+  // Whole words: «المساء» and «الصباح» are MSA and do not match.
+  'الصبح', 'بالصبح', 'المسا', 'بالمسا', 'كرت', 'الكرت', 'بالكرت', 'كروت', 'الكروت',
 ]);
 
 /** b-prefixed present tense («بتقدر», «بنحفظ»). */
@@ -66,8 +75,13 @@ const DIALECT: readonly { name: string; re: RegExp }[] = Object.freeze([
   { name: 'dialect word', re: word(DIALECT_WORDS) },
   { name: 'b- present tense', re: word(B_PRESENT) },
   { name: 'mn- first person plural', re: word(MN_PRESENT) },
-  // «عم بسمعك», «عم نجهّز»: the progressive particle before a verb.
-  { name: '«عم» + verb', re: new RegExp(`(?<![${L}])عم\\s+[بيتنأ][${L}]+`) },
+  // «عم بسمعك», «عم نجهّز»: the progressive particle before a present verb.
+  // Not «عم أحمد» (an uncle): a name after «عم» is not a verb.
+  { name: '«عم» + verb', re: new RegExp(`(?<![${L}])عم\\s+(?!(?:${UNCLE_NAMES.join('|')})(?![${L}]))[بيتنأ][${L}]{2,}`) },
+  // «نص ساعة»: MSA says «نصف ساعة». Only before «ساعة»: «النصّ» (the text) is MSA.
+  { name: '«نص» (half)', re: new RegExp(`(?<![${L}])[وب]?نص\\s+ساع[ةه](?![${L}])`) },
+  // «من تحت»: MSA says «أدناه». Only the phrase: «تحت» alone is MSA.
+  { name: '«من تحت»', re: new RegExp(`(?<![${L}])من\\s+تحت(?![${L}])`) },
   // «هالأسبوع», «بهالجلسة»: the spoken demonstrative prefix («هالة» is a word).
   { name: '«هال-» demonstrative', re: new RegExp(`(?<![${L}])[وفبل]?هال(?!ة(?![${L}])|ك(?![${L}]))[${L}]{2,}`) },
   // «تشوفه», «نشوف», «شوف»: the spoken verb for "see"; MSA copy says «ترى»/«اعرض».
@@ -84,6 +98,28 @@ const DIALECT: readonly { name: string; re: RegExp }[] = Object.freeze([
 export function arabicDialectMarkers(text: string): string[] {
   const plain = text.replace(DIACRITICS, '');
   return DIALECT.flatMap(({ name, re }) => {
+    const match = plain.match(re);
+    return match ? [`${name} «${match[0].trim()}»`] : [];
+  });
+}
+
+/**
+ * The app's voice (ARABIC_STYLE_GUIDE.md): «نحن» when the app acts, impersonal
+ * otherwise, never the first person singular («أنا هنا», «سأضيفه»). Kept apart
+ * from the dialect markers because it is not dialect: a goal step the model
+ * writes is not asked for again for it.
+ */
+const SINGULAR_VOICE: readonly { name: string; re: RegExp }[] = Object.freeze([
+  { name: 'first person «أنا»', re: new RegExp(`(?<![${L}])[وف]?[أا]نا(?![${L}])`) },
+  // Not «سأل» (to ask: «سألناك»).
+  { name: 'first person future «سأ-»', re: new RegExp(`(?<![${L}])[وف]?سأ(?!ل)[${L}]{2,}`) },
+  { name: 'first person «لا أستطيع»', re: new RegExp(`(?<![${L}])(?:لا|لن)\\s+(?:أستطيع|أقدر|أتمكن)(?![${L}])`) },
+]);
+
+/** Every first-person-singular marker in a text the app writes; empty in the app's voice. */
+export function arabicVoiceMarkers(text: string): string[] {
+  const plain = text.replace(DIACRITICS, '');
+  return SINGULAR_VOICE.flatMap(({ name, re }) => {
     const match = plain.match(re);
     return match ? [`${name} «${match[0].trim()}»`] : [];
   });

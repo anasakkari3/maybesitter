@@ -494,7 +494,7 @@ test('without the model, "make the dentist 5pm" is still read as an edit of the 
   const second = bodies[1]!;
   assert.equal(second.engine, 'rules');
   assert.deepEqual(second.proposal!.items.map((item) => item.title), [DENTIST_AR, SARA_AR], 'a third item appeared');
-  assert.equal(second.reply, 'تعذّر تطبيق التعديل الآن. عدّله من البطاقة في الأسفل.');
+  assert.equal(second.reply, 'تعذّر تطبيق التعديل الآن. عدّله من القائمة أدناه.');
 });
 
 test('a model reply in the person’s English is not the app’s language: the Arabic template replaces it', async () => {

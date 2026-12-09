@@ -711,6 +711,8 @@ const foldToken = (word: string): string => normalizeForInjectionScan(word).toLo
 const YES_WORDS: ReadonlySet<string> = new Set([
   'اه', 'آه', 'اها', 'ايوه', 'أيوه', 'ايوا', 'أيوا', 'ايه', 'إيه', 'اي', 'أي', 'نعم', 'اكيد', 'أكيد', 'ماشي', 'تمام', 'طيب',
   'يلا', 'يالله', 'اوكي', 'أوكي', 'اوك', 'موافق', 'موافقة', 'زابط', 'مزبوط', 'بزبط', 'منيح', 'ممتاز', 'صح', 'ياريت',
+  // The yes of the app's own simplified MSA (2026-12-08), beside the dialect's above.
+  'أجل', 'اجل', 'حسنا', 'حسنًا', 'بالتأكيد', 'بالتاكيد',
   'yes', 'yeah', 'yep', 'yup', 'sure', 'ok', 'okay', 'alright', 'fine', 'perfect', 'great',
   'כן', 'בטח', 'סבבה', 'אוקיי', 'אוקי', 'בסדר', 'יאללה', 'מעולה', 'ברור', 'נכון',
 ].map(foldToken));
@@ -719,6 +721,7 @@ const YES_WORDS: ReadonlySet<string> = new Set([
 const YES_FILLER: ReadonlySet<string> = new Set([
   'please', 'do', 'it', 'that', 'go', 'ahead', 'sounds', 'good', 'thanks', 'thank', 'you', 'works', 'for', 'me', 'lets', "let's",
   'خليها', 'خليه', 'هيك', 'بليز', 'لو', 'سمحت', 'شكرا', 'يعطيك', 'العافية', 'العافيه', 'هاد', 'هاي', 'احسن', 'أحسن', 'منها', 'والله',
+  'من', 'فضلك', 'فضلكِ',
   'תודה', 'בבקשה', 'ככה', 'עדיף', 'זה',
 ].map(foldToken));
 

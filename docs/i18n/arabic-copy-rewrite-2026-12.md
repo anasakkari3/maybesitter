@@ -2404,6 +2404,26 @@ input; the goal-step register check is turned round (a step in dialect is asked 
 `tests/i18n/serverArabicRegister.test.ts` runs every fixed server sentence through the same dialect markers as
 the app's `arabicRegister.test.ts` (`lib/i18n/arabicRegister.ts`).
 
+**Review of #909 (2026-12-09).** A second pass after the independent review:
+
+| Where | Before | After |
+| --- | --- | --- |
+| `lib/services/nextStepPreparation.ts` (the next-step card, missed above) | «حضّر لامتحان رياضيات» | «استعدّ لامتحان رياضيات» |
+| `chatReply.ts` `day` / `hour` questions | «في أي يوم «X»؟» / «في أي ساعة «X»؟» | «في أي يوم تريد «X»؟» / «في أي ساعة تريد «X»؟» |
+| `chatReply.ts` `unresolved` | «فهمنا. يمكننا لاحقًا تحويل ذلك…» | «فهمنا ما تقصده. يمكننا لاحقًا تحويله…» |
+| `chatReply.ts` `edit_failed`, `goalLinkOne`/`goalLinkMany` | «…من البطاقة (في الأسفل)» | «…من القائمة أدناه» (the chat shows a list, not a card) |
+| `chatReply.ts` `goalSeed`, `structuredEdit.ts` edit reply | «في الأسفل» | «أدناه» (as the app's own keys) |
+| `chatWhy.ts` `busy`, `chatPrompt.ts` example | «أن وقتك محجوز» | «أنك مشغول» (glossary: busy = مشغول) |
+| `lib/memoryGrowth/templates.ts` | «تنهي أعمالك» | «تنهي التزاماتك» (glossary: commitment) |
+
+The Arabic goal-step templates keep the ids they had (`idTitle`, the old wording, is what the id is hashed
+from), so a step the person confirmed or dismissed is not offered again under its new words. The register
+check gained «الصبح», «المسا», «الكرت», «نص ساعة», «من تحت», and a separate voice check (`arabicVoiceMarkers`:
+«أنا», «سأ…», «لا أستطيع») that the server-template test applies; «عم» counts only before a verb, not before a
+name («عم أحمد»). The guards that read the model's Arabic (save claims, plan-note persistence, time questions,
+offers, clashes, reasons, the plain yes) learned the MSA forms; `tests/i18n/serverArabicReplyGuards.test.ts`
+pins each one.
+
 The mobile mirrors of these replies (`mobile/src/testing/captureChat.ts`, `mobile/src/api/__fixtures__/`)
 were left as the server writes them: they are a contract with the server, not app copy.
 

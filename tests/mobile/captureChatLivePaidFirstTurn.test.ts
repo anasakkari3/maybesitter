@@ -130,7 +130,7 @@ const stableCases = new Map<string, {
   seeds: Array<{ kind: string; summary: string }>;
 }>([
   ['A1', {
-    reply: 'تمام، بدك تخسر وزن. أكّد من تحت. «بدي اخسر وزن» أقرب إلى هدف منه إلى موعد، لذلك يظهر وحده في الأسفل، ويمكنك الاحتفاظ به.',
+    reply: 'تمام، بدك تخسر وزن. أكّد من تحت. «بدي اخسر وزن» أقرب إلى هدف منه إلى موعد، لذلك يظهر وحده أدناه، ويمكنك الاحتفاظ به.',
     executedEngine: 'rule-based',
     items: [], seeds: [{ kind: 'possible_goal', summary: 'بدي اخسر وزن' }],
   }],

@@ -92,7 +92,7 @@ for (const arm of NEXT_STEP_ARMS) {
       const proposal = await getLiveNextStep(state, liveContext(arm, AT_EXAM));
       assert.equal(proposal.state, 'ready');
       assert.equal(proposal.primaryStep?.purpose, 'prepare', `the step was ${JSON.stringify(proposal.primaryStep)}`);
-      assert.equal(proposal.primaryStep?.title, 'حضّر لامتحان رياضيات');
+      assert.equal(proposal.primaryStep?.title, 'استعدّ لامتحان رياضيات');
       // It opens the exam (and its «حضّرني») — and cannot rename it. «خلصتها»
       // is offered and marks the preparation done, never the exam
       // (tests/mobile/nextStepPrepDecisions.test.ts).
@@ -200,9 +200,9 @@ test('#2: an event is told from a task given an hour', () => {
 });
 
 test('#2: the preparation title reads as spoken Arabic, Hebrew and English', () => {
-  assert.equal(preparationTitle('عندي امتحان رياضيات', 'ar'), 'حضّر لامتحان رياضيات');
-  assert.equal(preparationTitle('الامتحان النهائي', 'ar'), 'حضّر للامتحان النهائي');
-  assert.equal(preparationTitle('React interview', 'ar'), 'حضّر لـReact interview');
+  assert.equal(preparationTitle('عندي امتحان رياضيات', 'ar'), 'استعدّ لامتحان رياضيات');
+  assert.equal(preparationTitle('الامتحان النهائي', 'ar'), 'استعدّ للامتحان النهائي');
+  assert.equal(preparationTitle('React interview', 'ar'), 'استعدّ لـReact interview');
   assert.equal(preparationTitle('I have an exam', 'en'), 'Prepare for exam');
   assert.equal(preparationTitle('Math exam', 'en'), 'Prepare for Math exam');
   assert.equal(preparationTitle('יש לי מבחן במתמטיקה', 'he'), 'להתכונן למבחן במתמטיקה');
@@ -329,7 +329,7 @@ const STILL_TASKS = [
 test('second review: going to an event is still the event; preparing for one is a task', () => {
   for (const title of ATTENDED_EVENTS) assert.equal(namesEvent(title), true, title);
   for (const title of STILL_TASKS) assert.equal(namesEvent(title), false, title);
-  assert.equal(preparationTitle('تقدّم امتحان الرياضيات', 'ar'), 'حضّر لامتحان الرياضيات');
+  assert.equal(preparationTitle('تقدّم امتحان الرياضيات', 'ar'), 'استعدّ لامتحان الرياضيات');
   assert.equal(preparationTitle('Take the math exam', 'en'), 'Prepare for math exam');
 });
 
@@ -351,7 +351,7 @@ for (const arm of NEXT_STEP_ARMS) {
     const proposal = await getLiveNextStep(state, liveContext(arm, AT_NIGHT_OUT));
     assert.equal(proposal.primaryStep?.commitmentId, 'exam', `the step was ${JSON.stringify(proposal.primaryStep)}`);
     assert.equal(proposal.primaryStep?.purpose, 'prepare');
-    assert.equal(proposal.primaryStep?.title, 'حضّر لامتحان الرياضيات');
+    assert.equal(proposal.primaryStep?.title, 'استعدّ لامتحان الرياضيات');
     const evening = proposal.explanation!.evidenceCodes.find((entry) => entry.code === 'evening_plan_before_event');
     assert.equal(evening?.params?.title, 'عرس ابن عمك');
   });

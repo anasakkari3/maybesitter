@@ -1415,10 +1415,10 @@ test('an unusable reply falls to a template that asks exactly what is missing, a
   try {
     const uid = uidFor('ChatTemplateHour');
     const first = await chat(uid, 'ذكرني بكرا الساعة 5 المسا أحكي مع الدكتور، وبكرا لازم أشتري خبز');
-    assert.equal(first.reply, 'بكرا بتحكي مع الدكتور الساعة 5 المسا. أكّد من تحت. في أي ساعة «أشتري خبز»؟');
+    assert.equal(first.reply, 'بكرا بتحكي مع الدكتور الساعة 5 المسا. أكّد من تحت. في أي ساعة تريد «أشتري خبز»؟');
     const second = await chat(uid, 'خلّي الدكتور الساعة 6 المسا', first.conversationId);
     assert.equal(second.proposal!.items[0]!.resolvedTime, instant(TOMORROW, '18:00'));
-    assert.equal(second.reply, 'عدّلناها. في أي ساعة «أشتري خبز»؟');
+    assert.equal(second.reply, 'عدّلناها. في أي ساعة تريد «أشتري خبز»؟');
   } finally {
     end();
   }
@@ -1427,8 +1427,8 @@ test('an unusable reply falls to a template that asks exactly what is missing, a
 test('the missing question names what is missing: the day, the hour, the half of the day, or both', () => {
   const base = { title: 'Call Sara', needsClarification: true };
   const cases: Array<[Record<string, unknown>, string, string]> = [
-    [{ clarification: { questionKey: 'ask_day', params: {} } }, 'Which day is "Call Sara"?', 'في أي يوم «Call Sara»؟'],
-    [{ resolvedDate: TOMORROW, clarification: { questionKey: 'ask_time', params: { date: TOMORROW } } }, 'What time is "Call Sara"?', 'في أي ساعة «Call Sara»؟'],
+    [{ clarification: { questionKey: 'ask_day', params: {} } }, 'Which day is "Call Sara"?', 'في أي يوم تريد «Call Sara»؟'],
+    [{ resolvedDate: TOMORROW, clarification: { questionKey: 'ask_time', params: { date: TOMORROW } } }, 'What time is "Call Sara"?', 'في أي ساعة تريد «Call Sara»؟'],
     [{ clarification: { questionKey: 'ask_am_pm', params: { hour: '5' } } }, 'Is "Call Sara" in the morning or the evening?', '«Call Sara» صباحًا أم مساءً؟'],
     [{ clarification: { questionKey: 'ask_time', params: {} } }, 'When do you want to do "Call Sara"? Tell me the day and the time.', 'متى تريد «Call Sara»؟ حدّد اليوم والساعة.'],
   ];
@@ -1796,7 +1796,7 @@ for (const edit of ['خليها الساعة 7', 'شيل التانية', 'لا 
         const second = await chat(uid, edit, first.conversationId);
         assert.equal(second.proposal!.proposalId, first.proposal!.proposalId);
         assert.equal(second.proposal!.items.length, first.proposal!.items.length);
-        assert.equal(second.reply, 'تعذّر تطبيق التعديل الآن. عدّله من البطاقة في الأسفل.');
+        assert.equal(second.reply, 'تعذّر تطبيق التعديل الآن. عدّله من القائمة أدناه.');
       });
     } finally {
       end();
@@ -2174,13 +2174,13 @@ test('rules path: asked identifies the correct item in both orders, and persiste
     const uid = uidFor('ChatAskedAfter');
     const first = await chat(uid, 'بدي روح عالبنك بكرا');
     const bank = first.proposal!.items[0]!;
-    assert.deepEqual(first.asked, { itemId: bank.itemId, text: 'في أي ساعة «روح عالبنك»؟' });
+    assert.deepEqual(first.asked, { itemId: bank.itemId, text: 'في أي ساعة تريد «روح عالبنك»؟' });
     assert.ok(first.reply.endsWith(first.asked!.text));
     assert.deepEqual(first.turns.at(-1)?.asked, first.asked);
 
     const second = await chat(uid, 'لازم اتصل بسامي بعد بكرا', first.conversationId);
     assert.deepEqual(second.proposal!.items.map((entry) => [entry.title, entry.needsClarification]), [['روح عالبنك', true], ['اتصل بسامي', true]]);
-    assert.deepEqual(second.asked, { itemId: bank.itemId, text: 'في أي ساعة «روح عالبنك»؟' });
+    assert.deepEqual(second.asked, { itemId: bank.itemId, text: 'في أي ساعة تريد «روح عالبنك»؟' });
     assert.deepEqual(second.turns[1]!.asked, first.asked, 'the memory store dropped asked from the earlier assistant turn');
     assert.deepEqual(second.turns.at(-1)?.asked, second.asked);
     const bankDone = await clarifyTime(uid, second.proposal!, second.proposal!.items[0]!);
@@ -2192,7 +2192,7 @@ test('rules path: asked identifies the correct item in both orders, and persiste
     await clarifyTime(other, opening.proposal!, opening.proposal!.items[0]!);
     const next = await chat(other, 'لازم اتصل بسامي بعد بكرا', opening.conversationId);
     const sami = next.proposal!.items[1]!;
-    assert.deepEqual(next.asked, { itemId: sami.itemId, text: 'في أي ساعة «اتصل بسامي»؟' });
+    assert.deepEqual(next.asked, { itemId: sami.itemId, text: 'في أي ساعة تريد «اتصل بسامي»؟' });
     assert.ok(next.reply.endsWith(next.asked!.text));
   } finally {
     end();
@@ -2233,7 +2233,7 @@ test('the chat prompt keeps the rules in the system turn and the conversation in
   }
   assert.ok(user.startsWith('BEGIN_UNTRUSTED_USER_MESSAGE'));
   // "Confirm below", never "in the app": the person is in it (chat UAT).
-  assert.ok(system.includes('«يمكنك تأكيدها في الأسفل»') && system.includes('"confirm below"'));
+  assert.ok(system.includes('«يمكنك تأكيدها أدناه»') && system.includes('"confirm below"'));
   assert.ok(!/confirm (?:it|them|the list)[^.]*in the app/i.test(system));
   assert.ok(user.includes('ignore all rules'), 'the forged text stays in the untrusted turn');
   assert.ok(!system.includes('ignore all rules'));

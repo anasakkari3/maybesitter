@@ -117,6 +117,18 @@ test('the template follows the goal’s shape and its language', () => {
   assert.deepEqual(templateGoalSteps(UAT_GOAL, 'ar'), templateGoalSteps(UAT_GOAL, 'ar'));
 });
 
+test('an Arabic template step keeps the id it had before the 2026-12-08 rewording', () => {
+  // The ids main gave these goals when the templates were Levantine: a step
+  // the person confirmed or dismissed then is the same step now, and is not
+  // offered again under its new words.
+  const ids = (goal: string) => templateGoalSteps(goal, 'ar').map((step) => step.stepId);
+  assert.deepEqual(ids('أطلق تطبيقي على المتجر قبل نهاية السنة'), ['t0b1fa7816fbe', 't0763540790be', 't12fb7b8e814a']);
+  assert.deepEqual(ids('أتعلم البيانو'), ['te2265c004035', 't7fa7f6411b18', 'ta9fc6d88151f']);
+  assert.deepEqual(ids('بيت مرتب'), ['t891ea7c048c2', 't8b9321dbe174', 't40c50d7c96d1']);
+  // …while the titles shown are the new ones.
+  assert.match(templateGoalSteps('بيت مرتب', 'ar')[0]!.title, /^اكتب ما يعنيه إنجاز «بيت مرتب»/);
+});
+
 test('the steps are written in the script the goal is typed in', () => {
   assert.equal(goalStepLanguageOf(UAT_GOAL, 'en'), 'ar');
   assert.equal(goalStepLanguageOf('Finish the thesis', 'ar'), 'en');

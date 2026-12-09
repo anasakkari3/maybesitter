@@ -20,7 +20,7 @@
  *     interview or a presentation (`PREPARATION_NOUNS`). Within
  *     `PREPARATION_HORIZON_MS`, at least `PREPARATION_MIN_LEAD_MS` ahead, and
  *     with no preparation already on the person's list, the step is
- *     «حضّر لامتحان رياضيات»: something that can be started now. It points at
+ *     «استعدّ لامتحان رياضيات»: something that can be started now. It points at
  *     the event's own commitment, so tapping it opens the event (and its
  *     «حضّرني»); `done` and `edit` are not offered, because either would act
  *     on the event itself — completing the exam, or renaming it.
@@ -175,9 +175,11 @@ export function preparationTitle(title: string, locale: NextStepLocale): string 
   if (locale === 'ar') {
     // «ل» joins an Arabic word directly («لامتحان»); with the article it
     // takes the alif's place («للامتحان»). Anything else gets «لـ».
-    if (/^ال[ء-ي]/.test(name)) return `حضّر ل${name.slice(1)}`;
-    if (/^[ء-ي]/.test(name)) return `حضّر ل${name}`;
-    return `حضّر لـ${name}`;
+    // Simplified MSA since 2026-12-08 («استعدّ», as the proposal prompt's own
+    // example); it was «حضّر لـ…» before.
+    if (/^ال[ء-ي]/.test(name)) return `استعدّ ل${name.slice(1)}`;
+    if (/^[ء-ي]/.test(name)) return `استعدّ ل${name}`;
+    return `استعدّ لـ${name}`;
   }
   if (locale === 'he') {
     const bare = /^ה[א-ת]{2,}/.test(name) ? name.slice(1) : name;
