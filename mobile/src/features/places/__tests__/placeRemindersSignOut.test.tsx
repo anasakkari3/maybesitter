@@ -1,8 +1,9 @@
 /**
  * Leaving the account leaves nothing of it on the phone (closure CL4).
  *
- * The place reminders keep commitment titles and pins on the device, which
- * is only acceptable because every sign-out takes them away again: the OS
+ * The place reminders keep place names, pins and which commitments are armed
+ * on the device (never a commitment's title: security audit 2026-12-09),
+ * which is only acceptable because every sign-out takes them away again: the OS
  * stops watching the regions, a ring deferred by quiet hours is cancelled,
  * both stores are removed, and the in-memory places are forgotten. This mounts
  * the real `PlaceRemindersMount`, lets it arm a real region, and signs out by
@@ -95,7 +96,9 @@ async function mountArmed() {
   );
   // The mount armed the region for real: this is what sign-out has to undo.
   await waitFor(() => expect(Location.startGeofencingAsync).toHaveBeenCalledWith(PLACE_REMINDER_TASK, [expect.objectContaining({ identifier: regionIdentifier('c1') })]));
-  await waitFor(async () => expect(await AsyncStorage.getItem(ARMED_KEY)).toContain('Buy bread'));
+  await waitFor(async () => expect(await AsyncStorage.getItem(ARMED_KEY)).toContain('"commitmentId":"c1"'));
+  // The armed list names the commitment by id only; its title stays off the disk.
+  expect(await AsyncStorage.getItem(ARMED_KEY)).not.toContain('Buy bread');
   expect(placesSnapshot(USER.uid).loaded).toBe(true);
   return view;
 }
