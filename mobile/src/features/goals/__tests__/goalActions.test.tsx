@@ -27,6 +27,10 @@ let mockHabits: any[];
 let mockCommitmentsPending: boolean;
 let mockHabitsError: Error | null;
 const mockHabitsRefetch = jest.fn<any>();
+let mockMissing: Set<string>;
+const mockMissingRefetch = jest.fn<any>();
+// The app's own error class, the one `apiRequest` throws for a 404.
+const { NotFoundError: MockNotFound } = jest.requireActual<typeof import('../../../api/errors')>('../../../api/errors');
 
 const graph = () => ({
   version: 'v1', schema: 'goal-graph-v1', graphId: 'graph-1', goalMemoryId: 'goal-1', scopeId: 'user-1',
@@ -74,7 +78,9 @@ jest.mock('../../../api/queries', () => ({
   useCommitment: (id: string | null) => ({ data: id ? mockCommitments[id] : undefined, isPending: false, error: null, refetch: jest.fn() }),
   useCommitmentsById: (ids: readonly string[]) => ids.map(id => (mockCommitmentsPending
     ? { data: undefined, isPending: true, isError: false, error: null, refetch: jest.fn() }
-    : { data: mockCommitments[id], isPending: false, isError: false, error: null, refetch: jest.fn() })),
+    // A step deleted since it was linked: the query's settled 404, as TanStack holds it.
+    : mockMissing.has(id) ? { data: undefined, isPending: false, isError: true, error: new MockNotFound('commitment not found'), refetch: mockMissingRefetch }
+      : { data: mockCommitments[id], isPending: false, isError: false, error: null, refetch: jest.fn() })),
   useGoalPlan: () => ({ data: { success: true, draft: null, confirmed: null, linkedWork: [] }, isSuccess: true, error: null, refetch: jest.fn() }),
   useUpcomingPlans: () => ({ isPending: false, error: null, data: [] }),
   useUid: () => 'goal-user',
@@ -109,6 +115,7 @@ beforeEach(async () => {
   mockHabits = [{ habitId: 'habit-1', title: 'Practice the talk', status: 'active' }];
   mockCommitmentsPending = false;
   mockHabitsError = null;
+  mockMissing = new Set();
   mockDelete.mockResolvedValue({ success: true, deleted: 1 });
   forgetHiddenGoals();
 });
@@ -236,6 +243,26 @@ it('when the habits cannot be read, it does not claim nothing goes; retry reads 
   expect(mockDelete).not.toHaveBeenCalled();
   await fireEvent.press(screen.getByTestId('goal-delete-retry'));
   expect(mockHabitsRefetch).toHaveBeenCalled();
+});
+
+/**
+ * Review of #904: a step deleted after it was linked answers 404 while the
+ * link stays on the goal. The sheet counted that as "cannot check", so both
+ * deletes stayed disabled and retry only read the same 404 again.
+ */
+it('a linked step that no longer exists is left out, and the goal can still be deleted', async () => {
+  mockLinked = [{ nodeId: 'n-gone', kind: 'linked_commitment', status: 'confirmed', commitmentId: 'c-gone' }, ...mockLinked];
+  mockMissing = new Set(['c-gone']);
+  await openGoal();
+  await fireEvent.press(screen.getByTestId('goal-stop'));
+  await waitFor(() => expect(screen.queryByTestId('goal-delete-goes')).not.toBeNull());
+  expect(screen.queryByTestId('goal-delete-load-failed')).toBeNull();
+  expect(screen.queryByTestId('goal-delete-item-c-gone')).toBeNull();
+  expect(screen.queryByTestId('goal-delete-item-c-open')).not.toBeNull();
+  expect(screen.queryByTestId('goal-delete-item-habit-1')).not.toBeNull();
+  await fireEvent.press(screen.getByTestId('goal-delete-keep-habits'));
+  await releaseHeld();
+  expect(mockDelete).toHaveBeenCalledWith({ id: 'goal-1', keepHabits: true });
 });
 
 it('a delete the background already sent takes its undo away instead of leaving a dead button', async () => {

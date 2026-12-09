@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useSyncExternalStore } from 'rea
 import { View } from 'react-native';
 import { onlineManager } from '@tanstack/react-query';
 import { useCommitmentsById, useDeleteMemory, useGoalExecution, useHabits } from '../../api/queries';
-import { AccountChangedError } from '../../api/errors';
+import { AccountChangedError, NotFoundError } from '../../api/errors';
 import { markErrorShown, userFacingMessage } from '../../api/ui/userFacingMessage';
 import type { GoalGraph } from '../../api/schemas/goals';
 import { isolateAuto } from '../../i18n/bidi';
@@ -123,11 +123,15 @@ function GoalDeleteBody({ goalId, title, onClose, onConfirm }: {
   // that nothing else goes and neither delete can be pressed — a delete then
   // would take the habits without offering to keep them. A disabled habits
   // query reads as pending in TanStack, so it counts only when it runs.
+  // A linked step that answers 404 was deleted since it was linked: the
+  // link outlives it, nothing of it goes with the goal, and the server's
+  // delete skips it. It is an answer, not a failure (review of #904).
   const reads = [execution, ...commitments, ...(habitIds.size > 0 ? [habits] : [])];
-  const failed = reads.some(query => query.isError);
+  const unread = reads.filter(query => query.isError && !(query.error instanceof NotFoundError));
+  const failed = unread.length > 0;
   const loading = !failed && reads.some(query => query.isPending);
   const ready = !failed && !loading;
-  const retry = () => { for (const query of reads) if (query.isError) void query.refetch(); };
+  const retry = () => { for (const query of unread) void query.refetch(); };
 
   const openSteps = commitments.flatMap(query => (query.data && OPEN_STEP_STATUSES.has(query.data.status) ? [{ id: query.data.id, title: query.data.title }] : []));
   const goalHabits = (habits.data ?? []).filter(habit => habitIds.has(habit.habitId) && habit.status !== 'archived')
