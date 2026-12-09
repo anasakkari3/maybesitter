@@ -37,10 +37,10 @@ export interface PlanReadyCopy {
   readonly body: string;
 }
 
-/** Levantine Arabic and plain Hebrew, like the explanation template. */
+/** Simplified MSA Arabic and plain Hebrew, like the explanation template. */
 export const PLAN_READY_COPY: Readonly<Record<UserLocale, PlanReadyCopy>> = Object.freeze({
   en: Object.freeze({ title: 'Your plan for today is ready', body: 'Open MaybeSitter when you have a minute.' }),
-  ar: Object.freeze({ title: 'خطة اليوم جاهزة', body: 'افتح MaybeSitter لما يكون عندك دقيقة.' }),
+  ar: Object.freeze({ title: 'خطة اليوم جاهزة', body: 'افتح MaybeSitter حين تجد دقيقة.' }),
   he: Object.freeze({ title: 'התוכנית להיום מוכנה', body: 'אפשר לפתוח את MaybeSitter כשיש לך רגע.' }),
 });
 

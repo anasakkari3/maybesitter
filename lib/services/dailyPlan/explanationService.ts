@@ -80,7 +80,7 @@ const SYSTEM_PROMPT = [
   'Never claim to have saved, scheduled, created or changed anything.',
 ].join('\n');
 
-const LOCALE_NAMES = { ar: 'Levantine Arabic', he: 'Hebrew', en: 'English' } as const;
+const LOCALE_NAMES = { ar: 'simplified Modern Standard Arabic (never a spoken dialect)', he: 'Hebrew', en: 'English' } as const;
 
 function hhmm(instant: string, timezone: string): string {
   const parts = wallClockAt(toEpochMs(instant), timezone);

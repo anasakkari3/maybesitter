@@ -25,6 +25,8 @@ import {
 
 /** The time question the old reply asked a goal or a thought (chatReply.ts TEMPLATES.ar.ask, at 0620a7b2). */
 const OLD_WHEN_QUESTION = 'إيمتى بدك';
+/** The same template in simplified MSA (2026-12-08). */
+const WHEN_QUESTION = 'متى تريد';
 
 test('B1 kinds (rules): «عم بفكر أسافر الصيف الجاي» is a consideration seed in the person\'s words, no item, no time question', async () => {
   const uid = beginRules();
@@ -55,6 +57,7 @@ test('B1 kinds (rules): «حابب أنزل بالوزن» is a possible_goal se
     assert.deepEqual(body.proposal!.seeds.map((seed) => seed.kind), ['possible_goal']);
     assert.ok(body.proposal!.seeds[0]!.summary.includes('أنزل بالوزن'), 'the seed is not in the person\'s words');
     assert.ok(!body.reply.includes(OLD_WHEN_QUESTION), `the goal was asked «إيمتى بدك…»: ${body.reply}`);
+    assert.ok(!body.reply.includes(WHEN_QUESTION), `the goal was asked «متى تريد…»: ${body.reply}`);
   } finally {
     end();
   }

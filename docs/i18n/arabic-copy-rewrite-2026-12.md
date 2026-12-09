@@ -2395,6 +2395,15 @@ Arabic, 70 have it in comments only. The rest fall into three groups.
 | `lib/recommendation/review/copy.ts` | review headings and lines | MSA |
 | `lib/services/share/prompts/*.ts` | share-extraction prompts; output titles follow the source text | n/a |
 
+**Follow-up done (2026-12-09, branch `fix/server-arabic-msa`).** Every Levantine row above now writes
+simplified MSA, and so do four emitters the table missed: the goal-step templates and register check in
+`lib/goalGraph/goalStepPlan.ts`, the understood-line fallback in `lib/services/captureBoundary/understood.ts`,
+and the output language named in `lib/services/dailyPlan/explanationService.ts` and
+`lib/integrations/meetings/meetingPrepPrompt.ts`. The model prompts ask for MSA output and still read dialect
+input; the goal-step register check is turned round (a step in dialect is asked for again).
+`tests/i18n/serverArabicRegister.test.ts` runs every fixed server sentence through the same dialect markers as
+the app's `arabicRegister.test.ts` (`lib/i18n/arabicRegister.ts`).
+
 The mobile mirrors of these replies (`mobile/src/testing/captureChat.ts`, `mobile/src/api/__fixtures__/`)
 were left as the server writes them: they are a contract with the server, not app copy.
 

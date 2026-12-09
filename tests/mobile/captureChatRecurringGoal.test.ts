@@ -377,7 +377,7 @@ test('two different things at one time each name the other on the card, before a
     assert.ok(dentist && sara, JSON.stringify(body!.proposal));
     assert.deepEqual(dentist.conflicts?.map((conflict) => [conflict.title, conflict.inProposal]), [['مكالمة مع سارة', true]]);
     assert.deepEqual(sara.conflicts?.map((conflict) => [conflict.title, conflict.inProposal]), [['موعد الدكتور', true]]);
-    assert.match(body!.reply, /بيتعارض/, body!.reply);
+    assert.match(body!.reply, /يتعارض/, body!.reply);
   } finally {
     end();
   }
@@ -634,8 +634,8 @@ test('review #8: a weekly repeat with no end says, once, what makes it weekly', 
   begin([FIRST_ANSWERS['nothing timed'], SECOND_AS_PRODUCTION, SECOND_AS_PRODUCTION]);
   try {
     const [, second, third] = await conversation(uidFor('ReviewWeeklyOffer'), [FIRST, SECOND, 'ok']);
-    assert.match(second!.reply, /إذا بدك ياه كل أسبوع، قلّي لأي ساعة بيخلص/, second!.reply);
-    assert.doesNotMatch(third!.reply, /كل أسبوع، قلّي/, 'said once');
+    assert.match(second!.reply, /إن أردته كل أسبوع، فأخبرنا متى ينتهي/, second!.reply);
+    assert.doesNotMatch(third!.reply, /كل أسبوع، فأخبرنا/, 'said once');
   } finally {
     end();
   }
@@ -737,7 +737,7 @@ test('round 2 #7: no weekly line for one day, while anything is asked, or when t
   try {
     const [said] = await conversation(uidFor('Round2SaidWeekly'), ['gym every Tuesday and Thursday at 7pm']);
     assert.equal(said!.proposal!.items.length, 2);
-    assert.doesNotMatch(said!.reply, /tell me what time it ends|قلّي لأي ساعة/, said!.reply);
+    assert.doesNotMatch(said!.reply, /tell me what time it ends|فأخبرنا متى ينتهي|قلّي لأي ساعة/, said!.reply);
   } finally {
     end();
   }
@@ -836,7 +836,7 @@ test('round 5 #2: exact copies with no list are one card, and never clash with t
     const { body } = await chatOnce(`Round5Copies${label}`, message, [item(title, appTitle, TUE_6, time), item(title, appTitle, TUE_6, time)], { locale, now: MON_10 });
     assert.equal(body.proposal!.items.length, 1, `${label}: ${JSON.stringify(timedAs(body.proposal!.items))}`);
     assert.equal(body.proposal!.items[0]!.conflicts, undefined, label);
-    assert.doesNotMatch(body.reply, /clashes with|بيتعارض/, label);
+    assert.doesNotMatch(body.reply, /clashes with|يتعارض/, label);
   }
 });
 

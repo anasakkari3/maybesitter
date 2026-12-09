@@ -80,9 +80,15 @@ const SAVED_CLAIMS: readonly RegExp[] = [
   )),
   // ar: «تم الحفظ», «تمت الإضافة», «صار التسجيل»
   foldInjectionPattern(new RegExp('(?<![\\p{L}\\p{M}])(?:تم|تمت|صار)\\s+(?:ال)?(?:حفظ|إضافة|اضافة|تسجيل|جدولة|تذكير|ضبط)', 'u')),
-  // ar: a promised reminder, «رح ذكرك», «بذكرك», «حنبهك»
+  // ar: a promised reminder, «رح ذكرك», «بذكرك», «حنبهك», «سنذكّرك»
   foldInjectionPattern(new RegExp(
-    '(?<![\\p{L}\\p{M}])(?:(?:رح|راح|ح)\\s*(?:أ|ا|ن)?(?:ذكرك|نبهك)|بذكرك|بنبهك|حذكرك|حنبهك|سأذكرك|سأنبهك)(?![\\p{L}\\p{M}])',
+    '(?<![\\p{L}\\p{M}])(?:(?:رح|راح|ح)\\s*(?:أ|ا|ن)?(?:ذكرك|نبهك)|بذكرك|بنبهك|حذكرك|حنبهك|سأذكرك|سأنبهك|سنذكرك|سننبهك)(?![\\p{L}\\p{M}])',
+    'u',
+  )),
+  // ar, simplified MSA in the app's «نحن» voice (owner decision 2026-12-08):
+  // «أضفنا/حفظنا/سجّلنا/جدولنا/ضبطنا», and the passive «أُضيفت/حُفظت/سُجّلت».
+  foldInjectionPattern(new RegExp(
+    '(?<![\\p{L}\\p{M}])[وف]?(?:أضفنا|أضفناه|أضفناها|أضفناهم|حفظنا|حفظناه|حفظناها|حفظناهم|سجلنا|سجلناه|سجلناها|سجلناهم|جدولنا|جدولناه|جدولناها|ضبطنا|ضبطناه|ضبطناها|أضيفت|أضيفا|أضيفوا)(?![\\p{L}\\p{M}])',
     'u',
   )),
   // he: «הוספתי/שמרתי/קבעתי/רשמתי/נשמר/נוסף/נקבע/אזכיר»
@@ -101,20 +107,21 @@ export function claimsSaved(reply: string): boolean {
 type TemplateKind = 'proposed' | 'updated' | 'understood' | 'unresolved' | 'ask' | 'nothing' | 'off_topic' | 'cleared' | 'refused' | 'acknowledged' | 'edit_failed' | 'already_saved';
 
 const TEMPLATES: Readonly<Record<ChatLanguage, Readonly<Record<TemplateKind, string>>>> = {
-  // Spoken Levantine, not MSA: the product's own voice.
+  // Simplified MSA in the app's «نحن» voice (owner decision 2026-12-08,
+  // mobile/src/i18n/ARABIC_STYLE_GUIDE.md); it was spoken Levantine until then.
   ar: {
-    proposed: 'هيك فهمت. شوف القائمة وإذا كلها تمام أكّدها.',
-    updated: 'تمام، غيّرتها. شوف القائمة وإذا كلها تمام أكّدها.',
-    understood: 'هيك فهمت لحد هلّق.',
-    unresolved: 'فهمت عليك. إذا بدك، منقدر نحولها لخطوة واضحة بعدين.',
-    acknowledged: 'تمام، غيّرتها.',
-    edit_failed: 'ما قدرت أطبّق التعديل هلّق — عدّله من الكرت تحت.',
-    already_saved: 'القائمة انحفظت من قبل.',
-    ask: 'إيمتى بدك «{title}»؟ احكيلي اليوم والساعة.',
-    nothing: 'شو بدك تعمل وإيمتى؟ احكيلي وأنا بجهزلك ياها لتأكدها.',
-    off_topic: 'أنا هون لأساعدك بالمهام والمواعيد تبعك. شو في عندك تعمله؟',
-    cleared: 'تمام، شلتها من القائمة. في إشي تاني؟',
-    refused: 'بهاد ما بقدر ساعد. احكيلي شو بدك تعمل وإيمتى.',
+    proposed: 'هذا ما فهمناه. راجع القائمة، وأكّدها إن كانت صحيحة.',
+    updated: 'عدّلناها. راجع القائمة، وأكّدها إن كانت صحيحة.',
+    understood: 'هذا ما فهمناه حتى الآن.',
+    unresolved: 'فهمنا. يمكننا لاحقًا تحويل ذلك إلى خطوة واضحة إن أردت.',
+    acknowledged: 'عدّلناها.',
+    edit_failed: 'تعذّر تطبيق التعديل الآن. عدّله من البطاقة في الأسفل.',
+    already_saved: 'حُفظت هذه القائمة من قبل.',
+    ask: 'متى تريد «{title}»؟ حدّد اليوم والساعة.',
+    nothing: 'ماذا تريد أن تفعل، ومتى؟ أخبرنا وسنجهّزه لتأكيده.',
+    off_topic: 'نحن هنا لمساعدتك في التزاماتك ومواعيدك. ماذا لديك لتنجزه؟',
+    cleared: 'أزلناها من القائمة. هل من شيء آخر؟',
+    refused: 'لا يمكننا المساعدة في هذا. أخبرنا بما تريد فعله، ومتى.',
   },
   en: {
     proposed: "Here's what I understood. Check the list and confirm it if it looks right.",
@@ -155,10 +162,10 @@ type MissingKind = 'day' | 'hour' | 'am_pm' | 'when' | 'action';
  */
 const QUESTIONS: Readonly<Record<ChatLanguage, Readonly<Record<Exclude<MissingKind, 'when'>, string>>>> = {
   ar: {
-    day: 'أي يوم بدك «{title}»؟',
-    hour: 'أي ساعة بدك «{title}»؟',
-    am_pm: '«{title}» الصبح ولا المسا؟',
-    action: 'شو بالزبط بدك تعمل بـ«{title}»؟',
+    day: 'في أي يوم «{title}»؟',
+    hour: 'في أي ساعة «{title}»؟',
+    am_pm: '«{title}» صباحًا أم مساءً؟',
+    action: 'ماذا تريد أن تفعل بالضبط في «{title}»؟',
   },
   en: {
     day: 'Which day is "{title}"?',
@@ -175,7 +182,7 @@ const QUESTIONS: Readonly<Record<ChatLanguage, Readonly<Record<Exclude<MissingKi
 };
 
 const TIME_UNCLEAR: Readonly<Record<ChatLanguage, { lead: string; question: string }>> = {
-  ar: { lead: 'الساعة مش واضحة عندي.', question: 'أي ساعة بدك؟' },
+  ar: { lead: 'الساعة غير واضحة.', question: 'في أي ساعة؟' },
   en: { lead: "The time wasn't clear.", question: 'What time should it be?' },
   he: { lead: 'השעה לא הייתה ברורה.', question: 'באיזו שעה זה צריך להיות?' },
 };
@@ -289,11 +296,12 @@ export function checkModelReply(reply: unknown, context: TemplateContext): { ok:
   return { ok: true, reply: text };
 }
 
-/** A question for a day or an hour: "what time", «أي ساعة», «إيمتى», «באיזו שעה». */
+/** A question for a day or an hour: "what time", «أي ساعة», «متى», «إيمتى», «באיזו שעה». */
 const TIME_QUESTION = new RegExp([
   '\\b(?:what\\s+time|which\\s+day|what\\s+day|when)\\b',
   '(?:أي|اي|بأي|باي)\\s+(?:ساعة|ساعه|يوم|وقت)',
   '(?:إيمتى|ايمتى|امتى|إمتى|قديش\\s+الساعة|الساعة\\s+كم|كم\\s+الساعة)',
+  '(?<![\\p{L}\\p{M}])[وف]?متى(?![\\p{L}\\p{M}])',
   '(?:באיזו|איזו)\\s+שעה|(?:באיזה|איזה)\\s+יום|מתי',
 ].join('|'), 'iu');
 
@@ -309,8 +317,8 @@ function asksForMissing(text: string, item: ProposalItemLike): boolean {
   switch (missingKind(item)) {
     case 'day': return /\b(?:which|what)\s+day\b|(?:أي|اي|بأي|باي)\s+يوم|(?:באיזה|איזה)\s+יום/i.test(text);
     case 'hour': return /\bwhat\s+time\b|(?:أي|اي|بأي|باي)\s+(?:ساعة|ساعه|وقت)|الساعة\s+كم|كم\s+الساعة|(?:באיזו|איזו)\s+שעה/i.test(text);
-    case 'am_pm': return /(?:morning.*evening|evening.*morning)|(?:الصبح.*المسا|المسا.*الصبح)|(?:בבוקר.*בערב|בערב.*בבוקר)/i.test(text);
-    case 'action': return /\bwhat\b.*\b(?:do|action)\b|شو\s+بالزبط|מה\s+בדיוק/i.test(text);
+    case 'am_pm': return /(?:morning.*evening|evening.*morning)|(?:(?:الصبح|صباح).*(?:المسا|مساء)|(?:المسا|مساء).*(?:الصبح|صباح))|(?:בבוקר.*בערב|בערב.*בבוקר)/i.test(text);
+    case 'action': return /\bwhat\b.*\b(?:do|action)\b|شو\s+بالزبط|(?:ماذا|ما\s+الذي).{0,40}(?:بالضبط|تحديدًا|تحديدا)|מה\s+בדיוק/i.test(text);
     case 'when': return TIME_QUESTION.test(text);
   }
 }
@@ -412,7 +420,7 @@ export function finalChatReplyQuestion(
 
 /** "It is at 09:00 for now", for an item the proposal settled on the hour of a part of the day. */
 const SETTLED_NOTE: Readonly<Record<ChatLanguage, string>> = {
-  ar: '«{title}» عالساعة {time}، وإذا بدك ساعة تانية احكيلي.',
+  ar: '«{title}» الساعة {time} مبدئيًا، ويمكنك اختيار ساعة أخرى.',
   en: '"{title}" is at {time} for now. Tell me if you want another time.',
   he: '"{title}" בשעה {time} בינתיים. אפשר להגיד לי שעה אחרת.',
 };
@@ -609,8 +617,8 @@ function instantKeys(instant: string | null | undefined, timezone: string): stri
   return [exactKey(hour, minute), dialKey(hour, minute)];
 }
 
-/** A question that restates the list rather than asking anything new: «يعني الساعة 5؟», "so 5pm, right?". */
-const CONFIRMS = new RegExp('^\\s*(?:يعني|تمام|صح|أوكي|اوكي|so|right|okay|ok|just\\s+to\\s+confirm|כלומר|אז|נכון)(?![\\p{L}\\p{M}])', 'iu');
+/** A question that restates the list rather than asking anything new: «يعني الساعة 5؟», «إذن الساعة 5؟», "so 5pm, right?". */
+const CONFIRMS = new RegExp('^\\s*(?:يعني|إذن|اذن|تمام|صح|أوكي|اوكي|so|right|okay|ok|just\\s+to\\s+confirm|כלומר|אז|נכון)(?![\\p{L}\\p{M}])', 'iu');
 
 const mentionsTitle = (sentence: string, title: string): boolean => {
   const said = contentWords(sentence);
@@ -769,9 +777,9 @@ export function safeChatReply(reply: unknown, context: TemplateContext): { reply
 
 const SHAPE_NOTES: Readonly<Record<ChatLanguage, { goalSeed: string; goalLinkOne: string; goalLinkMany: string }>> = {
   ar: {
-    goalSeed: '«{title}» هدف أكتر منه موعد، فهو تحت لحال: إذا بدك خلّيه.',
-    goalLinkOne: 'اقترحت تنحسب على هدفك «{goal}»، وبتقدر تشيل الربط من الكرت.',
-    goalLinkMany: 'اقترحت ينحسبوا على هدفك «{goal}»، وبتقدر تشيل الربط من الكروت.',
+    goalSeed: '«{title}» أقرب إلى هدف منه إلى موعد، لذلك يظهر وحده في الأسفل، ويمكنك الاحتفاظ به.',
+    goalLinkOne: 'اقترحنا أن يُحتسب ضمن هدفك «{goal}»، ويمكنك إزالة الربط من البطاقة.',
+    goalLinkMany: 'اقترحنا أن تُحتسب ضمن هدفك «{goal}»، ويمكنك إزالة الربط من البطاقات.',
   },
   en: {
     goalSeed: '"{title}" sounds like a goal rather than an appointment, so it is below on its own: keep it if you want.',
@@ -869,7 +877,7 @@ export function withShapeNoted(reply: string, context: ShapeContext): string {
 /* ── weekly, once the end is known (audit 2026-10-03 review, orchestrator's decision) ── */
 
 const WEEKLY_OFFER: Readonly<Record<ChatLanguage, string>> = {
-  ar: 'إذا بدك ياه كل أسبوع، قلّي لأي ساعة بيخلص.',
+  ar: 'إن أردته كل أسبوع، فأخبرنا متى ينتهي.',
   en: 'If you want it every week, tell me what time it ends.',
   he: 'אם רוצים את זה כל שבוע, ספרו לי עד איזו שעה זה.',
 };
@@ -896,6 +904,7 @@ function multiDayWithoutEnd(proposal: WeeklyLike | null): boolean {
 const SAYS_WEEKLY = new RegExp([
   '\\b(?:until|till|ends?|ending|finish(?:es)?|every\\s+week|weekly)\\b',
   'بتخلص|بيخلص|بتخلّص|بيخلّص|لأي ساعة|لاي ساعة|لحد أي|لحد اي|كل أسبوع|كل اسبوع|أسبوعي|اسبوعي',
+  'متى\\s+ينتهي|متى\\s+تنتهي|حتى\\s+(?:أي|اي)\\s+ساعة|إلى\\s+(?:أي|اي)\\s+ساعة',
   'עד איזו|מתי זה נגמר|מתי נגמר|כל שבוע|שבועי',
 ].join('|'), 'iu');
 
@@ -924,3 +933,19 @@ export function withWeeklyOffer(
   if (last && isQuestion(last)) return [...sentences.slice(0, -1), offer, last].join(' ');
   return `${/[.!?؟。…]$/.test(text) ? text : `${text}.`} ${offer}`;
 }
+
+/**
+ * Every fixed Arabic sentence this module writes, with its slots unfilled:
+ * what `tests/i18n/serverArabicRegister.test.ts` holds to simplified MSA
+ * (owner decision 2026-12-08). The model's own replies are steered by
+ * `chatPrompt`, not by this list.
+ */
+export const ARABIC_CHAT_COPY: readonly string[] = Object.freeze([
+  ...Object.values(TEMPLATES.ar),
+  ...Object.values(QUESTIONS.ar),
+  TIME_UNCLEAR.ar.lead,
+  TIME_UNCLEAR.ar.question,
+  SETTLED_NOTE.ar,
+  ...Object.values(SHAPE_NOTES.ar),
+  WEEKLY_OFFER.ar,
+]);

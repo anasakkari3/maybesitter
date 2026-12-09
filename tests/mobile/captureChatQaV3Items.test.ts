@@ -25,7 +25,7 @@ import { validateExtractionResult } from '../../src/extraction/schemaValidator.t
 import { createEmptyDomainState } from '../../src/domain/stateMachine.ts';
 
 const TOMORROW = '2026-10-08';
-const EDIT_FAILED = /ما قدرت أطبّق التعديل|couldn't apply that change/;
+const EDIT_FAILED = /ما قدرت أطبّق التعديل|تعذّر تطبيق التعديل|couldn't apply that change/;
 
 type Card = { title: string; resolvedTime?: string | null; resolvedDate?: string };
 function cards(answer: Answer): Card[] {

@@ -558,7 +558,7 @@ function providerFor(uid: string): LlmProvider {
 function parseJson(text: string): unknown { try { return JSON.parse(text); } catch { return null; } }
 
 const WRITTEN_IN: Readonly<Record<MemorySummaryLanguage, string>> = {
-  ar: 'spoken, everyday Levantine Arabic',
+  ar: 'simplified Modern Standard Arabic (never a spoken dialect)',
   en: 'English',
   he: 'everyday Hebrew',
 };
@@ -578,7 +578,7 @@ export function memorySummaryPrompt(rows: readonly MemorySummaryInputRow[], lang
     `Write every sentence in ${WRITTEN_IN[language]}, even for a row written in another language: translate it.`,
     ...(language === 'ar' ? [LANGUAGE_RULE.replace('Write in the language of the observations. ', '')] : []),
     'Put refs only in the refs array; never write r1 or (r1) in a sentence. Say only what a row says; add no guess or advice.',
-    'Speak to the person directly, as "you" (Arabic: «بتحب», «عندك», «بتشتغل»; Hebrew: «אתה»/«את»); never "the user", "he", "she" or "I".',
+    'Speak to the person directly, as "you" (Arabic: «تحب», «لديك», «تعمل»; Hebrew: «אתה»/«את»); never "the user", "he", "she" or "I".',
     'BEGIN_UNTRUSTED_MEMORY_ROWS',
     JSON.stringify(rows.map(({ ref, kind, text }) => ({ ref, kind, text }))),
     'END_UNTRUSTED_MEMORY_ROWS',
@@ -588,8 +588,9 @@ export function memorySummaryPrompt(rows: readonly MemorySummaryInputRow[], lang
 /**
  * Bumped when what a stored summary means changes (the prompt, the validator,
  * the row selection), so an old paragraph is regenerated rather than served.
+ * v2 (2026-12-09): Arabic summaries are simplified MSA, not Levantine.
  */
-export const MEMORY_SUMMARY_CACHE_VERSION = 'memory-summary-cache-v1';
+export const MEMORY_SUMMARY_CACHE_VERSION = 'memory-summary-cache-v2';
 
 interface StoredMemorySummary {
   readonly fingerprint: string;

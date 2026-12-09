@@ -240,7 +240,7 @@ test('a proposal on top of a saved commitment carries it, the reply names it, an
     const { system, user } = splitPrompt(model.prompts[1]!);
     assert.ok(user.includes(`"savedSchedule":[{"title":"${WEDDING}","kind":"commitment","date":"${FRIDAY}","start":"18:00","end":"18:30"}]`), 'the saved wedding was not shown');
     assert.ok(!system.includes(WEDDING), 'a saved title leaked into the instructions');
-    assert.match(system, /PROMPT VERSION: capture-chat-v10/);
+    assert.match(system, /PROMPT VERSION: capture-chat-v11/);
 
     // The confirm path is unchanged: it returns its own collisions.
     const confirmed = await confirmAll(uid, body);
@@ -258,13 +258,13 @@ test('a reply that leaves the clash out gets one short sentence naming it, in th
     await saveWedding(uid);
     const body = await chat(uid, DINNER_MESSAGE, { locale: 'ar' });
     assert.ok(body.reply.startsWith('تمام، عشا مع أهلك الجمعة الساعة 6 المسا لأنك قلت الجمعة الساعة 6 المسا.'), `the grounded reason was lost: ${body.reply}`);
-    assert.match(body.reply, new RegExp(`بيتعارض مع «\u2068عرس ابن عمي\u2069» ${FRI_AR} الساعة \u206618:00\u2069\\.`));
+    assert.match(body.reply, new RegExp(`يتعارض «[^»]+» مع «\u2068عرس ابن عمي\u2069» ${FRI_AR} الساعة \u206618:00\u2069\\.`));
     assert.equal(body.turns[body.turns.length - 1]!.text, body.reply, 'the stored turn is not what was shown');
 
     // The next message does not say it again: the person was already told.
     const next = await chat(uid, 'شكرا', { conversationId: body.conversationId, locale: 'ar' });
     assert.equal(next.proposal!.items[0]!.conflicts?.[0]?.title, WEDDING, 'the card lost its clash line');
-    assert.doesNotMatch(next.reply, /بيتعارض/, 'the clash was said twice');
+    assert.doesNotMatch(next.reply, /يتعارض/, 'the clash was said twice');
   } finally {
     end();
   }
@@ -451,8 +451,8 @@ test('a clash sentence is added before the reply’s closing question, and not w
   const conflict = { title: 'عرس ابن عمي', startsAt: at(FRIDAY, '18:00'), endsAt: at(FRIDAY, '18:30'), kind: 'commitment' as const };
   const items = [{ title: 'عشا مع أهلي', conflicts: [conflict] }];
   const context = { language: 'ar' as const, now: new Date(), timezone: TZ };
-  const asked = withConflictsNamed('تمام. أي ساعة بدك «شي تاني»؟', items, context);
-  assert.match(asked, /^تمام\. «\u2068عشا مع أهلي\u2069» بيتعارض مع «\u2068عرس ابن عمي\u2069» .+\. أي ساعة بدك «شي تاني»؟$/);
+  const asked = withConflictsNamed('تمام. في أي ساعة «شي تاني»؟', items, context);
+  assert.match(asked, /^تمام\. يتعارض «\u2068عشا مع أهلي\u2069» مع «\u2068عرس ابن عمي\u2069» .+\. في أي ساعة «شي تاني»؟$/);
   assert.equal(withConflictsNamed('بيتعارض مع عرس ابن عمك.', items, context), 'بيتعارض مع عرس ابن عمك.');
   // Hebrew and English read the same clash in their own words.
   assert.match(withConflictsNamed('בסדר.', items, { ...context, language: 'he' }), /מתנגש עם "\u2068عرس ابن عمي\u2069"/);
@@ -467,10 +467,10 @@ test('F4 (load pass): the reply names the clash that starts with the item, not j
   // before it (`resolvedTime` 09:30) must not change which clash is named (F4-003).
   const meeting = { title: 'اجتماع مع المدير', resolvedTime: at(FRIDAY, '09:30'), collisionStart: at(FRIDAY, '10:00'), conflicts: [offsite, lawyer] };
   const named = withConflictsNamed('تمام.', [meeting], context);
-  assert.match(named, /بيتعارض مع «\u2068موعد مع المحامي\u2069»/, `the same-hour clash was not the one named: ${named}`);
+  assert.match(named, /يتعارض «[^»]+» مع «\u2068موعد مع المحامي\u2069»/, `the same-hour clash was not the one named: ${named}`);
   // With no time of its own to compare, the first clash is named, as before.
   const untimed = withConflictsNamed('تمام.', [{ title: 'اجتماع مع المدير', conflicts: [offsite, lawyer] }], context);
-  assert.match(untimed, /بيتعارض مع «\u2068team offsite\u2069»/);
+  assert.match(untimed, /يتعارض «[^»]+» مع «\u2068team offsite\u2069»/);
   // A clash already on the list the person saw is not said again.
   const shown = new Set([`اجتماع مع المدير|موعد مع المحامي|${lawyer.startsAt}`]);
   assert.equal(withConflictsNamed('تمام.', [meeting], { ...context, alreadyShown: shown }), 'تمام.');
@@ -523,7 +523,7 @@ test('F4-003 (end to end): the reply names the clash measured from the item\'s o
     // a commitment at the same hour, both found, and the reply names the latter
     // only because the collision start reaches it (`withCollisionStarts`).
     assert.ok((card!.conflicts ?? []).some((conflict) => conflict.title === 'موعد مع المحامي'), `no lawyer clash: ${JSON.stringify(card!.conflicts)}`);
-    assert.match(body.reply, /«\u2068اجتماع مع المدير\u2069» بيتعارض مع «\u2068موعد مع المحامي\u2069»/, body.reply);
+    assert.match(body.reply, /يتعارض «\u2068اجتماع مع المدير\u2069» مع «\u2068موعد مع المحامي\u2069»/, body.reply);
   } finally {
     end();
   }

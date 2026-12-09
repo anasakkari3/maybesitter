@@ -31,8 +31,8 @@ test('firestore: a conversation round-trips with its turns, and only under its o
         { role: 'user', text: 'ذكرني بكرا الساعة 5 المسا أحكي مع الدكتور' },
         {
           role: 'assistant',
-          text: 'هيك فهمت لحد هلّق. أي ساعة بدك «روح عالبنك»؟',
-          asked: { itemId: 'bank-item', text: 'أي ساعة بدك «روح عالبنك»؟' },
+          text: 'هذا ما فهمناه حتى الآن. في أي ساعة «روح عالبنك»؟',
+          asked: { itemId: 'bank-item', text: 'في أي ساعة «روح عالبنك»؟' },
         },
       ],
       proposalId: null,
@@ -44,7 +44,7 @@ test('firestore: a conversation round-trips with its turns, and only under its o
     assert.ok(back, 'the conversation was not stored');
     assert.deepEqual(back.turns.map((turn) => turn.role), ['user', 'assistant']);
     assert.equal(back.turns[0]!.text, 'ذكرني بكرا الساعة 5 المسا أحكي مع الدكتور');
-    assert.deepEqual(back.turns[1]!.asked, { itemId: 'bank-item', text: 'أي ساعة بدك «روح عالبنك»؟' });
+    assert.deepEqual(back.turns[1]!.asked, { itemId: 'bank-item', text: 'في أي ساعة «روح عالبنك»؟' });
     assert.equal(back.proposalId, null);
 
     // The TTL policy reads a timestamp; a string would never delete anything.

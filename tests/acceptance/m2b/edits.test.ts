@@ -332,7 +332,7 @@ test('B2 edit (rules): setting the time of an item asking «الصبح ولا ا
     assert.equal(item.needsClarification, false, 'the item still asks after its time was set');
     assert.equal(item.clarification ?? null, null, 'a stale question was left on the item');
     assert.equal(set.proposal!.status, 'proposed', 'the proposal status was not recomputed');
-    assert.ok(!/الصبح ولا المسا/.test(set.reply), `the acknowledgement still asks morning or evening: ${set.reply}`);
+    assert.ok(!/الصبح ولا المسا|صباحًا أم مساءً/.test(set.reply), `the acknowledgement still asks morning or evening: ${set.reply}`);
   } finally {
     end();
   }

@@ -1097,7 +1097,7 @@ for (const [label, answers] of [
       } else {
         assert.equal(second!.proposal!.items[1]!.title, first!.proposal!.items[1]!.title, 'an unchanged model title drifted');
       }
-      assert.match(second!.reply, /الصبح|المسا/);
+      assert.match(second!.reply, /صباحًا أم مساءً/);
     } finally {
       end();
     }
@@ -1189,7 +1189,7 @@ test('a reply never claims a change and asks for it at once (the staging reply)'
   ] } as never;
   const { reply } = safeChatReply('تمام، خليت خطبة صاحبك الثاني يوم الجمعة الساعة ٧. أكّد من تحت.', { language: 'ar', proposal, updated: true, timezone: TZ });
   assert.doesNotMatch(reply, /الساعة ٧/, reply);
-  assert.match(reply, /أي ساعة بدك «خطبة صاحبي الثاني»؟$/);
+  assert.match(reply, /في أي ساعة «خطبة صاحبي الثاني»؟$/);
   // A sentence about both items stands: it is true of the one that is settled.
   const both = safeChatReply('الأول الجمعة الساعة ٤ والثاني الجمعة. أكّد من تحت.', { language: 'ar', proposal, timezone: TZ }).reply;
   assert.match(both, /^الأول الجمعة الساعة ٤ والثاني الجمعة\./);
@@ -1399,7 +1399,7 @@ for (const record of LIVE_R11.records) test(`live r11: ${record.name}`, async ()
       case 'R10-1 ar move + untimed add':
         assertAsksAmPm(liveItem(final, /اتصل|أتصل/));
         assert.equal(liveItem(final, /خبز/).needsClarification, true);
-        assert.match(final.reply, /الصبح|المسا/);
+        assert.match(final.reply, /صباحًا أم مساءً/);
         break;
       case 'R10-2 en move + timed add':
         assert.deepEqual(final.proposal.items.map(localOf), ['20:00', '19:00']);

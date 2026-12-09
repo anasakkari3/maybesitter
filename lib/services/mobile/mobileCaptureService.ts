@@ -324,7 +324,7 @@ function habitQuestion(habit: Pick<CaptureHabitProposalContract, 'cadence' | 'du
   return null;
 }
 
-function habitExplanation(
+export function habitExplanation(
   habit: Pick<CaptureHabitProposalContract, 'cadence' | 'durationMinutes' | 'preferredWindow'>,
   locale: CaptureAppLocale,
 ): string | null {
@@ -335,8 +335,12 @@ function habitExplanation(
   const at = habit.preferredWindow !== null && typeof habit.preferredWindow === 'object' ? habit.preferredWindow.start : null;
   if (locale === 'en') return `${count} times a week${window ? `, ${window}` : ''}${at ? `, at ${at}` : ''}, ${habit.durationMinutes} minutes each time.`;
   if (locale === 'he') return `${count} פעמים בשבוע${window ? `, ${window}` : ''}${at ? `, ב-${at}` : ''}, ${habit.durationMinutes} דקות בכל פעם.`;
-  const part = window === 'morning' ? '، الصبح' : window === 'afternoon' ? '، بعد الظهر' : window === 'evening' ? '، المسا' : at ? `، الساعة ${at}` : '';
-  return `${count} مرات بالأسبوع${part}، ${habit.durationMinutes} دقيقة كل مرة.`;
+  // Simplified MSA (owner decision 2026-12-08), counts agreeing with the noun.
+  const part = window === 'morning' ? '، صباحًا' : window === 'afternoon' ? '، بعد الظهر' : window === 'evening' ? '، مساءً' : at ? `، الساعة ${at}` : '';
+  const times = count === 1 ? 'مرة واحدة' : count === 2 ? 'مرتين' : count <= 10 ? `${count} مرات` : `${count} مرة`;
+  const minutes = habit.durationMinutes;
+  const length = minutes === 1 ? 'دقيقة واحدة' : minutes === 2 ? 'دقيقتان' : minutes <= 10 ? `${minutes} دقائق` : `${minutes} دقيقة`;
+  return `${times} في الأسبوع${part}، ${length} في كل مرة.`;
 }
 
 function completeHabit(habit: CaptureHabitProposalContract, locale: CaptureAppLocale): CaptureHabitProposalContract {

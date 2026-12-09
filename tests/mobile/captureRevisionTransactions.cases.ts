@@ -1545,7 +1545,7 @@ test('a retry receipt overlays a confirmed proposal and never calls the model ag
     const retry = await gateChat(uid, message, { conversationId: first.conversationId, locale: 'ar' });
     assert.equal(modelCalls(), 2, 'the retry called the model after confirm');
     assert.notEqual(retry.reply, beforeConfirm.reply, 'the retry kept a reply describing a list that was already confirmed');
-    assert.match(retry.reply, /already saved|انحفظت|حفظنا/i);
+    assert.match(retry.reply, /already saved|حُفظت هذه القائمة/i);
     assert.equal(retry.proposal, null);
     assert.deepEqual(await savedCommitments(uid), savedBeforeRetry, 'the retry persisted the points twice');
   } finally {
@@ -2010,7 +2010,7 @@ test('a lock survives another chat turn and a dropped locked update gets a serve
     assert.equal(kept.title, 'اتصل بأختي');
     assert.equal(kept.resolvedTime, at(LATER, '20:00'));
     assert.notEqual(attacked.reply, 'تمام، غيّرتها.');
-    assert.match(attacked.reply, /ما قدرت أطبّق/);
+    assert.match(attacked.reply, /تعذّر تطبيق التعديل/);
   } finally {
     endGate();
   }
@@ -2030,7 +2030,7 @@ test('a partly invalid model answer rolls back every ref operation and uses a no
     const first = await gateChat(uid, 'لازم اتصل بأمي بكرا الساعة 5 وادفع الفاتورة الساعة 6 المسا', { locale: 'ar' });
     const next = await gateChat(uid, 'شيل الفاتورة وضيف إشي', { conversationId: first.conversationId, locale: 'ar' });
     assert.deepEqual(next.proposal!.items.map((item) => item.itemId), first.proposal!.items.map((item) => item.itemId));
-    assert.match(next.reply, /ما قدرت أطبّق/);
+    assert.match(next.reply, /تعذّر تطبيق التعديل/);
   } finally {
     endGate();
   }
@@ -2330,7 +2330,7 @@ test('G3 a citation cannot begin inside a word after an Arabic proclitic', async
     locale: 'ar',
   });
   assert.deepEqual(next.proposal!.items.map((item) => item.itemId), first.proposal!.items.map((item) => item.itemId));
-  assert.match(next.reply, /ما قدرت أطبّق/);
+  assert.match(next.reply, /تعذّر تطبيق التعديل/);
 });
 
 test('G4 a citation may omit one leading Arabic lam proclitic', async () => {
@@ -2485,7 +2485,7 @@ test('V1 normalises dueAt/remindAt clocks and still rejects B1-B6, H7 and H8 sha
       assert.match(
         next.reply,
         timeMismatch
-          ? scenario.locale === 'ar' ? /الساعة مش واضحة/ : /time wasn't clear/i
+          ? scenario.locale === 'ar' ? /الساعة غير واضحة/ : /time wasn't clear/i
           : /couldn.t apply|could not apply/i,
         scenario.label,
       );
@@ -2780,7 +2780,7 @@ test('a one-letter citation is not a whole-word citation inside another word', a
     locale: 'ar',
   });
   assert.deepEqual(next.proposal!.items.map((item) => item.itemId), first.proposal!.items.map((item) => item.itemId));
-  assert.match(next.reply, /ما قدرت أطبّق/);
+  assert.match(next.reply, /تعذّر تطبيق التعديل/);
 });
 
 test('V5 a first-turn model reply is not replaced by the generic changed template', async () => {

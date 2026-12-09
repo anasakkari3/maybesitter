@@ -30,10 +30,12 @@ import {
 /* The old Arabic replies that must disappear (chatReply.ts at 0620a7b2). */
 /** TEMPLATES.ar.ask with the goal as its title: a time question for a goal. */
 const OLD_GOAL_ASK = 'إيمتى بدك «حابب أنزل بالوزن»؟ احكيلي اليوم والساعة.';
+/** The same template in simplified MSA (2026-12-08). */
+const GOAL_ASK = 'متى تريد «حابب أنزل بالوزن»؟ حدّد اليوم والساعة.';
 /** TEMPLATES.ar.nothing: "what do you need to do, and when?" — to a thought. */
 const OLD_NOTHING = 'شو بدك تعمل وإيمتى؟ احكيلي وأنا بجهزلك ياها لتأكدها.';
-/** Any time question («إيمتى», «أي ساعة», «أي يوم», «الصبح ولا المسا»). */
-const TIME_QUESTION = /إيمتى|ايمتى|امتى|أي ساعة|اي ساعة|أي يوم|اي يوم|الساعة كم|قديش الساعة|الصبح ولا المسا/;
+/** Any time question, Levantine or MSA («إيمتى», «متى», «أي ساعة», «أي يوم», «الصبح ولا المسا», «صباحًا أم مساءً»). */
+const TIME_QUESTION = /إيمتى|ايمتى|امتى|متى|أي ساعة|اي ساعة|أي يوم|اي يوم|الساعة كم|قديش الساعة|الصبح ولا المسا|صباحًا أم مساءً/;
 
 /** The reply asks the item's real missing field, after an acknowledgement — never as its opening. */
 function assertAcknowledgedThenAsked(body: ChatBody): void {
@@ -70,6 +72,7 @@ test('B3 acknowledge (rules): a question opens with what was understood — «م
     const body = await chat(uid, 'موعد الدكتور بكرا الساعة 4', { locale: 'ar' });
     // The whole old reply was the question alone (QUESTIONS.ar.am_pm).
     assert.notEqual(body.reply, '«موعد الدكتور» الصبح ولا المسا؟', 'the old bare question is still the whole reply');
+    assert.notEqual(body.reply, '«موعد الدكتور» صباحًا أم مساءً؟', 'the bare question is the whole reply');
     assertAcknowledgedThenAsked(body);
   } finally {
     end();
@@ -81,6 +84,7 @@ test('B3 acknowledge (rules): «حابب أنزل بالوزن» is acknowledged
   try {
     const body = await chat(uid, 'حابب أنزل بالوزن', { locale: 'ar' });
     assert.notEqual(body.reply, OLD_GOAL_ASK, 'the old time question for a goal is still the reply');
+    assert.notEqual(body.reply, GOAL_ASK, 'the time question for a goal is the reply');
     assert.ok(!body.reply.includes('إيمتى بدك'), `a goal was asked «إيمتى بدك…»: ${body.reply}`);
     assert.ok(!TIME_QUESTION.test(body.reply), `a goal was asked for a time: ${body.reply}`);
     assert.equal(body.proposal?.items.filter((item) => item.needsClarification).length ?? 0, 0, 'an item still asks the goal for a time');

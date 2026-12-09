@@ -25,7 +25,7 @@ import { toVertexSchema } from '../../../src/extraction/llm';
 import { mapExtractionToCommand } from '../../../src/extraction/mapExtractionToCommand';
 import type { ExtractionResult } from '../../../src/extraction/extractionTypes';
 import { namesADate, goalStepLanguageOf, scriptFits, templateGoalSteps, type GoalStepLanguage } from '../../goalGraph/goalStepPlan';
-import { LANGUAGE_NAMES, LEVANTINE_EXAMPLES } from './goalStepModel';
+import { ARABIC_STEP_EXAMPLES, LANGUAGE_NAMES } from './goalStepModel';
 import { goalNodeLinkIdFor } from '../../goalGraph/linkStore';
 import { shareLlmProvider } from '../../llm/shareProvider';
 import { wrapUntrustedShared } from '../share/shareTypes';
@@ -335,7 +335,7 @@ export function goalPlanSystemPrompt(language: GoalStepLanguage): string {
   return [
     'Turn the goal into 3 to 10 ordered concrete steps. Use relative day/week phases only. Never invent a calendar date or person. Return the requested JSON shape.',
     `Write every title, expectedOutcome and buildsOn in ${LANGUAGE_NAMES[language]}.`,
-    ...(language === 'ar' ? [LEVANTINE_EXAMPLES] : []),
+    ...(language === 'ar' ? [ARABIC_STEP_EXAMPLES] : []),
   ].join('\n');
 }
 
@@ -1335,11 +1335,11 @@ export async function listUpcomingGoalPlans(uid: string, storage = getStorage())
     .sort((a, b) => a.weekStartsAt.localeCompare(b.weekStartsAt) || a.goalTitle.localeCompare(b.goalTitle)).slice(0, 5);
 }
 
-function vagueGoalQuestion(locale: unknown): string {
+export function vagueGoalQuestion(locale: unknown): string {
   const language = typeof locale === 'string' ? locale.toLowerCase().split(/[-_]/, 1)[0] : 'ar';
   if (language === 'en') return 'What do you want to change?';
   if (language === 'he') return 'מה היית רוצה לשנות?';
-  return 'شو بدك يتغيّر؟';
+  return 'ما الذي تريد تغييره؟';
 }
 
 function looksLikeScheduledEvent(text: string): boolean {

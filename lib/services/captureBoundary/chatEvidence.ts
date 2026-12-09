@@ -732,10 +732,15 @@ export function isPlainYes(text: string): boolean {
     && tokens.some((token) => YES_WORDS.has(token));
 }
 
-/** The words that make a question an offer of a time: "want me to…", «بدك نخليها…», «רוצה ש…». */
+/**
+ * The words that make a question an offer of a time: "want me to…",
+ * «هل نجعلها…» (the reply's simplified MSA since 2026-12-08), «بدك نخليها…»
+ * (its Levantine before), «רוצה ש…».
+ */
 const OFFER_MARKERS: readonly RegExp[] = [
   /\b(?:want|like)\s+(?:me\s+to|us\s+to|to|it)\b|\b(?:should|shall)\s+(?:i|we)\b|\b(?:how|what)\s+about\b|\bwould\s+you\b|\bdo\s+you\s+want\b/i,
   foldInjectionPattern(new RegExp('(?:^|\\s)(?:بدك|بتحب|بتحبي|منخلي|نخلي|نخليها|نحط|نحطها|ننقل|ننقلها|نغير|نغيرها|نأجل|نأجلها|شو\\s+رأيك|شو\\s+رايك)(?=\\s|$|[؟?])', 'u')),
+  foldInjectionPattern(new RegExp('(?:^|\\s)(?:هل\\s+(?:تريد|تريدين|تود|تودين|تفضل|تفضلين|نجعل|نجعلها|نجعله|ننقل|ننقلها|ننقله|نغير|نغيرها|نؤجل|نؤجلها|نضع|نضعها)|أتريد|اتريد|نجعلها|نجعله|نؤجلها|ما\\s+رأيك|ما\\s+رايك)(?=\\s|$|[؟?])', 'u')),
   new RegExp('(?:^|\\s)(?:רוצה|רוצים|מה\\s+דעתך|שאעביר|שנעביר|שנזיז|להעביר|להזיז)(?=\\s|$|[?])', 'u'),
 ];
 

@@ -550,15 +550,16 @@ function englishPlan(): ReturnType<typeof weeksPlan> {
   })) };
 }
 
-test('L-1 an Arabic goal asks the model for spoken Levantine Arabic, on generate and on regenerate', async () => {
+test('L-1 an Arabic goal asks the model for simplified Modern Standard Arabic, on generate and on regenerate', async () => {
   const h = await setup();
   await within(async () => {
     const plan = await draftOf(h.goalId);
-    assert.match(JSON.stringify(h.modelCalls.at(-1)), /spoken Levantine Arabic/);
+    assert.match(JSON.stringify(h.modelCalls.at(-1)), /simplified Modern Standard Arabic/);
+    assert.doesNotMatch(JSON.stringify(h.modelCalls.at(-1)), /Levantine/);
     const regenerated = await call('goals/[goalId]/plan/regenerate', 'POST', { goalId: h.goalId },
       { currentPlanId: plan.planId, revision: plan.revision, idempotencyKey: key('regen-lang') });
     assert.equal(regenerated.status, 200, JSON.stringify(regenerated.body));
-    assert.match(JSON.stringify(h.modelCalls.at(-1)), /spoken Levantine Arabic/);
+    assert.match(JSON.stringify(h.modelCalls.at(-1)), /simplified Modern Standard Arabic/);
   }, h);
 });
 

@@ -15,8 +15,10 @@ import { MAX_MEETING_ACTION_LENGTH, MAX_MEETING_FOLLOW_UPS } from './meetingInte
 /**
  * v3 (owner request 2026-09-30): with the app's language known, each action
  * also comes as `appAction`, in that language; `action` stays in the notes'.
+ * v4 (2026-12-09): Arabic is written in simplified Modern Standard Arabic,
+ * the app's register since the owner decision of 2026-12-08, not Levantine.
  */
-export const MEETING_PREP_PROMPT_VERSION = 'meeting-prep-v3';
+export const MEETING_PREP_PROMPT_VERSION = 'meeting-prep-v4';
 
 const BEGIN = 'BEGIN_UNTRUSTED_USER_MESSAGE';
 const END = 'END_UNTRUSTED_USER_MESSAGE';
@@ -71,7 +73,7 @@ export interface MeetingPrepPromptInput {
   readonly appLanguage?: 'ar' | 'en' | 'he';
 }
 
-const APP_LANGUAGE_NAME = { ar: 'Arabic (spoken Levantine, never Modern Standard)', en: 'English', he: 'Hebrew' } as const;
+const APP_LANGUAGE_NAME = { ar: 'Arabic (simplified Modern Standard Arabic, never a spoken dialect)', en: 'English', he: 'Hebrew' } as const;
 
 /**
  * The rules and the fenced notes, split at the marker by `splitPrompt`, so the
@@ -84,7 +86,7 @@ export function buildMeetingPrepPrompt(input: MeetingPrepPromptInput): string {
     'The person wrote notes about what the meeting is and what they want to prepare.',
     '',
     'Return:',
-    `- prepStep: exactly ONE concrete thing they can do before the meeting to be ready for it. At most ${MAX_MEETING_ACTION_LENGTH} characters, starting with a verb, in the same language and dialect as the notes.`,
+    `- prepStep: exactly ONE concrete thing they can do before the meeting to be ready for it. At most ${MAX_MEETING_ACTION_LENGTH} characters, starting with a verb, in the same language as the notes (Arabic notes, in any dialect, get simplified Modern Standard Arabic).`,
     `- followUps: at most ${MAX_MEETING_FOLLOW_UPS} things the notes say must happen AFTER the meeting. An empty list when the notes name none. Never invent one.`,
     '- deadlineDate: "YYYY-MM-DD" on the local calendar, ONLY when the notes name a day for that follow-up (a date, a weekday, "tomorrow"). Otherwise null.',
     '  A follow-up happens after the meeting, so a weekday name ("Sunday", «الأحد», «יום ראשון») means the first such day AFTER the meeting\'s own day.',

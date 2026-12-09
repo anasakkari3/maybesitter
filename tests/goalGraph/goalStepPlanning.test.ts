@@ -91,7 +91,7 @@ test('the UAT goal with no model gets concrete first steps, not an empty proposa
   // A deadline goal: "break it into stages", then "the first stage", quoting
   // the goal without its deadline so the commitment still says what it is for.
   assert.match(steps[0].title, /^قسّم «أطلق تطبيقي على المتجر» /);
-  assert.match(steps[1].title, /^اختار أول مرحلة من «أطلق تطبيقي على المتجر»/);
+  assert.match(steps[1].title, /^اختر أول مرحلة من «أطلق تطبيقي على المتجر»/);
   assert.equal(steps[0].suggestedAs, 'commitment');
   assert.equal(steps.some((node) => node.suggestedAs === 'habit'), true);
   for (const node of steps) {
@@ -229,14 +229,14 @@ test('an injection-shaped goal is not sent to the model', async () => {
 });
 
 test('the prompt keeps the goal out of the instructions and names the goal’s language', async () => {
-  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_V4_G1]);
+  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_G1]);
   const { storage, goal } = await seedGoal(UAT_GOAL, { language: 'en' });
   await generateGoalGraph(OWNER, goal.id, NOW, { storage, goalStepModel: createGoalStepModel(OWNER, { generate }) });
 
   assert.equal(requests.length, 1);
   const [request] = requests;
   assert.equal(request.system.includes(UAT_GOAL), false, 'the goal reached the system instruction');
-  assert.match(request.system, /Levantine Arabic/);
+  assert.match(request.system, /simplified Modern Standard Arabic/);
   assert.equal(request.parts.length, 1);
   assert.equal(request.parts[0].kind === 'text' && request.parts[0].text.includes(UAT_GOAL), true);
   assert.match(request.parts[0].kind === 'text' ? request.parts[0].text : '', /^BEGIN_UNTRUSTED_SHARED_CONTENT\n/);
@@ -250,9 +250,10 @@ test('model steps are generated once, confirmed into real work, counted, and sur
   setStorageForTests(storage);
   await seedLiveAccount(OWNER, storage);
   t.after(resetStorageForTests);
-  // G2 (no formal marker) is kept for the regeneration: it is the recording
-  // whose answer carries a habit kind, which this test follows into the graph.
-  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_V4_G1, RECORDED_GOAL_STEPS_G2]);
+  // Two MSA recordings (no dialect marker, so one call each); G2 is kept for
+  // the regeneration: its answer carries a habit kind, which this test
+  // follows into the graph.
+  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_G1, RECORDED_GOAL_STEPS_G2]);
   const options = { storage, goalStepModel: createGoalStepModel(OWNER, { generate }), habits: createHabitServices(storage) };
 
   const first = await generateGoalGraph(OWNER, goal.id, NOW, options);
@@ -260,7 +261,7 @@ test('model steps are generated once, confirmed into real work, counted, and sur
   assert.equal(first.provenance.stepSourceReason, null);
   const proposed = stepsOf(first);
   assert.equal(proposed.length, 5);
-  assert.equal(proposed[0].title, 'شوف شو بدّك تحطّ بالتطبيق');
+  assert.equal(proposed[0].title, 'حدد ميزات التطبيق الأساسية');
   assert.equal(proposed[0].suggestedAs, 'commitment');
   assert.equal(proposed[0].suggestedWhen, 'today');
 
@@ -284,10 +285,10 @@ test('model steps are generated once, confirmed into real work, counted, and sur
 
   const commitmentId = confirmed.created.find((link) => link.entityKind === 'commitment')!.entityId!;
   const state = await getParticipantStateSnapshot(OWNER);
-  assert.equal(state.commitments[commitmentId]?.title, 'شوف شو بدّك تحطّ بالتطبيق');
+  assert.equal(state.commitments[commitmentId]?.title, 'حدد ميزات التطبيق الأساسية');
   assert.equal(state.commitments[commitmentId]?.status, 'active');
   const habitId = confirmed.created.find((link) => link.entityKind === 'habit')!.entityId!;
-  assert.equal((await options.habits.habits.get(OWNER, habitId))?.title, 'اعمل قائمة بالميزات الأساسية');
+  assert.equal((await options.habits.habits.get(OWNER, habitId))?.title, 'صمم واجهة المستخدم الأولية');
 
   const read = await readGoalExecutionState(OWNER, goal.id, NOW, { ...options, generation: 1 });
   assert.equal(read.progress.confirmedCount, 2);
@@ -299,7 +300,7 @@ test('model steps are generated once, confirmed into real work, counted, and sur
   const second = await regenerateGoalGraph(OWNER, goal.id, NOW, 1, options);
   assert.equal(requests.length, 2);
   const previousPart = requests[1].parts[1];
-  assert.ok(previousPart && previousPart.kind === 'text' && previousPart.text.includes('شوف شو بدّك تحطّ بالتطبيق'));
+  assert.ok(previousPart && previousPart.kind === 'text' && previousPart.text.includes('حدد ميزات التطبيق الأساسية'));
   assert.equal(second.generation, 2);
   assert.equal(stepsOf(second)[0].title, 'راجع متطلبات المتجر الفنية');
   const linked = second.nodes.filter((node) => node.kind === 'linked_commitment' || node.kind === 'linked_habit');
@@ -320,7 +321,7 @@ test('model steps are generated once, confirmed into real work, counted, and sur
 });
 
 test('an edited goal does not get the steps planned for its old wording', async () => {
-  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_V4_G1]);
+  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_G1]);
   const goalStepModel: GoalStepModel = createGoalStepModel(OWNER, { generate });
   const { storage, goal } = await seedGoal(UAT_GOAL, { language: 'ar' });
   await generateGoalGraph(OWNER, goal.id, NOW, { storage, goalStepModel });
@@ -341,7 +342,7 @@ test('forget clears unconfirmed goal step proposals for every goal, and keeps th
   setStorageForTests(storage);
   await seedLiveAccount(OWNER, storage);
   t.after(resetStorageForTests);
-  const { generate } = recordedGenerator([RECORDED_GOAL_STEPS_V4_G1]);
+  const { generate } = recordedGenerator([RECORDED_GOAL_STEPS_G1]);
   const options = { storage, goalStepModel: createGoalStepModel(OWNER, { generate }), habits: createHabitServices(storage) };
 
   const first = await generateGoalGraph(OWNER, goal.id, NOW, options);
@@ -363,61 +364,64 @@ test('forget clears unconfirmed goal step proposals for every goal, and keeps th
   const commitmentId = confirmed.created.find((link) => link.entityKind === 'commitment')!.entityId!;
   const habitId = confirmed.created.find((link) => link.entityKind === 'habit')!.entityId!;
   assert.equal((await getParticipantStateSnapshot(OWNER)).commitments[commitmentId]?.status, 'active');
-  assert.equal((await options.habits.habits.get(OWNER, habitId))?.title, 'اعمل قائمة بالميزات الأساسية');
+  assert.equal((await options.habits.habits.get(OWNER, habitId))?.title, 'صمم واجهة المستخدم الأولية');
   assert.equal((await storage.list(userCol(OWNER, GOAL_GRAPH_LINKS))).length, 2);
 });
 
-/* ── Register (CL3, round 1) ───────────────────────────────────────── */
+/* ── Register: simplified MSA since 2026-12-08 ──────────────────────── */
 
-const FORMAL_AR = JSON.stringify({ steps: [
-  { title: 'قم بتحديد ميزات التطبيق', kind: 'commitment', when: 'today' },
-  { title: 'يجب أن تصمم الواجهة', kind: 'commitment', when: 'this_week' },
-  { title: 'تعلّم كيفية رفع التطبيق', kind: 'commitment', when: 'this_month' },
-] });
-const SPOKEN_AR = JSON.stringify({ steps: [
+// Until the owner decision of 2026-12-08 steps were written in spoken
+// Levantine and asked for again when they came back formal (CL3 rounds 1–3).
+// The app's Arabic is simplified MSA now, so the check is turned round: a
+// step in dialect is the one asked for again.
+
+// A Levantine answer, the register this lane used to ask for. Every step is
+// in dialect: MSA steps in a mixed answer are kept (see the next tests).
+const DIALECT_AR = JSON.stringify({ steps: [
   { title: 'حطّ قائمة بالشاشات اللي ناقصة', kind: 'commitment', when: 'today' },
-  { title: 'ابعت النسخة لصاحبك يجرّبها', kind: 'commitment', when: 'this_week' },
+  { title: 'ابعت النسخة لحدا يجرّبها', kind: 'commitment', when: 'this_week' },
+  { title: 'شوف شو بدك لحساب المطوّر', kind: 'commitment', when: 'this_week' },
+] });
+const MSA_AR = JSON.stringify({ steps: [
+  { title: 'اكتب قائمة بالشاشات الناقصة', kind: 'commitment', when: 'today' },
+  { title: 'أرسل النسخة إلى صديقك ليجرّبها', kind: 'commitment', when: 'this_week' },
   { title: 'افتح حساب مطوّر على المتجر', kind: 'commitment', when: 'this_week' },
 ] });
 
-test('the Arabic prompt carries Levantine examples; other languages do not', async () => {
+test('the Arabic prompt carries simplified MSA examples and names the dialect to avoid; other languages do not', async () => {
   const { goalStepsSystemPrompt } = await import('../../lib/services/mobile/goalStepModel.ts');
-  assert.match(goalStepsSystemPrompt('ar'), /«حطّ قائمة بالغرف اللي بدها ترتيب»/);
-  // Round 3: the written to-do verbs and endings are named with what to say instead.
-  assert.match(goalStepsSystemPrompt('ar'), /«ابحث عن» → «دوّر على»/);
-  assert.match(goalStepsSystemPrompt('ar'), /«حدّد» → «قرّر» or «شوف شو»/);
-  assert.match(goalStepsSystemPrompt('ar'), /«المتاحة», «المستهدف»/);
-  assert.doesNotMatch(goalStepsSystemPrompt('en'), /دوّر على/);
-  assert.doesNotMatch(goalStepsSystemPrompt('en'), /اللي/);
-  assert.doesNotMatch(goalStepsSystemPrompt('he'), /اللي/);
-  assert.doesNotMatch(goalStepsSystemPrompt('ar'), /previous answer was written in formal Arabic/);
-  assert.match(goalStepsSystemPrompt('ar', true), /previous answer was written in formal Arabic/);
+  assert.match(goalStepsSystemPrompt('ar'), /«اكتب قائمة بالغرف التي تحتاج إلى ترتيب»/);
+  assert.match(goalStepsSystemPrompt('ar'), /Never write spoken dialect: no «شو», «بدك», «هلّق», «اللي»/);
+  assert.doesNotMatch(goalStepsSystemPrompt('ar'), /Levantine/);
+  assert.doesNotMatch(goalStepsSystemPrompt('ar'), /«حطّ قائمة بالغرف اللي بدها ترتيب»/);
+  assert.doesNotMatch(goalStepsSystemPrompt('en'), /التي/);
+  assert.doesNotMatch(goalStepsSystemPrompt('he'), /التي/);
+  assert.doesNotMatch(goalStepsSystemPrompt('ar'), /previous answer was written in a spoken dialect/);
+  assert.match(goalStepsSystemPrompt('ar', true), /previous answer was written in a spoken dialect/);
 });
 
-test('formal Arabic steps are asked for once more, and the spoken answer is used', async () => {
-  const { generate, requests } = recordedGenerator([FORMAL_AR, SPOKEN_AR]);
+test('Arabic steps in dialect are asked for once more, and the MSA answer is used', async () => {
+  const { generate, requests } = recordedGenerator([DIALECT_AR, MSA_AR]);
   const outcome = await createGoalStepModel(OWNER, { generate })({ goalText: UAT_GOAL, language: 'ar', previousTitles: [] });
   assert.equal(requests.length, 2);
-  assert.match(requests[1].system, /previous answer was written in formal Arabic/);
+  assert.match(requests[1].system, /previous answer was written in a spoken dialect/);
   assert.equal(outcome.reason, null);
   assert.deepEqual(outcome.steps.map((step) => step.title), [
-    'حطّ قائمة بالشاشات اللي ناقصة', 'ابعت النسخة لصاحبك يجرّبها', 'افتح حساب مطوّر على المتجر',
+    'اكتب قائمة بالشاشات الناقصة', 'أرسل النسخة إلى صديقك ليجرّبها', 'افتح حساب مطوّر على المتجر',
   ]);
 });
 
-test('formal twice falls back to the template, and never asks a third time', async () => {
-  const { generate, requests } = recordedGenerator([FORMAL_AR, FORMAL_AR, SPOKEN_AR]);
+test('dialect twice falls back to the template, and never asks a third time', async () => {
+  const { generate, requests } = recordedGenerator([DIALECT_AR, DIALECT_AR, MSA_AR]);
   const { storage, goal } = await seedGoal(UAT_GOAL, { language: 'ar' });
   const graph = await generateGoalGraph(OWNER, goal.id, NOW, { storage, goalStepModel: createGoalStepModel(OWNER, { generate }) });
   assert.equal(requests.length, 2);
   assert.equal(graph.provenance.stepSource, 'template');
-  assert.equal(graph.provenance.stepSourceReason, 'register_formal');
+  assert.equal(graph.provenance.stepSourceReason, 'register_dialect');
 });
 
-/* ── Register, round 3: written to-do verbs are formal too ─────────── */
-
-// What the re-review's two live probes returned with the round-3 prompt lines
-// (gemini-2.5-flash, europe-west1, 2026-09-26): the register the owner expects.
+// What the re-review's two live probes returned with the old Levantine prompt
+// (gemini-2.5-flash, europe-west1, 2026-09-26): now the register to refuse.
 const REREVIEW_LEVANTINE_APP = JSON.stringify({ steps: [
   { title: 'شوف شو بدّك تعمل بالتطبيق', kind: 'commitment', when: 'today' },
   { title: 'دوّر على مطوّر يساعدك', kind: 'commitment', when: 'this_week' },
@@ -433,59 +437,65 @@ const REREVIEW_LEVANTINE_THESIS = JSON.stringify({ steps: [
   { title: 'اقرا مراجع جديدة كل فترة', kind: 'habit', when: 'none' },
 ] });
 
-test('the written to-do verbs and endings of the round-2 live answer read as formal; spoken answers, the examples and the templates do not', async () => {
-  const { hasFormalArabic } = await import('../../lib/goalGraph/goalStepPlan.ts');
-  // Round 2, live, on the UAT goal: passed every marker, and the owner saw
-  // textbook to-dos under a Levantine interface.
-  const written = [
-    'حدد ميزات التطبيق الأساسية', 'ابحث عن منصات النشر المتاحة', 'حدد الجمهور المستهدف للتطبيق',
-    'حدّد موعد مع المشرف', 'وحدد الهدف', 'استخدم قالب جاهز', 'استخدمها بالتصميم',
-    'احصل على حساب مطوّر', 'تأكّد من متطلبات المتجر', 'تأكد من الوصف', 'اختار المنصة المتاحة', 'اكتب للجمهور المستهدف',
-  ];
-  for (const title of written) assert.equal(hasFormalArabic(title), true, `not caught: ${title}`);
-  // Word-initial only: a noun built on the same root is not the verb.
-  for (const title of ['اكتب تحديد للميزات', 'اعمل بحث عن المنافسين', 'شوف الاستخدام اليومي']) {
-    assert.equal(hasFormalArabic(title), false, `wrongly caught: ${title}`);
+test('every Levantine answer on record fires the dialect check; MSA answers, the examples and the templates do not', async () => {
+  const { hasDialectArabic } = await import('../../lib/goalGraph/goalStepPlan.ts');
+  const titlesOf = (recorded: string) => (JSON.parse(recorded) as { steps: { title: string }[] }).steps.map((step) => step.title);
+  // Each Levantine recording has at least one step the check catches, which is
+  // what makes the whole answer be asked for again.
+  for (const recorded of [REREVIEW_LEVANTINE_APP, REREVIEW_LEVANTINE_THESIS, RECORDED_GOAL_STEPS_V2, RECORDED_GOAL_STEPS_V3, RECORDED_GOAL_STEPS_V4_G1, RECORDED_GOAL_STEPS_V4_G2, DIALECT_AR]) {
+    assert.ok(titlesOf(recorded).some(hasDialectArabic), `not caught: ${recorded}`);
+  }
+  for (const title of ['شوف شو بدّك تحطّ بالتطبيق', 'رتّب الأفكار اللي بدّك تكتبها', 'بلّش اكتب الكود الأساسي', 'اسأل حدا خبير عن رأيه', 'اكتب وصف حلو للتطبيق']) {
+    assert.equal(hasDialectArabic(title), true, `not caught: ${title}`);
   }
 
-  // Everything Levantine this lane has on record must pass: the re-review's
-  // two live probes, the round-3 live run, the round-1 recording, the prompt's
-  // own few-shot examples, and every Arabic template for every goal shape.
-  const spoken: string[] = [];
-  for (const recorded of [REREVIEW_LEVANTINE_APP, REREVIEW_LEVANTINE_THESIS, RECORDED_GOAL_STEPS_V4_G1, RECORDED_GOAL_STEPS_V4_G2, RECORDED_GOAL_STEPS_V2, SPOKEN_AR]) {
-    spoken.push(...(JSON.parse(recorded) as { steps: { title: string }[] }).steps.map((step) => step.title));
-  }
-  spoken.push(
-    'حطّ قائمة بالغرف اللي بدها ترتيب', 'فضّي خزانتك من الأواعي اللي ما بتلبسها', 'اسأل أختك إذا بتساعدك بالترتيب',
-    'اكتب رؤوس أقلام للفصل الجاي', 'ابعت المسودة للدكتور يشوفها', 'اقرا مصدر جديد كم مرة بالأسبوع',
+  // Everything MSA must pass: the recordings that were written Arabic, the
+  // to-do verbs the old check refused, the prompt's own few-shot examples,
+  // and every Arabic template for every goal shape.
+  const plain: string[] = [...titlesOf(RECORDED_GOAL_STEPS_G1), ...titlesOf(RECORDED_GOAL_STEPS_G2), ...titlesOf(MSA_AR)];
+  plain.push(
+    'ابحث عن منصات النشر المتاحة', 'حدد الجمهور المستهدف للتطبيق',
+    'حدّد موعدًا مع المشرف', 'استخدم قالبًا جاهزًا', 'احصل على حساب مطوّر', 'تأكّد من متطلبات المتجر',
+    'اكتب قائمة بالغرف التي تحتاج إلى ترتيب', 'أفرغ خزانتك من الملابس التي لا ترتديها', 'اسأل أختك إن كانت تستطيع المساعدة',
+    'اكتب رؤوس أقلام للفصل التالي', 'أرسل المسودة إلى المشرف ليراجعها', 'اقرأ مصدرًا جديدًا عن موضوع الرسالة',
   );
+  // The templates quote the goal, which may itself be in dialect; only the
+  // template's own words are judged.
   for (const goalText of [UAT_GOAL, 'أمشي كل يوم', 'أتعلم البيانو']) {
-    spoken.push(...templateGoalSteps(goalText, 'ar').map((step) => step.title));
+    plain.push(...templateGoalSteps(goalText, 'ar').map((step) => step.title.replace(/«[^»]*»/g, '«…»')));
   }
-  assert.ok(spoken.length >= 40);
-  for (const title of spoken) assert.equal(hasFormalArabic(title), false, `wrongly caught: ${title}`);
+  assert.ok(plain.length >= 30);
+  for (const title of plain) assert.equal(hasDialectArabic(title), false, `wrongly caught: ${title}`);
 });
 
-test('the round-2 live answer now fires the register retry, and the spoken answer replaces it', async () => {
-  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_V3, RECORDED_GOAL_STEPS_V4_G1]);
+test('an answer with one Levantine step fires the register retry, and the MSA answer replaces it', async () => {
+  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_V3, RECORDED_GOAL_STEPS_G1]);
   const outcome = await createGoalStepModel(OWNER, { generate })({ goalText: UAT_GOAL, language: 'ar', previousTitles: [] });
-  assert.equal(requests.length, 2, 'the round-2 answer was accepted as spoken');
-  assert.match(requests[1].system, /previous answer was written in formal Arabic/);
+  assert.equal(requests.length, 2, 'the answer with «شوف تطبيقات مشابهة بالسوق» was accepted as MSA');
+  assert.match(requests[1].system, /previous answer was written in a spoken dialect/);
   assert.equal(outcome.reason, null);
   assert.deepEqual(outcome.steps.map((step) => step.title), [
-    'شوف شو بدّك تحطّ بالتطبيق', 'اعمل قائمة بالميزات الأساسية', 'دوّر على مصمم واجهة مستخدم',
-    'بلّش اكتب الكود الأساسي', 'جرّب التطبيق على موبايلك',
+    'حدد ميزات التطبيق الأساسية', 'صمم واجهة المستخدم الأولية', 'اكتب الكود الأساسي للتطبيق',
+    'اختبر وظائف التطبيق الرئيسية', 'جهز وصف التطبيق والصور',
   ]);
 });
 
-test('spoken Arabic, Hebrew and English answers cost exactly one call', async () => {
+test('a mixed answer with time left is asked again; without a better answer its MSA steps are kept', async () => {
+  // RECORDED_GOAL_STEPS_V3 has four MSA steps and «شوف تطبيقات مشابهة بالسوق».
+  const { generate, requests } = recordedGenerator([RECORDED_GOAL_STEPS_V3, DIALECT_AR]);
+  const outcome = await createGoalStepModel(OWNER, { generate })({ goalText: UAT_GOAL, language: 'ar', previousTitles: [] });
+  assert.equal(requests.length, 2);
+  assert.equal(outcome.reason, null);
+  assert.deepEqual(outcome.steps.map((step) => step.title), [
+    'حدد ميزات التطبيق الأساسية', 'اعمل تصميم مبدئي لواجهة المستخدم', 'اختار اسم مناسب للتطبيق', 'ابحث عن منصات النشر المتاحة',
+  ]);
+});
+
+test('MSA Arabic, Hebrew and English answers cost exactly one call', async () => {
   for (const [goalText, language, answer] of [
-    [UAT_GOAL, 'ar', SPOKEN_AR],
-    [UAT_GOAL, 'ar', RECORDED_GOAL_STEPS_V2],
-    [UAT_GOAL, 'ar', RECORDED_GOAL_STEPS_V4_G1],
-    [UAT_GOAL, 'ar', RECORDED_GOAL_STEPS_V4_G2],
-    [UAT_GOAL, 'ar', REREVIEW_LEVANTINE_APP],
-    ['أخلّص رسالة الماستر قبل الصيف', 'ar', REREVIEW_LEVANTINE_THESIS],
+    [UAT_GOAL, 'ar', MSA_AR],
+    [UAT_GOAL, 'ar', RECORDED_GOAL_STEPS_G1],
+    [UAT_GOAL, 'ar', RECORDED_GOAL_STEPS_G2],
     ['Run a half marathon', 'en', '{"steps":[{"title":"Research local half marathons","kind":"commitment","when":"this_week"},{"title":"Buy comfortable running shoes","kind":"commitment","when":"this_week"}]}'],
   ] as const) {
     const { generate, requests } = recordedGenerator([answer]);
@@ -563,14 +573,14 @@ test('a timed-out attempt is not retried by the provider: one Vertex request, th
 });
 
 test('through the real provider stack, a slow register retry ends at the deadline with one request per attempt', async () => {
-  // Worst case of one press: the first answer is formal Arabic, so the
+  // Worst case of one press: the first answer is in dialect, so the
   // register retry fires, and Vertex then never answers. Two attempts, one
   // Vertex request each, nothing started after the user was answered.
   const { createGeminiProvider, withSingleRetry } = await import('../../src/extraction/llm/index.ts');
   const starts: number[] = [];
   const slowVertex = (input: { config: Record<string, unknown> }) => {
     starts.push(Date.now());
-    if (starts.length === 1) return Promise.resolve({ text: FORMAL_AR, modelVersion: 'gemini-2.5-flash' });
+    if (starts.length === 1) return Promise.resolve({ text: DIALECT_AR, modelVersion: 'gemini-2.5-flash' });
     const signal = input.config.abortSignal as AbortSignal;
     return new Promise<never>((_, reject) => {
       signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
@@ -590,8 +600,8 @@ test('through the real provider stack, a slow register retry ends at the deadlin
     goalText: UAT_GOAL, language: 'ar', previousTitles: [],
   });
   const answeredAt = Date.now();
-  // Still formal and no second answer: the template's cue, never a failure.
-  assert.equal(outcome.reason, 'register_formal');
+  // Still in dialect and no second answer: the template's cue, never a failure.
+  assert.equal(outcome.reason, 'register_dialect');
   assert.deepEqual(outcome.steps, []);
   // The retry is only started with 2 s left, so the deadline is 2.3 s here.
   assert.ok(answeredAt - startedAt < 2_900, `answered after ${answeredAt - startedAt} ms`);
@@ -601,9 +611,9 @@ test('through the real provider stack, a slow register retry ends at the deadlin
   assert.ok(starts.every((at) => at <= answeredAt), 'a Vertex request started after the user was answered');
 });
 
-test('a register retry is only started with two seconds left; a slow formal first answer gets no second request', async () => {
+test('a register retry is only started with two seconds left; a slow dialect first answer gets no second request', async () => {
   // Re-review M-4: the `remaining() >= 2 s` guard had no test. The first
-  // answer is formal and arrives with less than two seconds of the deadline
+  // answer is in dialect and arrives with less than two seconds of the deadline
   // left, so asking again could not finish: one request, then the template's
   // cue. The same answer arriving early is retried, so the threshold — not
   // the deadline — is what this pins.
@@ -611,7 +621,7 @@ test('a register retry is only started with two seconds left; a slow formal firs
     let requests = 0;
     const generate: ShareStructuredGenerator = async () => {
       requests += 1;
-      const text = requests === 1 ? FORMAL_AR : SPOKEN_AR;
+      const text = requests === 1 ? DIALECT_AR : MSA_AR;
       await new Promise((resolve) => setTimeout(resolve, requests === 1 ? delayMs : 0));
       return { text, model: 'gemini-2.5-flash', latencyMs: delayMs, promptTokens: 1, outputTokens: 1 };
     };
@@ -623,14 +633,14 @@ test('a register retry is only started with two seconds left; a slow formal firs
     goalText: UAT_GOAL, language: 'ar', previousTitles: [],
   });
   assert.equal(late.count(), 1, `${late.count()} Vertex requests with under two seconds left`);
-  assert.equal(lateOutcome.reason, 'register_formal');
+  assert.equal(lateOutcome.reason, 'register_dialect');
   assert.deepEqual(lateOutcome.steps, []);
 
   const early = slowFormal(100);
   const earlyOutcome = await createGoalStepModel(OWNER, { generate: early.generate, deadlineMs: 3_000, timeoutMs: 5_000 })({
     goalText: UAT_GOAL, language: 'ar', previousTitles: [],
   });
-  assert.equal(early.count(), 2, 'a formal answer with time left was not retried');
+  assert.equal(early.count(), 2, 'a dialect answer with time left was not retried');
   assert.equal(earlyOutcome.reason, null);
   assert.equal(earlyOutcome.steps.length, 3);
 });

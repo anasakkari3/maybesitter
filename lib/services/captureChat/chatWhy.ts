@@ -102,9 +102,9 @@ const REASON_MARKERS: readonly RegExp[] = [
   new RegExp('(?:^|\\s)(?:כי|בגלל|מכיוון|היות\\s+ש|משום\\s+ש)(?=\\s|$)', 'u'),
 ];
 
-/** Where a reason ends: a pause, or the next clause («، وإذا بدك…», ", but…»). */
+/** Where a reason ends: a pause, or the next clause («، وإذا بدك…», «لكن…», ", but…»). */
 const REASON_END = new RegExp(
-  `[,،;:—–(]|\\s(?:${foldInjectionPattern(new RegExp('وإذا|واذا|ولو|بس', 'u')).source})(?=\\s|$)|\\s(?:and\\s+if|but|if)\\s|\\s(?:אבל|ואם)\\s`,
+  `[,،;:—–(]|\\s(?:${foldInjectionPattern(new RegExp('وإذا|واذا|وإن|ولو|بس|لكن|ولكن', 'u')).source})(?=\\s|$)|\\s(?:and\\s+if|but|if)\\s|\\s(?:אבל|ואם)\\s`,
   'iu',
 );
 
@@ -115,6 +115,9 @@ const REASON_WORDS: ReadonlySet<string> = new Set(contentWords([
   'بيتعارض يتعارض تتعارض بتتعارض تعارض متعارض متعارضة بيتقاطع يتقاطع تقاطع مشغول مشغولة تقويمك تقويم عندك موعد موعدك',
   'وقت الوقت وقتها نفس نفسه هيك هون كلامك حكيك رسالتك اللي انك انو إنو إنك ساعة الساعة أسبوع الأسبوع أسبوعي ثابت كل',
   'كنت بالزبط زي متل مثل بيجي بتيجي فيه فيها هو هي',
+  // ar, simplified MSA: the reply's own register since 2026-12-08.
+  'أخبرتنا ذكرته ذكرتها أردت أردته تريد تريده تريدها اخترته اخترتها لديك يظهر يُظهر أنك أن وقتك محجوز محجوزة يتداخل تتداخل يتعارضان',
+  'هذا هذه الذي التي حسب كما بالضبط تماما تمامًا كلامك رسالتك',
   // en
   'said told asked mentioned wrote wanted want chose picked agreed changed edited clashes clash conflicts conflict overlaps overlap',
   'busy calendar already there time same slot yours schedule every week weekly accepted yes message what when was were are',
@@ -126,7 +129,7 @@ const REASON_WORDS: ReadonlySet<string> = new Set(contentWords([
 
 /** Words of time, checked by what they say (a day, a part of the day) rather than by being the person's. */
 const TIME_WORDS: ReadonlySet<string> = new Set(contentWords([
-  'الصبح الصباح صباحا الظهر العصر المسا المساء الليل بليل الليلة الفجر بكرا بكرة اليوم مبارح',
+  'الصبح الصباح صباحا صباحًا الظهر ظهرا ظهرًا العصر المسا المساء مساء مساءً الليل بليل الليلة الفجر بكرا بكرة غدا غدًا الغد اليوم مبارح أمس',
   'الأحد الاحد الاتنين الاثنين التلاتا الثلاثاء الأربعا الأربعاء الاربعاء الخميس الجمعة السبت',
   'morning afternoon evening night tonight noon midnight today tomorrow o\'clock',
   'sunday monday tuesday wednesday thursday friday saturday',
@@ -205,7 +208,7 @@ function reasonOf(sentence: string): string | null {
 /** A sentence saying something clashes, or that the person is busy then. */
 const CLASH_WORDS: readonly RegExp[] = [
   foldInjectionPattern(new RegExp(
-    '(?<![\\p{L}\\p{M}])[وف]?(?:بيتعارض|يتعارض|بتتعارض|تتعارض|تعارض|متعارض|متعارضة|بيتقاطع|يتقاطع|بتتقاطع|تتقاطع|تقاطع|مشغول|مشغولة)(?![\\p{L}\\p{M}])',
+    '(?<![\\p{L}\\p{M}])[وف]?(?:بيتعارض|يتعارض|بتتعارض|تتعارض|تعارض|متعارض|متعارضة|يتعارضان|بيتقاطع|يتقاطع|بتتقاطع|تتقاطع|تقاطع|يتداخل|تتداخل|تداخل|متداخل|مشغول|مشغولة|محجوز|محجوزة)(?![\\p{L}\\p{M}])',
     'u',
   )),
   /\b(?:clash(?:es|ing)?|conflicts?|conflicting|overlaps?|overlapping|busy|double[-\s]?book(?:ed)?)\b/i,
@@ -261,14 +264,14 @@ const DAYS: Readonly<Record<ChatLanguage, readonly string[]>> = {
   he: ['ביום ראשון', 'ביום שני', 'ביום שלישי', 'ביום רביעי', 'ביום חמישי', 'ביום שישי', 'בשבת'],
 };
 const RELATIVE: Readonly<Record<ChatLanguage, readonly [string, string]>> = {
-  ar: ['اليوم', 'بكرا'],
+  ar: ['اليوم', 'غدًا'],
   en: ['today', 'tomorrow'],
   he: ['היום', 'מחר'],
 };
 
 /** «{day} الساعة {time}», "{day} at {time}", «{day} ב-{time}»; a range for a block with a length of its own. */
 const WHEN: Readonly<Record<ChatLanguage, { at: string; range: string }>> = {
-  ar: { at: '{day} الساعة {time}', range: '{day} من {start} لـ {end}' },
+  ar: { at: '{day} الساعة {time}', range: '{day} من {start} إلى {end}' },
   en: { at: '{day} at {time}', range: '{day} {start}–{end}' },
   he: { at: '{day} ב-{time}', range: '{day} {start}–{end}' },
 };
@@ -276,8 +279,8 @@ const WHEN: Readonly<Record<ChatLanguage, { at: string; range: string }>> = {
 /** One clash, said: the item, what it lands on, and when; the calendar's busy time without a title. */
 const CLASH_SENTENCE: Readonly<Record<ChatLanguage, { named: string; busy: string }>> = {
   ar: {
-    named: '«{item}» بيتعارض مع «{other}» {when}.',
-    busy: 'تقويمك بيقول إنك مشغول {when}، بنفس وقت «{item}».',
+    named: 'يتعارض «{item}» مع «{other}» {when}.',
+    busy: 'يُظهر تقويمك أن وقتك محجوز {when}، في وقت «{item}» نفسه.',
   },
   en: {
     named: '"{item}" clashes with "{other}" {when}.',

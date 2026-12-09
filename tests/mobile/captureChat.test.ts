@@ -443,7 +443,7 @@ test('an AM/PM card accepts only a bare half or one stated clock that agrees wit
         assert.equal(answered.proposal!.proposalId, asking.proposal!.proposalId, `${label}: the card changed`);
         assert.equal(answered.proposal!.items[0]!.needsClarification, true, label);
         assert.match(answered.reply, /[?؟]/, `${label}: ${answered.reply}`);
-        assert.doesNotMatch(answered.reply, /changed|غيّرتها|שיניתי/i, label);
+        assert.doesNotMatch(answered.reply, /changed|غيّرتها|عدّلناها|שיניתי/i, label);
       }
     } finally {
       end();
@@ -468,7 +468,7 @@ test('a negated half-day answer leaves every AM/PM card asking', async () => {
     const answered = await chat(uid, 'التنين المسا مش الصبح', first.conversationId);
     assert.deepEqual(answered.proposal!.items.map((entry) => localClock(entry.resolvedTime)), [null, null]);
     assert.equal(answered.proposal!.proposalId, asking.proposal!.proposalId);
-    assert.doesNotMatch(answered.reply, /changed|غيّرتها|שיניתי/i);
+    assert.doesNotMatch(answered.reply, /changed|غيّرتها|عدّلناها|שיניתי/i);
   } finally {
     end();
   }
@@ -495,8 +495,8 @@ test('an AM/PM card accepts a stated clock only when the model agrees, and rejec
       assert.equal(localClock(answered.proposal!.items[0]!.resolvedTime), expected, label);
       if (expected === null) {
         assert.equal(answered.proposal!.proposalId, asking.proposal!.proposalId);
-        assert.match(answered.reply, /أي ساعة|الصبح ولا المسا/);
-        assert.doesNotMatch(answered.reply, /غيّرتها/);
+        assert.match(answered.reply, /أي ساعة|صباحًا أم مساءً/);
+        assert.doesNotMatch(answered.reply, /غيّرتها|عدّلناها/);
       }
     } finally {
       end();
@@ -532,7 +532,7 @@ test('an AM/PM card accepts a stated day only when the model puts the clock on t
       if (!expectedDate) {
         assert.equal(answered.proposal!.proposalId, asking.proposal!.proposalId, label);
         assert.match(answered.reply, /[?؟]/, `${label}: ${answered.reply}`);
-        assert.doesNotMatch(answered.reply, /changed|غيّرتها|שיניתי/i, label);
+        assert.doesNotMatch(answered.reply, /changed|غيّرتها|عدّلناها|שיניתי/i, label);
       }
     } finally {
       end();
@@ -640,7 +640,7 @@ test('a settled card accepts a model clock only inside the stated half of the da
       } else {
         assert.equal(changed.proposal!.proposalId, first.proposal!.proposalId, label);
         assert.match(changed.reply, /[?؟]/, `${label}: ${changed.reply}`);
-        assert.doesNotMatch(changed.reply, /changed|غيّرتها|שיניתי/i, label);
+        assert.doesNotMatch(changed.reply, /changed|غيّرتها|عدّلناها|שיניתי/i, label);
       }
     } finally {
       end();
@@ -674,7 +674,7 @@ test('a contextual clock that differs from the model rolls back in English, Arab
   const friday = weekday('Friday');
   const cases = [
     ['en', 'Call mom', 'move it to Friday, I\'m busy until 7 PM', '17:00', /time wasn't clear/i],
-    ['ar', 'أتصل بأمي', 'خليها يوم الجمعة، بخلص شغل الساعة 7 المسا', '17:00', /الساعة مش واضحة/],
+    ['ar', 'أتصل بأمي', 'خليها يوم الجمعة، بخلص شغل الساعة 7 المسا', '17:00', /الساعة غير واضحة/],
     ['he', 'להתקשר לאמא', 'תעביר את זה ליום שישי, אני עובד עד 7 בערב', '17:00', /השעה לא הייתה ברורה/],
   ] as const;
   for (const [label, title, message, modelTime, expectedReply] of cases) {
@@ -692,7 +692,7 @@ test('a contextual clock that differs from the model rolls back in English, Arab
       assert.equal(localClock(changed.proposal!.items[0]!.resolvedTime), '17:00', label);
       assert.match(changed.reply, expectedReply, `${label}: ${changed.reply}`);
       assert.match(changed.reply, /[?؟]/, `${label}: ${changed.reply}`);
-      assert.doesNotMatch(changed.reply, /changed|غيّرتها|שיניתי/i, label);
+      assert.doesNotMatch(changed.reply, /changed|غيّرتها|عدّلناها|שיניתי/i, label);
     } finally {
       end();
     }
@@ -1000,7 +1000,7 @@ test('recurrence ownership comes from the recurrence clause and matching multi-d
       const first = await chat(uid, `${titles[0]} tomorrow at 5 PM and ${titles[1]} tomorrow at 6 PM`);
       const changed = await chat(uid, message, first.conversationId);
       assert.deepEqual(changed.proposal!.items.map((entry) => entry.resolvedDate), [TOMORROW, TOMORROW], label);
-      assert.match(changed.reply, /couldn't apply|ما قدرت/i, `${label}: ${changed.reply}`);
+      assert.match(changed.reply, /couldn't apply|تعذّر تطبيق التعديل/i, `${label}: ${changed.reply}`);
       assert.notEqual(friday, tuesday, 'weekday fixture collapsed the mutation');
     } finally {
       end();
@@ -1242,7 +1242,7 @@ test('«الاول … عال ٤ والثاني … عال٦» then a bare 7 ask
     const second = await chat(uid, 'لا خلّي التانية الساعة 7', first.conversationId);
     assert.deepEqual(second.proposal!.items.map((entry) => entry.resolvedTime), [instant(friday, '16:00'), null]);
     assert.equal((second.proposal!.items[1]!.clarification as { questionKey?: string } | null)?.questionKey, 'ask_am_pm');
-    assert.match(second.reply, /الصبح|المسا/);
+    assert.match(second.reply, /صباحًا أم مساءً/);
   } finally {
     end();
   }
@@ -1415,10 +1415,10 @@ test('an unusable reply falls to a template that asks exactly what is missing, a
   try {
     const uid = uidFor('ChatTemplateHour');
     const first = await chat(uid, 'ذكرني بكرا الساعة 5 المسا أحكي مع الدكتور، وبكرا لازم أشتري خبز');
-    assert.equal(first.reply, 'بكرا بتحكي مع الدكتور الساعة 5 المسا. أكّد من تحت. أي ساعة بدك «أشتري خبز»؟');
+    assert.equal(first.reply, 'بكرا بتحكي مع الدكتور الساعة 5 المسا. أكّد من تحت. في أي ساعة «أشتري خبز»؟');
     const second = await chat(uid, 'خلّي الدكتور الساعة 6 المسا', first.conversationId);
     assert.equal(second.proposal!.items[0]!.resolvedTime, instant(TOMORROW, '18:00'));
-    assert.equal(second.reply, 'تمام، غيّرتها. أي ساعة بدك «أشتري خبز»؟');
+    assert.equal(second.reply, 'عدّلناها. في أي ساعة «أشتري خبز»؟');
   } finally {
     end();
   }
@@ -1427,16 +1427,16 @@ test('an unusable reply falls to a template that asks exactly what is missing, a
 test('the missing question names what is missing: the day, the hour, the half of the day, or both', () => {
   const base = { title: 'Call Sara', needsClarification: true };
   const cases: Array<[Record<string, unknown>, string, string]> = [
-    [{ clarification: { questionKey: 'ask_day', params: {} } }, 'Which day is "Call Sara"?', 'أي يوم بدك «Call Sara»؟'],
-    [{ resolvedDate: TOMORROW, clarification: { questionKey: 'ask_time', params: { date: TOMORROW } } }, 'What time is "Call Sara"?', 'أي ساعة بدك «Call Sara»؟'],
-    [{ clarification: { questionKey: 'ask_am_pm', params: { hour: '5' } } }, 'Is "Call Sara" in the morning or the evening?', '«Call Sara» الصبح ولا المسا؟'],
-    [{ clarification: { questionKey: 'ask_time', params: {} } }, 'When do you want to do "Call Sara"? Tell me the day and the time.', 'إيمتى بدك «Call Sara»؟ احكيلي اليوم والساعة.'],
+    [{ clarification: { questionKey: 'ask_day', params: {} } }, 'Which day is "Call Sara"?', 'في أي يوم «Call Sara»؟'],
+    [{ resolvedDate: TOMORROW, clarification: { questionKey: 'ask_time', params: { date: TOMORROW } } }, 'What time is "Call Sara"?', 'في أي ساعة «Call Sara»؟'],
+    [{ clarification: { questionKey: 'ask_am_pm', params: { hour: '5' } } }, 'Is "Call Sara" in the morning or the evening?', '«Call Sara» صباحًا أم مساءً؟'],
+    [{ clarification: { questionKey: 'ask_time', params: {} } }, 'When do you want to do "Call Sara"? Tell me the day and the time.', 'متى تريد «Call Sara»؟ حدّد اليوم والساعة.'],
   ];
   for (const [extra, en, ar] of cases) {
     const proposal = { items: [{ ...base, ...extra }] } as never;
     assert.equal(safeChatReply('Noted.', { language: 'en', proposal }).reply, `Noted. ${en}`);
     assert.equal(templateReply({ language: 'en', proposal }), `Here's what I understood so far. ${en}`);
-    assert.equal(templateReply({ language: 'ar', proposal }), `هيك فهمت لحد هلّق. ${ar}`);
+    assert.equal(templateReply({ language: 'ar', proposal }), `هذا ما فهمناه حتى الآن. ${ar}`);
   }
   // A reply that already asks still opens with an acknowledgement.
   const asking = { items: [{ ...base, clarification: { questionKey: 'ask_day', params: {} } }] } as never;
@@ -1495,7 +1495,7 @@ test('off-topic on a fresh conversation: no proposal, and a template redirect wh
   try {
     const body = await chat(uidFor('ChatOffTopicFresh'), 'شو الطقس بكرا؟');
     assert.equal(body.proposal, null);
-    assert.equal(body.reply, 'أنا هون لأساعدك بالمهام والمواعيد تبعك. شو في عندك تعمله؟');
+    assert.equal(body.reply, 'نحن هنا لمساعدتك في التزاماتك ومواعيدك. ماذا لديك لتنجزه؟');
   } finally {
     end();
   }
@@ -1592,7 +1592,7 @@ test('a reached cap falls back to the rules, with a template reply and engine ru
     assert.equal(body.proposal!.provenance.requestedEngine, 'rules');
     assert.equal(body.proposal!.items.length, 1);
     assert.equal(localClock(body.proposal!.items[0]!.resolvedTime), '17:00');
-    assert.equal(body.reply, 'هيك فهمت. شوف القائمة وإذا كلها تمام أكّدها.');
+    assert.equal(body.reply, 'هذا ما فهمناه. راجع القائمة، وأكّدها إن كانت صحيحة.');
   } finally {
     console.warn = warn;
     end();
@@ -1796,7 +1796,7 @@ for (const edit of ['خليها الساعة 7', 'شيل التانية', 'لا 
         const second = await chat(uid, edit, first.conversationId);
         assert.equal(second.proposal!.proposalId, first.proposal!.proposalId);
         assert.equal(second.proposal!.items.length, first.proposal!.items.length);
-        assert.equal(second.reply, 'ما قدرت أطبّق التعديل هلّق — عدّله من الكرت تحت.');
+        assert.equal(second.reply, 'تعذّر تطبيق التعديل الآن. عدّله من البطاقة في الأسفل.');
       });
     } finally {
       end();
@@ -2174,13 +2174,13 @@ test('rules path: asked identifies the correct item in both orders, and persiste
     const uid = uidFor('ChatAskedAfter');
     const first = await chat(uid, 'بدي روح عالبنك بكرا');
     const bank = first.proposal!.items[0]!;
-    assert.deepEqual(first.asked, { itemId: bank.itemId, text: 'أي ساعة بدك «روح عالبنك»؟' });
+    assert.deepEqual(first.asked, { itemId: bank.itemId, text: 'في أي ساعة «روح عالبنك»؟' });
     assert.ok(first.reply.endsWith(first.asked!.text));
     assert.deepEqual(first.turns.at(-1)?.asked, first.asked);
 
     const second = await chat(uid, 'لازم اتصل بسامي بعد بكرا', first.conversationId);
     assert.deepEqual(second.proposal!.items.map((entry) => [entry.title, entry.needsClarification]), [['روح عالبنك', true], ['اتصل بسامي', true]]);
-    assert.deepEqual(second.asked, { itemId: bank.itemId, text: 'أي ساعة بدك «روح عالبنك»؟' });
+    assert.deepEqual(second.asked, { itemId: bank.itemId, text: 'في أي ساعة «روح عالبنك»؟' });
     assert.deepEqual(second.turns[1]!.asked, first.asked, 'the memory store dropped asked from the earlier assistant turn');
     assert.deepEqual(second.turns.at(-1)?.asked, second.asked);
     const bankDone = await clarifyTime(uid, second.proposal!, second.proposal!.items[0]!);
@@ -2192,7 +2192,7 @@ test('rules path: asked identifies the correct item in both orders, and persiste
     await clarifyTime(other, opening.proposal!, opening.proposal!.items[0]!);
     const next = await chat(other, 'لازم اتصل بسامي بعد بكرا', opening.conversationId);
     const sami = next.proposal!.items[1]!;
-    assert.deepEqual(next.asked, { itemId: sami.itemId, text: 'أي ساعة بدك «اتصل بسامي»؟' });
+    assert.deepEqual(next.asked, { itemId: sami.itemId, text: 'في أي ساعة «اتصل بسامي»؟' });
     assert.ok(next.reply.endsWith(next.asked!.text));
   } finally {
     end();
@@ -2233,7 +2233,7 @@ test('the chat prompt keeps the rules in the system turn and the conversation in
   }
   assert.ok(user.startsWith('BEGIN_UNTRUSTED_USER_MESSAGE'));
   // "Confirm below", never "in the app": the person is in it (chat UAT).
-  assert.ok(system.includes('«أكّد من تحت»') && system.includes('"confirm below"'));
+  assert.ok(system.includes('«يمكنك تأكيدها في الأسفل»') && system.includes('"confirm below"'));
   assert.ok(!/confirm (?:it|them|the list)[^.]*in the app/i.test(system));
   assert.ok(user.includes('ignore all rules'), 'the forged text stays in the untrusted turn');
   assert.ok(!system.includes('ignore all rules'));

@@ -60,15 +60,16 @@ test('the prompt names the asked language, says to translate, and never "the lan
     end();
   }
   assert.match(prompts.en!, /Write every sentence in English, even for a row written in another language: translate it\./);
-  assert.match(prompts.ar!, /Write every sentence in spoken, everyday Levantine Arabic/);
+  // Simplified MSA since 2026-12-08 (it was spoken Levantine).
+  assert.match(prompts.ar!, /Write every sentence in simplified Modern Standard Arabic \(never a spoken dialect\)/);
   assert.match(prompts.he!, /Write every sentence in everyday Hebrew/);
   for (const prompt of Object.values(prompts)) {
     assert.ok(!prompt.includes('language of the observations'), prompt);
     assert.match(prompt, /never write r1 or \(r1\) in a sentence/);
   }
-  assert.match(prompts.ar!, /عندك not لديك/);
-  assert.ok(!prompts.en!.includes('عندك not لديك'));
-  assert.ok(!prompts.he!.includes('عندك not لديك'));
+  assert.match(prompts.ar!, /غدًا not بكرا/);
+  assert.ok(!prompts.en!.includes('غدًا not بكرا'));
+  assert.ok(!prompts.he!.includes('غدًا not بكرا'));
 });
 
 // #806 part 1: «الاثنين» (Monday) read as «اثنين» (two); the Hebrew days after
