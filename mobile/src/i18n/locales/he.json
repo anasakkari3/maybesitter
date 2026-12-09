@@ -2341,7 +2341,7 @@
   "rsLineOtherTimeMixed": "התפספס יותר מפעם אחת, אז ננסה זמן אחר: {to}.",
   "rsDecline": "לא, תודה",
   "toastPostponedTo": "הזזנו ל־{when}.",
-  "toastStarted": "סימנו שהתחלת.",
+  "toastStarted": "נסמן שהתחלת.",
   "toastGoalDeleted": "מחקנו את המטרה.",
   "goalEdit": "עריכה",
   "goalStop": "עצירת המטרה",

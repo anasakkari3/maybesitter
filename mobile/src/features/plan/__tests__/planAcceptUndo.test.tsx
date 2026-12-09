@@ -99,4 +99,15 @@ describe('accepting the plan (V3-F14-05)', () => {
     await act(async () => { await flushPendingCommits(); });
     expect(planEndpoints.actOnPlan).not.toHaveBeenCalled();
   });
+
+  // Review of #904: sent early by the background, the accept left a
+  // «استرجاع» that did nothing. It goes with the send.
+  it('an accept the background already sent takes its «استرجاع» away', async () => {
+    await loaded();
+    await fireEvent.press(screen.getByTestId('plan-accept'));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    await act(async () => { await flushPendingCommits(); });
+    await waitFor(() => expect(planEndpoints.actOnPlan).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).toBeNull());
+  });
 });

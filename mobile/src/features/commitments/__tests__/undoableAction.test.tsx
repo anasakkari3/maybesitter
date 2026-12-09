@@ -7,7 +7,7 @@
  * window has already sent a done or a drop (the app went to the background),
  * the same button asks the server to reopen it (V3-F12-01).
  */
-import React from 'react';
+import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
@@ -22,8 +22,9 @@ import { Btn, Txt } from '../../../ui/primitives';
 import { flushPendingCommits, pendingCommitCount } from '../../../state/undoWindow';
 import { useUndoableAction } from '../useUndoableAction';
 import { formatRelativeDay, formatTime } from '../../../i18n/format';
-import { fill, ltr } from '../../../i18n/strings';
+import { fill, ltr, strings } from '../../../i18n/strings';
 import en from '../../../i18n/locales/en.json';
+import { userFacingMessage } from '../../../api/ui/userFacingMessage';
 import * as commitmentEndpoints from '../../../api/endpoints/commitments';
 
 jest.mock('../../../i18n/timezone', () => ({
@@ -49,13 +50,22 @@ function Harness({ until }: { until: string }) {
 
 const UNTIL = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
+/** The harness, and a way to take it away the way Details goes back on the tap. */
+function Shell() {
+  const [on, setOn] = useState(true);
+  return <>
+    {on ? <Harness until={UNTIL} /> : null}
+    <Btn testID="leave" label="leave" onPress={() => setOn(false)}><Txt>leave</Txt></Btn>
+  </>;
+}
+
 async function show() {
   await render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <AppProvider>
         <AuthProvider repository={repository} isDevBundle={false}>
           <QueryClientProvider client={client}>
-            <Harness until={UNTIL} />
+            <Shell />
             <ToastHost />
           </QueryClientProvider>
         </AuthProvider>
@@ -122,6 +132,62 @@ describe.each<['complete' | 'cancel', string, string]>([
     await waitFor(() => expect(act_).toHaveBeenCalledTimes(2));
     expect(act_.mock.calls[1]![1]).toBe('reopen');
   });
+
+  // Review of #904: tapped after the window let the send go but before it
+  // landed, the reopen went out beside the in-flight send.
+  it('«استرجاع» while the sent one is still in flight reopens only once it landed', async () => {
+    let land!: (value: unknown) => void;
+    const act_ = jest.spyOn(commitmentEndpoints, 'actOnCommitment')
+      .mockImplementationOnce(() => new Promise((resolve) => { land = resolve; }) as never)
+      .mockResolvedValue({ data: { success: true, id: ID, commitment: {} }, etag: 'W/"v3"' } as never);
+    await show();
+    await fireEvent.press(screen.getByTestId(button));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    let flushed!: Promise<void>;
+    await act(async () => { flushed = flushPendingCommits(); });
+    await waitFor(() => expect(act_).toHaveBeenCalledTimes(1));
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
+    await act(async () => { await Promise.resolve(); });
+    expect(act_).toHaveBeenCalledTimes(1);
+
+    await act(async () => { land({ data: { success: true, id: ID, commitment: {} }, etag: 'W/"v2"' }); await flushed; });
+    await waitFor(() => expect(act_).toHaveBeenCalledTimes(2));
+    expect(act_.mock.calls[1]![1]).toBe('reopen');
+  });
+
+  it('«استرجاع» while in flight asks for no reopen when the send is then refused', async () => {
+    let refuse!: (error: unknown) => void;
+    const act_ = jest.spyOn(commitmentEndpoints, 'actOnCommitment')
+      .mockImplementationOnce(() => new Promise((_, reject) => { refuse = reject; }) as never)
+      .mockResolvedValue({ data: { success: true, id: ID, commitment: {} }, etag: 'W/"v3"' } as never);
+    await show();
+    await fireEvent.press(screen.getByTestId(button));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    let flushed!: Promise<void>;
+    await act(async () => { flushed = flushPendingCommits(); });
+    await waitFor(() => expect(act_).toHaveBeenCalledTimes(1));
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
+    await act(async () => { refuse(new Error('refused')); await flushed; });
+    await act(async () => { await Promise.resolve(); });
+    expect(act_).toHaveBeenCalledTimes(1);
+  });
+
+  // Review of #904: per-call `mutate` callbacks do not run once the screen
+  // that offered the action is gone, so a refused reopen was silent.
+  it('a refused reopen is said even after the screen that offered it is gone', async () => {
+    const refusal = new Error('refused');
+    const act_ = jest.spyOn(commitmentEndpoints, 'actOnCommitment')
+      .mockResolvedValueOnce({ data: { success: true, id: ID, commitment: {} }, etag: 'W/"v2"' } as never)
+      .mockRejectedValueOnce(refusal);
+    await show();
+    await fireEvent.press(screen.getByTestId(button));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    await act(async () => { await flushPendingCommits(); });
+    await fireEvent.press(screen.getByTestId('leave'));
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
+    await waitFor(() => expect(act_).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.getByTestId('toast-text').props.children).toBe(userFacingMessage(refusal, strings.en)));
+  });
 });
 
 describe('postpone', () => {
@@ -147,6 +213,18 @@ describe('postpone', () => {
     await fireEvent.press(screen.getByTestId('toast-undo-button'));
     await act(async () => { await flushPendingCommits(); });
     expect(act_).not.toHaveBeenCalled();
+  });
+
+  // Review of #904: a postpone already sent has no way back; its «استرجاع»
+  // stayed up and did nothing.
+  it('a postpone the background already sent takes its «استرجاع» away', async () => {
+    const act_ = sent();
+    await show();
+    await fireEvent.press(screen.getByTestId('do-postpone'));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    await act(async () => { await flushPendingCommits(); });
+    await waitFor(() => expect(act_).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).toBeNull());
   });
 });
 

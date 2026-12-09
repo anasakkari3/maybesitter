@@ -14,6 +14,7 @@ import { LANGUAGE_STORAGE_KEY } from '../../i18n/language';
 import { instantAt } from '../../testing/wallClock';
 import { DetailsScreen } from '../../screens/DetailsScreen';
 import { SheetHost } from '../../screens/Sheets';
+import { ToastHost } from '../../ui/toast';
 
 export const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -284,8 +285,9 @@ function OpenDetails() {
   return null;
 }
 
-export async function showDetails(harness: M4bHarness): Promise<void> {
-  await show(harness, <><OpenDetails /><DetailsScreen /><SheetHost /></>);
+/** `toast`: also draws the app's toast host, for a case about what the toast says. */
+export async function showDetails(harness: M4bHarness, options: { toast?: boolean } = {}): Promise<void> {
+  await show(harness, <><OpenDetails /><DetailsScreen /><SheetHost />{options.toast ? <ToastHost /> : null}</>);
   await waitFor(() => expect(screen.queryByTestId('details-title')).not.toBeNull());
 }
 

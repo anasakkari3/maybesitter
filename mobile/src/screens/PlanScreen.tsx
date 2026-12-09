@@ -298,14 +298,20 @@ function LoadedPlan({ plan, date, readOnly }: { plan: DailyPlan; date: string; r
       const shown = queryClient.getQueryData<DailyPlan | null>(key);
       if (shown) queryClient.setQueryData(key, { ...shown, status: 'accepted' });
       const putBack = () => { if (shown) queryClient.setQueryData(key, shown); };
-      const undo = deferWithUndo(() => accept.mutateAsync('accept').then((settledPlan) => {
-        if (settledPlan.status === 'accepted') replayEvent('daily_plan_accepted');
-        void reportPlanDecision('accept', settledPlan, reporter);
-      }).catch((error: unknown) => {
-        markErrorShown(error);
-        putBack();
-      }).finally(accepting.leave));
-      actions.toast(t.planAcceptedToast, () => {
+      // Sent early — the app went to the background — the accept has nothing
+      // left to take back: its «استرجاع» goes with the toast (review of #904).
+      let toastId: number | null = null;
+      const undo = deferWithUndo(() => {
+        if (toastId !== null) actions.dismissToast(toastId);
+        return accept.mutateAsync('accept').then((settledPlan) => {
+          if (settledPlan.status === 'accepted') replayEvent('daily_plan_accepted');
+          void reportPlanDecision('accept', settledPlan, reporter);
+        }).catch((error: unknown) => {
+          markErrorShown(error);
+          putBack();
+        }).finally(accepting.leave);
+      });
+      toastId = actions.toast(t.planAcceptedToast, () => {
         if (!undo()) return;
         putBack();
         accepting.leave();

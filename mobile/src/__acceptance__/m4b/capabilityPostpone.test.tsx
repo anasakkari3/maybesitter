@@ -2,6 +2,9 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, screen, waitFor } from '@testing-library/react-native';
 import { flushPendingCommits } from '../../state/undoWindow';
+import { whenLine } from '../../features/commitments/useUndoableAction';
+import { fill } from '../../i18n/strings';
+import en from '../../i18n/locales/en.json';
 import { TodayScreen } from '../../screens/TodayScreen';
 import {
   ITEM_ID,
@@ -169,6 +172,24 @@ describe('R3.3 smart postpone', () => {
     expect(firstRequest(harness, 'POST', new RegExp(`/commitments/${ITEM_ID}/actions$`)).body).toMatchObject({
       action: 'postpone', postponedUntil: SLOTS[1]!.startsAt, fromSlot: true, slotToken: SLOTS[1]!.slotToken,
     });
+  });
+
+  // Review of #904 (V3-F11-02): the picked free time is sent at once, and its
+  // toast names the new time like every other postpone.
+  it('R3.3 a picked free time says the new time once the server took it', async () => {
+    harness = await prepare('en', request => {
+      if (request.path === `/api/mobile/commitments/${ITEM_ID}/postpone-slots`) {
+        return { status: 200, body: { success: true, complete: true, slots: SLOTS } };
+      }
+      return undefined;
+    });
+    await showDetails(harness, { toast: true });
+    await press('details-postpone');
+    await waitFor(() => expect(screen.queryByTestId('postpone-slot-1')).not.toBeNull());
+    await press('postpone-slot-1');
+    await waitFor(() => expect(screen.queryByTestId('toast-text')).not.toBeNull());
+    expect(screen.getByTestId('toast-text').props.children)
+      .toBe(fill(en.toastPostponedTo, { when: whenLine(SLOTS[1]!.startsAt, 'en', 'Asia/Jerusalem') }));
   });
 
   it('R3.3 enabled loading shows only the loading line before slot discovery settles', async () => {

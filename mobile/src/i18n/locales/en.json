@@ -2338,7 +2338,7 @@
   "rsLineOtherTimeMixed": "Missed more than once, so we're trying a different time: the {to}.",
   "rsDecline": "No, thanks",
   "toastPostponedTo": "Moved to {when}.",
-  "toastStarted": "Marked as started.",
+  "toastStarted": "We'll mark it as started.",
   "toastGoalDeleted": "Goal deleted.",
   "goalEdit": "Edit",
   "goalStop": "Stop this goal",

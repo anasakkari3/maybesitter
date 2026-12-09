@@ -2338,7 +2338,7 @@
   "rsLineOtherTimeMixed": "فاتك أكثر من مرة، فجرّبنا وقتًا آخر: {to}.",
   "rsDecline": "لا، شكرًا",
   "toastPostponedTo": "نقلناه إلى {when}.",
-  "toastStarted": "سجّلنا أنك بدأت.",
+  "toastStarted": "سنسجّل أنك بدأت.",
   "toastGoalDeleted": "حذفنا الهدف.",
   "goalEdit": "تعديل",
   "goalStop": "إيقاف الهدف",

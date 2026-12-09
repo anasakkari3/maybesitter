@@ -1,8 +1,8 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { onlineManager } from '@tanstack/react-query';
 import { useCommitmentAction, useLocalCompletion } from '../../api/queries';
 import { AccountChangedError } from '../../api/errors';
-import { userFacingMessage } from '../../api/ui/userFacingMessage';
+import { markErrorShown, userFacingMessage } from '../../api/ui/userFacingMessage';
 import { formatRelativeDay, formatTime } from '../../i18n/format';
 import { fill, ltr } from '../../i18n/strings';
 import { useTimeZone } from '../../i18n/timezone';
@@ -41,6 +41,7 @@ export function useUndoableAction() {
   const timezone = useTimeZone();
   const act = useCommitmentAction();
   const local = useLocalCompletion();
+  const sendReopen = useSendReopen();
 
   return useCallback((input: UndoableCommitmentAction, options: UndoableOptions = {}) => {
     const message = input.action === 'complete' ? t.toastDone
@@ -60,24 +61,33 @@ export function useUndoableAction() {
     else if (input.action === 'cancel') local.markDropped(input.id);
     else local.markPostponed(input.id, input.postponedUntil);
 
-    let sent = false;
+    // The send, once the window let it go: true when the server took it.
+    let landed: Promise<boolean> | null = null;
+    let toastId: number | null = null;
     const undo = deferWithUndo(() => {
-      sent = true;
-      return act.mutateAsync(input).catch((error: unknown) => {
+      // A postpone already sent has no way back, so its «استرجاع» goes with
+      // the toast rather than staying as a button that does nothing (review
+      // of #904). A done or a drop keeps it: that one reopens.
+      if (input.action === 'postpone' && toastId !== null) actions.dismissToast(toastId);
+      landed = act.mutateAsync(input).then(() => true, (error: unknown) => {
         // Another account is signed in by now: nothing of this one is said
         // on its screen, and its lists are not this one's to restore.
-        if (error instanceof AccountChangedError) return;
+        if (error instanceof AccountChangedError) return false;
         local.restore(input.id);
         actions.toast(userFacingMessage(error, t));
+        return false;
       });
+      return landed;
     });
-    actions.toast(message, () => {
+    toastId = actions.toast(message, () => {
       if (undo()) { local.restore(input.id); return; }
-      if (sent && input.action !== 'postpone') {
-        act.mutate({ id: input.id, action: 'reopen' }, { onError: (error) => actions.toast(userFacingMessage(error, t)) });
-      }
+      if (!landed || input.action === 'postpone') return;
+      // Tapped after the window let the send go but before it landed: the
+      // reopen waits for it, so the two never race (review of #904), and is
+      // not sent at all when the done or drop itself was refused.
+      void landed.then((ok) => { if (ok) sendReopen(input.id); });
     });
-  }, [t, lang, timezone, act, local, actions]);
+  }, [t, lang, timezone, act, local, actions, sendReopen]);
 }
 
 /**
@@ -87,14 +97,28 @@ export function useUndoableAction() {
  * reopen landed, to read those lists again.
  */
 export function useReopen() {
+  const sendReopen = useSendReopen();
+  return useCallback((id: string, after?: () => void) => () => { sendReopen(id, after); }, [sendReopen]);
+}
+
+/**
+ * Sends a reopen and says so when it is refused — also after the screen that
+ * offered it is gone (review of #904). `mutate`'s own callbacks run only
+ * while its observer is mounted, and Details goes back on the tap; the
+ * promise of `mutateAsync` settles either way, and the toast is the app's.
+ */
+function useSendReopen() {
   const { t, actions } = useApp();
   const act = useCommitmentAction();
-  return useCallback((id: string, after?: () => void) => () => {
-    act.mutate({ id, action: 'reopen' }, {
-      onSuccess: () => after?.(),
-      onError: (error) => actions.toast(userFacingMessage(error, t)),
+  const actRef = useRef(act);
+  useEffect(() => { actRef.current = act; });
+  return useCallback((id: string, after?: () => void) => {
+    actRef.current.mutateAsync({ id, action: 'reopen' }).then(() => after?.(), (error: unknown) => {
+      if (error instanceof AccountChangedError) return;
+      markErrorShown(error);
+      actions.toast(userFacingMessage(error, t));
     });
-  }, [act, actions, t]);
+  }, [actions, t]);
 }
 
 /** "today 18:00", "tomorrow 09:00": the day in words, the time as one LTR unit. */
