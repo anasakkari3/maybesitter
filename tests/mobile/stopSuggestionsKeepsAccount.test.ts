@@ -211,6 +211,17 @@ test('the calendar switch: an installed app takes the links with it, keepLinks l
     assert.deepEqual([kept.calendarConsent, kept.icsConsent], [false, true], 'keepLinks did not keep the links');
     const notAFlag = await post({ type: 'set_calendar_consent', granted: true, keepLinks: 'yes' });
     assert.deepEqual([notAFlag.calendarConsent, notAFlag.icsConsent], [true, true]);
+    // Delta review: a second phone with the old app. The links pinned on stop
+    // with its "Calendar" off; links turned off never come back with its "on".
+    await post({ type: 'set_ics_consent', granted: true });
+    const otherOff = await post({ type: 'set_calendar_consent', granted: false });
+    assert.deepEqual([otherOff.calendarConsent, otherOff.icsConsent], [false, false], 'the old app\'s "Calendar" off left the pinned links on');
+    await post({ type: 'set_ics_consent', granted: false });
+    const otherOn = await post({ type: 'set_calendar_consent', granted: true });
+    assert.deepEqual([otherOn.calendarConsent, otherOn.icsConsent], [true, false], 'the old app\'s "Calendar" on brought back links turned off');
+    const otherOffAgain = await post({ type: 'set_calendar_consent', granted: false });
+    assert.equal(otherOffAgain.icsConsent, false);
+    assert.equal((await post({ type: 'set_calendar_consent', granted: true })).icsConsent, false, 'links turned off came back after an off and on');
   } finally {
     end();
   }

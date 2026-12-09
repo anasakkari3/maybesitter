@@ -1156,8 +1156,15 @@ test('an installed one-switch app: turning "Calendar" off stops the links, and o
     assert.equal((await sweep()).updated, 1);
     assert.equal(await linksCount(), true);
 
+    // Delta review: the links answered apart first (the two-switch app turned
+    // them off), so only the disconnect's own clearing lets the one switch
+    // reach them again. The calendar going off does not clear an off answer.
+    await applyTrustAction(USER, { type: 'set_ics_consent', granted: false, at: h.clock.now.toISOString() });
+    assert.equal(await linksCount(), false, 'fixture: the links were not turned off apart');
     await disconnectAccountCalendars(USER, { storage: getStorage(), now: () => h.clock.now });
     assert.equal(await linksCount(), false);
+    const trustAfter = (await getStorage().get<{ trust?: { icsConsent?: unknown } }>(userDoc(USER)))?.trust;
+    assert.equal(trustAfter?.icsConsent, null, 'the disconnect left the links answer pinned');
     await applyTrustAction(USER, { type: 'set_calendar_consent', granted: true, at: h.clock.now.toISOString() });
     assert.equal(await linksCount(), true, 'after a disconnect the one switch could not bring the links back');
     assert.equal((await sweep()).updated, 1);
