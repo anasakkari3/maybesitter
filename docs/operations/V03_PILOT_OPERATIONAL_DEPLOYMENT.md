@@ -256,7 +256,7 @@ account spent today" and no way to tell which was right.
 | calls per user per day | 60 | `MAYBESITTER_LLM_DAILY_CALL_CAP` | a slow leak, or very heavy use |
 | tokens per user per day | 150 000 | `MAYBESITTER_LLM_DAILY_TOKEN_CAP` | sixty *large* calls, which a call cap cannot see |
 | calls per user per minute | 8 | `MAYBESITTER_LLM_MINUTE_CALL_CAP` | a client in a retry loop |
-| calls across everyone per day | 3 000 (production: 500) | `MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP` | everybody at once |
+| calls across everyone per day | 3 000 (production: 2 000) | `MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP` | everybody at once |
 | characters in one call | 20 000 | — | a paste that costs a day of ordinary use |
 
 The M5a email scan has its own fixed per-user minute cap of 30 calls
@@ -317,9 +317,9 @@ wrote. `global_daily` above zero is the alert that matters: it means everyone is
 being refused, which is a different problem from one heavy account.
 
 Production also has an alert of its own, "Production model calls above
-400/day": a log metric (`ai_production_llm_calls`) over the `llm_call` lines
+1600/day": a log metric (`ai_production_llm_calls`) over the `llm_call` lines
 from `maybesitter-api` alone, excluding `cost_cap` refusals, at 80% of the
-production cap of 500. The Vertex alert counts the whole project and cannot
+production cap of 2000. The Vertex alert counts the whole project and cannot
 see a production spike behind staging's traffic.
 
 ### Still owner-side
