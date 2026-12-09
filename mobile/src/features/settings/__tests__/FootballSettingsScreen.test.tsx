@@ -207,6 +207,24 @@ describe('dismissing a match', () => {
     await waitFor(() => expect(dismiss).toHaveBeenCalledTimes(1));
   });
 
+  // Review of #904: once the background sent the dismissal there is nothing
+  // to take back, so its «استرجاع» goes instead of staying as a dead button.
+  it('a dismissal the background already sent takes its undo away', async () => {
+    jest.spyOn(footballEndpoints, 'getFootballSettings').mockResolvedValue(
+      settingsResponse({ followedClubIds: ['barcelona'], fixtures: [{ ...FIXTURE, collisions: [] }] }),
+    );
+    const dismiss = jest.spyOn(footballEndpoints, 'dismissFixture')
+      .mockResolvedValue({ id: FIXTURE.commitmentId, dismissed: true });
+    await show();
+    await waitFor(() => expect(screen.queryByTestId(`football-dismiss-${FIXTURE.commitmentId}`)).not.toBeNull());
+    await fireEvent.press(screen.getByTestId(`football-dismiss-${FIXTURE.commitmentId}`));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+
+    await act(async () => { await flushPendingCommits(); });
+    await waitFor(() => expect(dismiss).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).toBeNull());
+  });
+
   it('«رجّعها» brings the match back and never sends the dismissal', async () => {
     jest.spyOn(footballEndpoints, 'getFootballSettings').mockResolvedValue(
       settingsResponse({ followedClubIds: ['barcelona'], fixtures: [{ ...FIXTURE, collisions: [] }] }),

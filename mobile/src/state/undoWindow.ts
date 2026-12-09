@@ -10,8 +10,10 @@
  * server-side reversal for a done or a drop only: the `reopen` action (QA v3
  * V3-F12-01), sent after the first send has landed, never beside it
  * (`useUndoableAction`). Every other held action — a postpone, a start, a
- * plan accepted, a goal deleted — takes its «استرجاع» off the toast when it is
- * sent, since there is nothing left to take back.
+ * plan accepted, a goal deleted, a football match dismissed — takes its
+ * «استرجاع» off the toast when it is sent, since there is nothing left to
+ * take back. The memory screen holds its row deletes with its own timer and
+ * does the same when it sends one.
  *
  * Bounded both ways. The window is the toast's own length, and when the app
  * goes to the background everything pending is sent at once, so a person who
