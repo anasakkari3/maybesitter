@@ -230,6 +230,23 @@ test('done, taken back and done again in one instant leaves one learned completi
   } finally { h.restore(); }
 });
 
+// Review of #904: a done taken back before the loop ever read it (another
+// writer, or a learn that timed out) must not be learned from the scan that
+// sees both. There is nothing recorded to retract, so only skipping it helps.
+test('a done taken back before it was ever learned is never learned', async () => {
+  const h = begin();
+  try {
+    await grantPersonalization(h.storage);
+    await seedCommitment(ID_DONE, 'Call the clinic');
+    const doneAt = new Date().toISOString();
+    await applyParticipantCommands(UID, [{ type: 'Complete', commitmentId: ID_DONE, now: doneAt }]);
+    await applyParticipantCommands(UID, [{ type: 'Reopen', commitmentId: ID_DONE, now: new Date(Date.parse(doneAt) + 1_000).toISOString() }]);
+    assert.equal((await outcomes(h.storage)).length, 0);
+    await learnFromCommitmentEvents(UID, h.storage);
+    assert.deepEqual((await outcomes(h.storage)).map(item => item.evidence), []);
+  } finally { h.restore(); }
+});
+
 test('an outcome written by another path is caught up the next time the inbox is read', async () => {
   const h = begin();
   try {
