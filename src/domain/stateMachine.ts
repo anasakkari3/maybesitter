@@ -978,6 +978,16 @@ export function applyCommand(state: DomainState, command: Command): StateTransit
     case 'Reopen': {
       const commitment = requireCommitment(newState, command.commitmentId);
       ensureCommitmentStatus(commitment, ['completed', 'dropped'], command.type);
+      // Drop is allowed on a draft, so a dropped item may never have been
+      // confirmed. Reopen gives back what the person had: only an item that
+      // was confirmed (ConfirmCommitment is the one way into `active`, and it
+      // stamps confirmedAt) comes back as active. Anything else would skip
+      // the confirm the product promises.
+      if (!commitment.confirmedAt) {
+        throw new InvalidStateTransitionError(
+          `${command.type} is not allowed for commitment ${commitment.id}: it was never confirmed`
+        );
+      }
       commitment.status = 'active';
       // Known about, not new: it was the person's own done or drop.
       commitment.currentAckState = 'aware';

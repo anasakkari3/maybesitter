@@ -175,6 +175,46 @@ test('a reopen tap replayed by the outbox reopens once', async () => {
   }
 });
 
+test('a draft dropped before it was ever confirmed is not reopened into an active commitment', () => {
+  // Review of #904: Drop is allowed on a draft, so Reopen on any `dropped`
+  // turned an unconfirmed capture into an active commitment with a reminder,
+  // without the person's confirm.
+  const now = '2026-12-08T10:00:00.000Z';
+  const state: DomainState = { commitments: {}, reminders: {}, escalationStates: {} };
+  let next = applyCommand(state, {
+    type: 'CreateDraft', now,
+    commitment: { id: 'c1', kind: 'task', title: 'Call', timeSpec: { kind: 'due_by', dueAt: '2026-12-08T14:00:00.000Z', remindAt: '2026-12-08T13:00:00.000Z', timezone: 'UTC' } },
+  }).newState;
+  next = applyCommand(next, { type: 'Drop', commitmentId: 'c1', now }).newState;
+  assert.equal(next.commitments.c1!.status, 'dropped');
+  assert.throws(
+    () => applyCommand(next, { type: 'Reopen', commitmentId: 'c1', now: '2026-12-08T10:01:00.000Z' }),
+    (error: unknown) => error instanceof Error && error.name === 'InvalidStateTransitionError',
+  );
+});
+
+test('the reopen route answers 409 for a draft that was dropped unconfirmed, and schedules nothing', async () => {
+  begin();
+  try {
+    await seedLiveAccount(OWNER);
+    const now = new Date().toISOString();
+    const dueAt = new Date(Date.now() + DUE_MS).toISOString();
+    const remindAt = new Date(Date.now() + DUE_MS - LEAD_MS).toISOString();
+    await applyParticipantCommands(OWNER, [
+      { type: 'CreateDraft', now, commitment: { id: 'd1', kind: 'task', title: 'Call the clinic', timeSpec: { kind: 'due_by', dueAt, remindAt, timezone: 'UTC' } } },
+      { type: 'Drop', commitmentId: 'd1', now },
+    ]);
+    const response = await post(OWNER, 'd1', { action: 'reopen' });
+    assert.equal(response.status, 409);
+    const state = await getParticipantStateSnapshot(OWNER);
+    assert.equal(state.commitments.d1!.status, 'dropped');
+    assert.equal((await openReminders(OWNER, 'd1')).length, 0);
+    assert.equal((await eventsOfType(OWNER, 'commitment_reopened')).length, 0);
+  } finally {
+    end();
+  }
+});
+
 test('the reminder that already passed while it was done is not scheduled again', () => {
   const now = '2026-12-08T10:00:00.000Z';
   const state: DomainState = { commitments: {}, reminders: {}, escalationStates: {} };
