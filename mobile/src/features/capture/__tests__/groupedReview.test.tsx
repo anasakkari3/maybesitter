@@ -371,7 +371,7 @@ describe('Syllabus grouped review (UC-3.7, #191)', () => {
     // Check Arabic section titles and counts
     expect(screen.getByText('امتحانات (1)')).toBeTruthy();
     expect(screen.getByText('واجبات (2)')).toBeTruthy();
-    expect(screen.getByText('كويزات (1)')).toBeTruthy();
+    expect(screen.getByText('اختبارات قصيرة (1)')).toBeTruthy();
 
     // Check Arabic page chips: ص {page}
     expect(screen.getByTestId('review-page-assign-1')).toHaveTextContent('ص 2');
@@ -382,7 +382,7 @@ describe('Syllabus grouped review (UC-3.7, #191)', () => {
     expect(screen.getByText('إلغاء التحديد')).toBeTruthy();
 
     // Check Arabic lecture times prompt
-    expect(screen.getByText('نضيف أوقات المحاضرات كوقت مشغول؟')).toBeTruthy();
-    expect(screen.getByText('ضيف المحاضرات')).toBeTruthy();
+    expect(screen.getByText('هل نضيف أوقات المحاضرات كوقت مشغول؟')).toBeTruthy();
+    expect(screen.getByText('إضافة المحاضرات')).toBeTruthy();
   });
 });

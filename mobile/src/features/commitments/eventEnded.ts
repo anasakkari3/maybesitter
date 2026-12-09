@@ -18,7 +18,7 @@
  *     "over": it stays until the person acts on it (#383);
  *   - it is over at its end; an hour after its start when it has no end; for
  *     an all-day one, when its day has ended in the zone it was named in;
- *   - put off («لسّا»), not before the time it was put off to.
+ *   - put off («ليس بعد»), not before the time it was put off to.
  */
 import { readsAsEvent } from '../../../../src/extraction/lexicon/eventTitles';
 import { dayKey } from '../../i18n/format';

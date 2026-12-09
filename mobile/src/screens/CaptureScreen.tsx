@@ -531,7 +531,7 @@ export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: Capt
     // «حزرناها» qualifies the importance, so it sits beside the importance it
     // qualifies — never alone under a time the person said, where it read as
     // "we guessed the time" (chat UAT 2026-09-30). The card shows the
-    // importance only when it is «لازم», as the coral «لازم» tag (Stitch).
+    // importance only when it is «ضروري», as the coral «ضروري» tag (Stitch).
     const badge = shown.priority === 'high' ? <>
       <Tag kind="must" label={t.todayGroupMust} testID={`review-priority-${item.itemId}`} />
       {shown.priorityEstimated ? <Txt size={12} color={p.mu} testID={`review-estimated-${item.itemId}`}>{t.reviewEstimated}</Txt> : null}

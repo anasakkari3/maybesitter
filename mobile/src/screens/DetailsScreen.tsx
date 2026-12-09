@@ -49,7 +49,7 @@ import { useM4bCapabilities } from '../features/m4b/capabilities';
  *
  * ── Reopen is missing on purpose ─────────────────────────────────
  *
- * Round 2 draws «لسّا» on a finished commitment. The actions route accepts
+ * Round 2 draws «ليس بعد» on a finished commitment. The actions route accepts
  * `complete | postpone | cancel | aware` and nothing else, so the button would
  * be a control that fails. #173 records this as a backend follow-up, and the
  * feature matrix names it as a gap rather than drawing it.

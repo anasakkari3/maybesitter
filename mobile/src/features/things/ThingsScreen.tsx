@@ -183,7 +183,7 @@ export function ThingsScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: 
 /** One saved commitment: title, when, its importance chip. Opens Details. */
 function SavedRow({ view, when, imp, onPress, rowTestID, settledLine = false }: {
   view: CommitmentView; when: string; imp: string; onPress: () => void; rowTestID?: string;
-  /** `when` already says «تمّت …» / «أسقطته بوعي …»: no second status chip (SIM-M6A-01). */
+  /** `when` already says «تمّت …» / «أُلغي عن قصد …»: no second status chip (SIM-M6A-01). */
   settledLine?: boolean;
 }) {
   const { t, p, rtl } = useApp();

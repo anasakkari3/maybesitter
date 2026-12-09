@@ -198,10 +198,10 @@ describe('a step saved for another day, after «احفظ هاليوم»', () => 
   });
 
   it('the aside is short and spoken in all three languages', () => {
-    expect(ar.plannedDueAside).toBe('موعدها {when}');
+    expect(ar.plannedDueAside).toBe('الموعد {when}');
     expect(en.plannedDueAside).toBe('Due: {when}');
     expect(he.plannedDueAside).toBe('המועד: {when}');
-    expect([ar.plannedRowLabel, en.plannedRowLabel, he.plannedRowLabel]).toEqual(['بخطتك', 'In your plan', 'בתוכנית שלך']);
+    expect([ar.plannedRowLabel, en.plannedRowLabel, he.plannedRowLabel]).toEqual(['في خطتك', 'In your plan', 'בתוכנית שלך']);
   });
 });
 

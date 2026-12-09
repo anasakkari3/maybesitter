@@ -365,7 +365,7 @@ describe('«إيقاف المشاركة» on the trust centre', () => {
     }
     // Review of #883: «بردّك» read as «بتردّك»; the reply is said as a noun.
     expect(ar.trustRevokeEmailAutoAdd).not.toContain('بردّك');
-    expect(ar.trustRevokeEmailAutoAdd).toContain('تمت الموافقة عليه بالرد');
+    expect(ar.trustRevokeEmailAutoAdd).toContain('وافقت عليه في ردٍّ من بريدك');
   });
 
   it('the same sentence is there once both are off, beside «شغّلها من جديد»', async () => {

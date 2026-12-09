@@ -6,7 +6,7 @@
  * one line per clash, in the app's language, and a screen reader hears it on
  * the line and on the card's checkbox. What these hold:
  *
- *   - a named clash reads «بيتعارض مع «…» 18:00» / 'Clashes with "…" 18:00',
+ *   - a named clash reads «يتعارض مع «…» 18:00» / 'Clashes with "…" 18:00',
  *     a weekly block as its range, another day with its day;
  *   - the calendar's busy time has no title and gets none: it reads as the
  *     device chip's sentence, and not at all when that chip already says it;
@@ -69,7 +69,7 @@ describe('the clash line', () => {
   const wedding = { title: 'عرس ابن عمي', startsAt: FRIDAY_18, endsAt: FRIDAY_1830, kind: 'commitment' as const };
 
   it('names a saved commitment and its hour, in the app’s language', () => {
-    expect(lines(dinner([wedding]), ar as Strings, 'ar')).toEqual(['بيتعارض مع «عرس ابن عمي» 18:00']);
+    expect(lines(dinner([wedding]), ar as Strings, 'ar')).toEqual(['يتعارض مع «عرس ابن عمي» 18:00']);
     expect(lines(dinner([wedding]), en as Strings, 'en')).toEqual(['Clashes with "عرس ابن عمي" 18:00']);
     expect(lines(dinner([wedding]), he as Strings, 'he')).toEqual(['מתנגש עם "عرس ابن عمي" 18:00']);
   });
@@ -85,7 +85,7 @@ describe('the clash line', () => {
   it('gives the calendar’s busy time no title, and says nothing the device chip already says', () => {
     const busy = { title: null, startsAt: FRIDAY_1730, endsAt: FRIDAY_19, kind: 'calendar_busy' as const };
     expect(lines(dinner([busy]), en as Strings, 'en')).toEqual(['Overlaps a calendar event 17:30\u2060–\u206019:00']);
-    expect(lines(dinner([busy, busy]), ar as Strings, 'ar')).toEqual(['بيتقاطع مع موعد بتقويمك 17:30\u2060–\u206019:00']);
+    expect(lines(dinner([busy, busy]), ar as Strings, 'ar')).toEqual(['يتعارض مع موعد في تقويمك 17:30\u2060–\u206019:00']);
     expect(lines(dinner([busy]), en as Strings, 'en', { busyChipShown: true })).toEqual([]);
     // A named clash still shows beside the chip.
     expect(lines(dinner([busy, wedding]), en as Strings, 'en', { busyChipShown: true })).toEqual(['Clashes with "عرس ابن عمي" 18:00']);
@@ -177,7 +177,7 @@ describe('the chat card', () => {
     expect(screen.queryByTestId('review-confirm')).not.toBeNull();
   });
 
-  it('in Arabic, «بيتعارض مع …»', async () => {
+  it('in Arabic, «يتعارض مع …»', async () => {
     const at = new Date(Date.now() + 26 * 3_600_000).toISOString();
     const end = new Date(Date.parse(at) + 30 * 60_000).toISOString();
     jest.spyOn(captureEndpoints, 'chatCapture').mockImplementation(chatServer(
@@ -187,7 +187,7 @@ describe('the chat card', () => {
     await openCapture('ar');
     await say('عندي عشا مع أهلي بكرا الساعة 6 المسا');
     await waitFor(() => expect(screen.queryByTestId('review-conflict-i-1-0')).not.toBeNull());
-    expect(stripIsolates(textOf('review-conflict-i-1-0-text'))).toMatch(/^بيتعارض مع «عرس ابن عمي» \d{2}:\d{2}$/);
+    expect(stripIsolates(textOf('review-conflict-i-1-0-text'))).toMatch(/^يتعارض مع «عرس ابن عمي» \d{2}:\d{2}$/);
   });
 
   it('an item with no clash has no line', async () => {

@@ -3,7 +3,7 @@
  *
  * Day names are the app's own (`days` / `wbDays` in the locale files), joined
  * the way each language joins a list, and a run of three or more days in a row
- * is said as a range — «من الأحد للخميس» — because a working week read out as
+ * is said as a range — «من الأحد إلى الخميس» — because a working week read out as
  * five names is a sentence nobody says.
  */
 import { describe, expect, it } from '@jest/globals';
@@ -29,10 +29,10 @@ describe('weekdaysPhrase', () => {
   });
 
   it('says three or more days in a row as a range', () => {
-    expect(weekdaysPhrase([0, 1, 2, 3, 4], 'ar')).toBe('من الأحد للخميس');
+    expect(weekdaysPhrase([0, 1, 2, 3, 4], 'ar')).toBe('من الأحد إلى الخميس');
     expect(weekdaysPhrase([0, 1, 2, 3, 4], 'en')).toBe('Sunday to Thursday');
     expect(weekdaysPhrase([0, 1, 2, 3, 4], 'he')).toBe('מראשון עד חמישי');
-    expect(weekdaysPhrase([2, 3, 4], 'ar')).toBe('من الثلاثاء للخميس');
+    expect(weekdaysPhrase([2, 3, 4], 'ar')).toBe('من الثلاثاء إلى الخميس');
   });
 
   it('keeps two days in a row a list, not a range', () => {
@@ -66,7 +66,7 @@ describe('weeklyLine', () => {
 describe('weeklyA11yLabel', () => {
   it('reads days as words and the hours as from–to, with no dash to pronounce', () => {
     const label = weeklyA11yLabel({ title: 'تدريب', weekdays: [6], start: '10:00', end: '16:00' }, 'ar');
-    expect(label).toBe('تدريب، كل سبت، من 10:00 لـ 16:00');
+    expect(label).toBe('تدريب، كل سبت، من 10:00 إلى 16:00');
     expect(label).not.toMatch(/[⁦-⁩]/);
     expect(weeklyA11yLabel({ title: 'Gym', weekdays: [1, 3], start: '07:00', end: '08:00' }, 'en'))
       .toBe('Gym, every Monday and Wednesday, from 07:00 to 08:00');

@@ -96,7 +96,7 @@ operation fails closed); the message is fresh; exactly one agreement and one
 dated item are extracted from those words alone using the message's own time
 anchor; condition 24 finds no clash; and only one idempotency key is spent per
 message. Creation still uses the normal deterministic commands, is marked
-«انضاف من إيميلك» with the person's own words, and is removable in one tap
+«أُضيف من بريدك» with the person's own words, and is removable in one tap
 while unedited. The person must be told before every scan or monitoring opt-in
 that this can happen. Every other model output remains proposal-only.
 

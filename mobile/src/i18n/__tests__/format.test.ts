@@ -69,7 +69,7 @@ describe('formatRelativeDay', () => {
     expect(formatRelativeDay(INSTANT, { ...opts, locale: 'ar' })).toBe('اليوم');
     expect(formatRelativeDay(INSTANT, { ...opts, locale: 'he' })).toBe('היום');
     expect(formatRelativeDay(new Date(INSTANT.getTime() + DAY), { ...opts, locale: 'en' })).toBe('Tomorrow');
-    expect(formatRelativeDay(new Date(INSTANT.getTime() + DAY), { ...opts, locale: 'ar' })).toBe('بكرا');
+    expect(formatRelativeDay(new Date(INSTANT.getTime() + DAY), { ...opts, locale: 'ar' })).toBe('غدًا');
   });
 
   it('compares calendar days in the given zone, not elapsed hours', () => {
@@ -99,7 +99,7 @@ describe('formatRelativeDay', () => {
   it('pins yesterday as a bare relative day, like today and tomorrow', () => {
     expect({ en: en.yesterday, ar: ar.yesterday, he: he.yesterday }).toEqual({
       en: 'Yesterday',
-      ar: 'مبارح',
+      ar: 'أمس',
       he: 'אתמול',
     });
   });

@@ -310,9 +310,9 @@ describe('the copy', () => {
   });
 
   it('the Arabic answers are the product’s own words', () => {
-    expect(ar.unhandledTitle).toBe('ما اتصرّفت فيها');
+    expect(ar.unhandledTitle).toBe('بانتظار مراجعتك');
     expect(ar.unhandledDontAsk).toBe('لا تسألني عنها');
     expect(ar.done).toBe('تمّت');
-    expect(ar.dropIt).toBe('أسقطه بوعي');
+    expect(ar.dropIt).toBe('إلغاء عن قصد');
   });
 });

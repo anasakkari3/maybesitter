@@ -48,7 +48,7 @@ name: The one clarification, answered and skipped
 # Skipped, not answered: the card says so rather than inventing a time.
 - assertVisible:
     id: 'review-needs-question-.*'
-- assertVisible: 'بدها سؤال واحد'
+- assertVisible: 'يحتاج إلى سؤال واحد'
 
 - tapOn:
     id: 'review-cancel'

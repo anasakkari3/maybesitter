@@ -55,7 +55,7 @@ jest.mock('expo-location', () => {
 });
 
 /** The existing failure line for a position that could not be read (ar.json at 62699810). */
-const PLACE_LOCATE_FAILED = '\u0645\u0627 \u0642\u062f\u0631\u0646\u0627 \u0646\u0639\u0631\u0641 \u0648\u064a\u0646 \u0625\u0646\u062a. \u062c\u0631\u0651\u0628 \u0643\u0645\u0627\u0646 \u0645\u0631\u0651\u0629.';  // «ما قدرنا نعرف وين إنت. جرّب كمان مرّة.»
+const PLACE_LOCATE_FAILED = '\u062a\u0639\u0630\u0651\u0631 \u062a\u062d\u062f\u064a\u062f \u0645\u0648\u0642\u0639\u0643. \u062d\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062e\u0631\u0649.';  // «تعذّر تحديد موقعك. حاول مرة أخرى.»
 const COORDINATE_DIGITS = /31\.95|35\.91/;
 
 const METRICS: Metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };

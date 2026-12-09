@@ -26,10 +26,10 @@ import { PostponeSheetFor } from '../../screens/Sheets';
  * There is no "overdue" here and no colour that means one (mobile/AGENTS.md):
  * the reason line is muted text, the cards are the ordinary surface, and
  * nothing is counted against the person. The four answers sit side by side
- * with the same weight — «أسقطه بوعي» is as good an answer as «تمّت», and «لا
+ * with the same weight — «إلغاء عن قصد» is as good an answer as «تمّت», and «لا
  * تسألني عنها» is a third that changes nothing about the item at all.
  *
- * Done, a new date and «أسقطه بوعي» are the commitment's own actions, through
+ * Done, a new date and «إلغاء عن قصد» are the commitment's own actions, through
  * the same hook every other screen uses. A second press while one is on its
  * way is disabled; one that lands after the item already left (another device,
  * a double tap) is a 409, and the list simply refetches.

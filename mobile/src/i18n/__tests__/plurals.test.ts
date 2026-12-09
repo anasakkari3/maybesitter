@@ -2,19 +2,19 @@ import { describe, expect, it } from '@jest/globals';
 import { tFor } from '../index';
 
 // Arabic has six plural categories and Hebrew three. The old `fill()` copy
-// («أكّد {n} التزامات») was right for 3–10 and wrong everywhere else. Each row
+// («تأكيد {n} التزامات») was right for 3–10 and wrong everywhere else. Each row
 // below is a count that used to read as broken Arabic.
 
 const ARABIC_INDIC = /[٠-٩۰-۹]/;
 
 describe('confirmN', () => {
   const arabic: Record<number, string> = {
-    0: 'ما في إشي لتأكيده',
-    1: 'أكّد التزام واحد',
-    2: 'أكّد التزامين',
-    3: 'أكّد 3 التزامات',
-    11: 'أكّد 11 التزامًا',
-    100: 'أكّد 100 التزام',
+    0: 'لا يوجد ما يُؤكَّد',
+    1: 'تأكيد التزام واحد',
+    2: 'تأكيد التزامين',
+    3: 'تأكيد 3 التزامات',
+    11: 'تأكيد 11 التزامًا',
+    100: 'تأكيد 100 التزام',
   };
   const hebrew: Record<number, string> = {
     0: 'אין מה לאשר',
@@ -66,17 +66,17 @@ describe('the other two count messages', () => {
   const he = tFor('he');
 
   it('inflects lockedTitle for the Arabic dual and for n>=11', () => {
-    expect(ar('lockedTitle', { n: 1 })).toBe('اليوم، إشي واحد');
-    expect(ar('lockedTitle', { n: 2 })).toBe('اليوم، إشيين');
-    expect(ar('lockedTitle', { n: 3 })).toBe('اليوم، 3 أشياء');
-    expect(ar('lockedTitle', { n: 11 })).toBe('اليوم، 11 إشي');
+    expect(ar('lockedTitle', { n: 1 })).toBe('اليوم، عنصر واحد');
+    expect(ar('lockedTitle', { n: 2 })).toBe('اليوم، عنصران');
+    expect(ar('lockedTitle', { n: 3 })).toBe('اليوم، 3 عناصر');
+    expect(ar('lockedTitle', { n: 11 })).toBe('اليوم، 11 عنصرًا');
   });
 
   it('inflects progressWords', () => {
-    expect(ar('progressWords', { d: 0, n: 3 })).toBe('ما تمّ ولا إشي من 3');
-    expect(ar('progressWords', { d: 1, n: 3 })).toBe('تمّ واحد من 3');
-    expect(ar('progressWords', { d: 2, n: 3 })).toBe('تمّ تنين من 3');
-    expect(ar('progressWords', { d: 3, n: 3 })).toBe('تمّت 3 من 3');
+    expect(ar('progressWords', { d: 0, n: 3 })).toBe('لم يكتمل شيء من 3 بعد');
+    expect(ar('progressWords', { d: 1, n: 3 })).toBe('أنجزت 1 من 3');
+    expect(ar('progressWords', { d: 2, n: 3 })).toBe('أنجزت 2 من 3');
+    expect(ar('progressWords', { d: 3, n: 3 })).toBe('أنجزت 3 من 3');
     expect(he('progressWords', { d: 2, n: 5 })).toBe('הושלמו שניים מתוך 5');
   });
 });
@@ -85,11 +85,11 @@ describe('verification resend cooldown', () => {
   const ar = tFor('ar');
 
   it.each<[number, string]>([
-    [0, 'ابعت من جديد'],
-    [1, 'ابعت بعد ثانية'],
-    [2, 'ابعت بعد ثانيتين'],
-    [3, 'ابعت بعد 3 ثواني'],
-    [11, 'ابعت بعد 11 ثانية'],
+    [0, 'إعادة الإرسال'],
+    [1, 'إعادة الإرسال بعد ثانية'],
+    [2, 'إعادة الإرسال بعد ثانيتين'],
+    [3, 'إعادة الإرسال بعد 3 ثوانٍ'],
+    [11, 'إعادة الإرسال بعد 11 ثانية'],
   ])('inflects Arabic seconds for s=%s', (s, expected) => {
     expect(ar('authVerifyCooldown', { s })).toBe(expected);
   });
@@ -99,7 +99,7 @@ describe('Arabic duration and lookback counts', () => {
   const ar = tFor('ar');
 
   it('inflects minutes at the dual, few, and many boundaries', () => {
-    expect(ar('xMinutes', { count: 2 })).toBe('دقيقتين');
+    expect(ar('xMinutes', { count: 2 })).toBe('دقيقتان');
     expect(ar('xMinutes', { count: 5 })).toBe('5 دقائق');
     expect(ar('xMinutes', { count: 11 })).toBe('11 دقيقة');
     expect(ar('evidenceEffort', { minutes: 2 })).toBe('حوالي دقيقتين');
@@ -115,10 +115,10 @@ describe('Arabic duration and lookback counts', () => {
 
   it('inflects the suggestion lookback without losing its other counts', () => {
     expect(ar('memorySuggestionEvidence', { days: 2, total: 4, matching: 3 }))
-      .toBe('أشياء خلّصتها بآخر يومين: 4. بهالساعات: 3.');
+      .toBe('أشياء أنجزتها في آخر يومين: 4. في هذه الساعات: 3.');
     expect(ar('memorySuggestionEvidence', { days: 5, total: 4, matching: 3 }))
-      .toBe('أشياء خلّصتها بآخر 5 أيام: 4. بهالساعات: 3.');
+      .toBe('أشياء أنجزتها في آخر 5 أيام: 4. في هذه الساعات: 3.');
     expect(ar('memorySuggestionEvidence', { days: 11, total: 4, matching: 3 }))
-      .toBe('أشياء خلّصتها بآخر 11 يومًا: 4. بهالساعات: 3.');
+      .toBe('أشياء أنجزتها في آخر 11 يومًا: 4. في هذه الساعات: 3.');
   });
 });

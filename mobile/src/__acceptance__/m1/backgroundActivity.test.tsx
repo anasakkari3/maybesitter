@@ -30,7 +30,7 @@ import * as activityEndpoints from '../../api/endpoints/backgroundActivity';
 import { ARMED_KEY, ARMED_VERSION, placesStorageKey, PLACES_VERSION } from '../../lib/deviceSettings/placeReminders';
 
 /** The zero line the plan fixes verbatim. */
-const NOTHING_WATCHED = '\u0645\u0627 \u0641\u064a \u0625\u0634\u064a \u0639\u0645 \u0646\u062a\u0627\u0628\u0639\u0647 \u0647\u0644\u0651\u0642';  // «ما في إشي عم نتابعه هلّق»
+const NOTHING_WATCHED = '\u0644\u0627 \u0646\u062a\u0627\u0628\u0639 \u0634\u064a\u0626\u064b\u0627 \u0627\u0644\u0622\u0646';  // «لا نتابع شيئًا الآن»
 /** The exact Arabic at 62699810 that must leave this page. */
 const OLD = {
   xNoWatches: '\u0645\u0627 \u0641\u064a \u0645\u062a\u0627\u0628\u0639\u0627\u062a \u0645\u0636\u0628\u0648\u0637\u0629',  // «ما في متابعات مضبوطة»
@@ -100,7 +100,7 @@ async function show() {
       </AppProvider>
     </SafeAreaProvider>,
   );
-  await waitFor(() => expect(screen.queryAllByText('\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0628\u0627\u0644\u062e\u0644\u0641\u064a\u0629').length).toBeGreaterThan(0));  // «المتابعة بالخلفية»
+  await waitFor(() => expect(screen.queryAllByText('\u0627\u0644\u0645\u062a\u0627\u0628\u0639\u0629 \u0641\u064a \u0627\u0644\u062e\u0644\u0641\u064a\u0629').length).toBeGreaterThan(0));  // «المتابعة في الخلفية»
 }
 
 /** Both reads answered and rendered. */

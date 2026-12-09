@@ -128,7 +128,7 @@ export function deleteCommitment(id: string, ifMatch?: string) {
 
 /**
  * «ما اتصرّفت فيها» (lane E2): appointments that are over and deadlines that
- * passed, still open, most recent first. Done, a new date and «أسقطه بوعي» go
+ * passed, still open, most recent first. Done, a new date and «إلغاء عن قصد» go
  * through `actOnCommitment`, the same commands as everywhere else.
  */
 export function listUnhandled(input: { referenceTime?: string } = {}): Promise<{ items: UnhandledItem[] }> {

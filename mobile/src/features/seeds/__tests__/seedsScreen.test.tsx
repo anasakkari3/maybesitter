@@ -238,7 +238,7 @@ describe('the empty list', () => {
   });
 
   it('says «احكي فكرة» in Arabic', () => {
-    expect(ar.seedsEmptyCta).toBe('احكي فكرة');
+    expect(ar.seedsEmptyCta).toBe('إضافة فكرة');
   });
 });
 
@@ -292,7 +292,7 @@ describe('"Later" on an idea asks when, and brings it back then', () => {
   });
 
   it('asks «إمتى؟» in Arabic', () => {
-    expect(ar.seedLaterWhen).toBe('إمتى؟');
+    expect(ar.seedLaterWhen).toBe('متى؟');
     expect(he.seedLaterWhen.length).toBeGreaterThan(0);
   });
 });

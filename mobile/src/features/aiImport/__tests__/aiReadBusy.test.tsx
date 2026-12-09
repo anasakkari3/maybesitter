@@ -75,7 +75,7 @@ describe('a model that never read the text (QA CXA1.4, CA8.1)', () => {
       expect(locale.aiImportReviewBusy).toBeTruthy();
       expect(locale.obAboutReviewBusy).toBeTruthy();
     }
-    expect(ar.obAboutReviewBusy).toContain('جرّب بعد شوي');
-    expect(ar.aiImportReviewBusy).toContain('جرّب بعد شوي');
+    expect(ar.obAboutReviewBusy).toContain('حاول مرة أخرى بعد قليل');
+    expect(ar.aiImportReviewBusy).toContain('حاول مرة أخرى بعد قليل');
   });
 });

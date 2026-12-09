@@ -1,5 +1,5 @@
 /**
- * «أي 5 قصدت؟» is answered in the reader's words, not the server's (UAT r6, shot 582).
+ * «5 صباحًا أم مساءً؟» is answered in the reader's words, not the server's (UAT r6, shot 582).
  *
  * The am/pm question's two options arrive as `labelKey: 'amPmOption'` with
  * `labelParams: { hour, period: 'am' | 'pm' }`. The phone used to render them
@@ -9,7 +9,7 @@
  * promises that nothing the server sends is ever displayed; `period` is a
  * token, and these pin that it is turned into the phone's own words:
  *
- *   ar  «5 الصبح» / «5 المسا»   — the words the other clarify chips use
+ *   ar  «5 صباحًا» / «5 مساءً»   — the words the other clarify chips use
  *   en  «5 am» / «5 pm»
  *   he  «5 בבוקר» / «5 בערב»
  *
@@ -45,7 +45,7 @@ const METRICS: Metrics = {
 const LOCALES = { ar, en, he } as unknown as Record<'ar' | 'en' | 'he', Record<string, string>>;
 
 const EXPECTED = {
-  ar: { question: 'أي 5 قصدت؟', am: '5 الصبح', pm: '5 المسا' },
+  ar: { question: '5 صباحًا أم مساءً؟', am: '5 صباحًا', pm: '5 مساءً' },
   en: { question: 'Which 5 did you mean?', am: '5 am', pm: '5 pm' },
   he: { question: 'לאיזו 5 התכוונת?', am: '5 בבוקר', pm: '5 בערב' },
 } as const;

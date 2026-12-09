@@ -27,7 +27,7 @@ import type { ChatFollowUpState } from './captureMachine';
  *     they confirm as usual — and a deadline's «تمّ»;
  *   - «خيارات تانية» opens the rest: for an appointment «ما طلع منه إشي،
  *     تمّت» (closes it, done), a new date (the postpone sheet),
- *     «أسقطه بوعي» (a quiet surface, never the primary answer's look) and
+ *     «إلغاء عن قصد» (a quiet surface, never the primary answer's look) and
  *     «لا تسألني عنها» (plain text, the dismiss route);
  *   - «تخطّى», plain text, closes the question and writes nothing.
  *

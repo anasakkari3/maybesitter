@@ -6,7 +6,7 @@
  * person sees: the old Arabic of the yellow block (hard-coded from `ar.json`
  * at 62699810, since the keys may go), whether a busy count is on screen at
  * all, the Disclosure contract (`*-why` → `*-why-body`), and the display name
- * the plan fixes for Android's resource-id calendars («تقويم التلفون»).
+ * the plan fixes for Android's resource-id calendars («تقويم الهاتف»).
  *
  * A busy count is detected by its digits, never by its wording: the builder
  * chooses the new sentence, but any rendering of "7 busy times" carries a 7.
@@ -48,9 +48,13 @@ const OLD = {
  * came from the calendar goes; what was typed by hand stays. The why behind the
  * disconnect button holds this one, not `OLD.disconnectBody`.
  */
-const DISCONNECT_BODY = '\u064a\u0648\u0642\u0641 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u062a\u0642\u0648\u064a\u0645 \u0648\u064a\u062d\u0630\u0641 \u0627\u0644\u0623\u0648\u0642\u0627\u062a \u0627\u0644\u0645\u0634\u063a\u0648\u0644\u0629 \u0627\u0644\u0642\u0627\u062f\u0645\u0629 \u0645\u0646\u0647\u060c \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u062a\u0644\u0641\u0648\u0646 \u0648\u0645\u0646 \u062d\u0633\u0627\u0628\u0643.';  // `calendarDisconnectBody`
+const DISCONNECT_BODY = '\u0646\u0648\u0642\u0641 \u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u062a\u0642\u0648\u064a\u0645 \u0648\u0646\u062d\u0630\u0641 \u0627\u0644\u0623\u0648\u0642\u0627\u062a \u0627\u0644\u0645\u0634\u063a\u0648\u0644\u0629 \u0627\u0644\u0642\u0627\u062f\u0645\u0629 \u0645\u0646\u0647\u060c \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u0647\u0627\u062a\u0641 \u0648\u0645\u0646 \u062d\u0633\u0627\u0628\u0643.';  // `calendarDisconnectBody`
+/** The declined note as the app words it now (simplified MSA, 2026-12): behind the why. */
+const NOW = {
+  declinedNote: '\u064a\u0628\u0642\u0649 \u0627\u0644\u0627\u062c\u062a\u0645\u0627\u0639 \u0627\u0644\u0630\u064a \u0631\u0641\u0636\u062a\u0647 \u0645\u062d\u0633\u0648\u0628\u064b\u0627 \u0648\u0642\u062a\u064b\u0627 \u0645\u0634\u063a\u0648\u0644\u064b\u0627.',  // «يبقى الاجتماع الذي رفضته محسوبًا وقتًا مشغولًا.»
+} as const;
 /** The display name the plan fixes for an Android resource-id calendar name. */
-const PHONE_CALENDAR = '\u062a\u0642\u0648\u064a\u0645 \u0627\u0644\u062a\u0644\u0641\u0648\u0646';  // «تقويم التلفون»
+const PHONE_CALENDAR = '\u062a\u0642\u0648\u064a\u0645 \u0627\u0644\u0647\u0627\u062a\u0641';  // «تقويم الهاتف»
 /** `calendarBusyCount` filled with `n`. */
 const oldBusyCount = (n: number) => `${n} ${OLD.busyCountTail}`;
 
@@ -277,12 +281,12 @@ describe('B2 calendar: the declined note and the disconnect explanation sit behi
   it('B2 calendar (Android): hidden until a why near the disconnect button is opened; the button and its confirm still work', async () => {
     Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
     await showReading();
-    expect(screenTexts().filter(text => text.includes(DISCONNECT_BODY) || text.includes(OLD.declinedNote))).toEqual([]);
+    expect(screenTexts().filter(text => text.includes(DISCONNECT_BODY) || text.includes(NOW.declinedNote))).toEqual([]);
 
     await openEveryWhy();
     const bodies = screen.queryAllByTestId(/-why-body$/);
     const disconnectWhy = bodies.find(body => hostText(body).includes(DISCONNECT_BODY));
-    const declinedWhy = bodies.find(body => hostText(body).includes(OLD.declinedNote));
+    const declinedWhy = bodies.find(body => hostText(body).includes(NOW.declinedNote));
     expect(disconnectWhy).toBeDefined();
     expect(declinedWhy).toBeDefined();
 

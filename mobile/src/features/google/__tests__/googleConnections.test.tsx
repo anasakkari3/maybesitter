@@ -312,8 +312,8 @@ describe('reconnect', () => {
   });
 
   it('Arabic says «أعد الربط»', () => {
-    expect(require('../../../i18n/locales/ar.json').googleReconnect).toBe('أعد الربط');
-    expect(require('../../../i18n/locales/ar.json').googleNotConfigured).toBe('ربط Google بستنّى إعداد من صاحب التطبيق');
+    expect(require('../../../i18n/locales/ar.json').googleReconnect).toBe('إعادة الربط');
+    expect(require('../../../i18n/locales/ar.json').googleNotConfigured).toBe('ربط Google بانتظار إعداد من مالك التطبيق');
   });
 });
 

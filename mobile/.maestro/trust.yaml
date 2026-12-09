@@ -46,6 +46,6 @@ name: MaybeSitter trust centre
 # What it knows, and the promises it only makes when the server agrees.
 - tapOn:
     id: 'trust-knows'
-- assertVisible: 'شو بيعرف MaybeSitter'
+- assertVisible: 'ما يعرفه MaybeSitter'
 - assertVisible:
     id: 'knows-commitment-count'

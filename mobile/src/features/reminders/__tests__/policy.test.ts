@@ -138,7 +138,7 @@ describe('the Must stage', () => {
    */
   it('is promised in the settings only for Must items that have a time', () => {
     expect(en.notifHardExplainBody).toMatch(/Must that have a time\./);
-    expect(ar.notifHardExplainBody).toMatch(/ضرورية وإلها وقت\./);
+    expect(ar.notifHardExplainBody).toMatch(/«ضروري» ولها وقت\./);
     expect(he.notifHardExplainBody).toMatch(/כחובה ויש להן שעה\./);
   });
 

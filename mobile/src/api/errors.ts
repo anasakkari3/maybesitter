@@ -262,7 +262,7 @@ export class SlotRefusedError extends ConflictError {
   }
 }
 
-/** The closed 409 codes of M5a's calendar and «انضاف من إيميلك» routes (PLAN-M5a). */
+/** The closed 409 codes of M5a's calendar and «أُضيف من بريدك» routes (PLAN-M5a). */
 export const M5A_REFUSALS = [
   'calendar_choice_required', 'calendar_choice_purging', 'source_revoked',
   'selection_stale', 'too_many_phones', 'edited',

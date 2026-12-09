@@ -27,14 +27,14 @@ name: What you did, and a quiet week that is okay
 - tapOn: 'الإعدادات'
 - tapOn:
     id: 'settings-activity'
-- assertVisible: 'نشاطي'
+- assertVisible: 'نشاطك'
 
 # The week card answers before anything else on the screen matters.
 - extendedWaitUntil:
     visible:
       id: 'activity-week'
     timeout: 15000
-- assertVisible: 'هالأسبوع'
+- assertVisible: 'هذا الأسبوع'
 
 # ── A fresh account: one calm sentence, never three zeroes ──────────
 - runFlow:
@@ -42,10 +42,10 @@ name: What you did, and a quiet week that is okay
       visible:
         id: 'activity-empty'
     commands:
-      - assertVisible: 'لسّا ما في إشي هون. كل شي بتسجّله أو بتخلّصه بيبيّن هون.'
+      - assertVisible: 'لا شيء هنا بعد. كل ما تسجّله أو تنجزه يظهر هنا.'
       - assertVisible:
           id: 'activity-week-quiet'
-      - assertVisible: 'أسبوع هادي. وهاد تمام.'
+      - assertVisible: 'أسبوع هادئ. ولا بأس بذلك.'
       - assertNotVisible:
           id: 'activity-week-done'
       # No invented history: the retired Flutter mock seeded this exact line.
@@ -57,7 +57,7 @@ name: What you did, and a quiet week that is okay
       notVisible:
         id: 'activity-empty'
     commands:
-      - assertVisible: 'شو عملت'
+      - assertVisible: 'ما فعلته'
       - assertVisible:
           id: 'activity-item-.*'
 
@@ -71,7 +71,7 @@ name: What you did, and a quiet week that is okay
 # Pull to refresh answers without losing what is already on screen.
 - swipe:
     direction: DOWN
-- assertVisible: 'هالأسبوع'
+- assertVisible: 'هذا الأسبوع'
 
 - tapOn: 'رجوع'
 - assertVisible:

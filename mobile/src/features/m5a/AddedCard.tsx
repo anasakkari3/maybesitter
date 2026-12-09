@@ -15,7 +15,7 @@ import type { AddedItem } from '../../api/schemas/m5a';
 import { M5aRefusedError } from '../../api/errors';
 
 /**
- * «انضاف من إيميلك» (M5a R3.5, D9): what the person agreed to in their own
+ * «أُضيف من بريدك» (M5a R3.5, D9): what the person agreed to in their own
  * email reply, added by itself, each with the words it came from and a
  * one-tap way out. Shown whatever the capability says while there is
  * anything to show (M5A-002) — the server answers 404 when the feature has

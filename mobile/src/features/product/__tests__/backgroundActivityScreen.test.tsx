@@ -13,7 +13,7 @@ const METRICS: Metrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 const MONITOR = retrying.monitors[0]!;
-const NEW_ARABIC_PURPOSE = 'أشياء حسابك بتابعها إلك من جهتنا، زي مباريات فريق. تذكيرات المكان بتشتغل عالتلفون، وإيقاف المتابعة هون ما بأثّر عليها.';
+const NEW_ARABIC_PURPOSE = 'أشياء يتابعها حسابك لك من جهتنا، مثل مباريات فريق. تذكيرات المكان تعمل على هاتفك، وإيقاف المتابعة هنا لا يؤثّر فيها.';
 const OLD_ARABIC_PURPOSE = 'شوف وتحكّم بالمتابعات المضبوطة لحسابك.';
 
 let mockActivity = { paused: false, monitors: [MONITOR] };

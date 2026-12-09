@@ -73,7 +73,7 @@ describe('the list', () => {
     await waitFor(() => expect(screen.queryByTestId(`weekly-block-${TRAINING.id}`)).not.toBeNull());
     expect(textOf(`weekly-block-when-${TRAINING.id}`)).toBe('كل سبت · 10:00–16:00');
     expect(textOf(`weekly-block-when-${WORK.id}`)).toBe('كل يوم · 10:00–16:00');
-    expect(screen.getByTestId(`weekly-block-open-${TRAINING.id}`).props.accessibilityLabel).toBe('تدريب، كل سبت، من 10:00 لـ 16:00');
+    expect(screen.getByTestId(`weekly-block-open-${TRAINING.id}`).props.accessibilityLabel).toBe('تدريب، كل سبت، من 10:00 إلى 16:00');
     expect(screen.getByTestId(`weekly-block-active-${TRAINING.id}`).props.accessibilityLabel).toBe(`${ar.wbActiveToggle}، تدريب`);
   });
 
@@ -162,7 +162,7 @@ describe('adding one by hand', () => {
     await fireEvent.changeText(screen.getByTestId('weekly-edit-title'), 'دوام');
     for (const day of [0, 1, 2, 3, 4]) await fireEvent.press(screen.getByTestId(`weekly-edit-day-${day}`));
     expect(textOf('weekly-edit-preview-title')).toBe('دوام');
-    expect(textOf('weekly-edit-preview')).toBe('من الأحد للخميس · 09:00–17:00');
+    expect(textOf('weekly-edit-preview')).toBe('من الأحد إلى الخميس · 09:00–17:00');
     expect(create).not.toHaveBeenCalled();
     const before = Date.now();
     await fireEvent.press(screen.getByTestId('weekly-edit-save'));

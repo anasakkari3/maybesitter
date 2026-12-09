@@ -211,7 +211,7 @@ test('a bare hour with minutes reads with its minutes on the phone, in every lan
   );
   assert.equal(question?.questionKey, 'ask_am_pm');
   const expected: Record<(typeof LOCALES)[number], [string, string, string]> = {
-    ar: ['أي 6:45 قصدت؟', '6:45 الصبح', '6:45 المسا'],
+    ar: ['6:45 صباحًا أم مساءً؟', '6:45 صباحًا', '6:45 مساءً'],
     en: ['Which 6:45 did you mean?', '6:45 am', '6:45 pm'],
     he: ['לאיזו 6:45 התכוונת?', '6:45 בבוקר', '6:45 בערב'],
   };

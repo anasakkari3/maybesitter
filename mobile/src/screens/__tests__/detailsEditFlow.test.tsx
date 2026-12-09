@@ -491,10 +491,10 @@ describe('Details in Arabic', () => {
       priority: { level: 'normal', source: 'model_inferred', pressureAllowed: false, pressureLevel: 'none' },
       timeSpec: { kind: 'due_by', dueAt: SOON.toISOString(), remindAt: null, timezone: ZONE },
     } as Partial<Commitment>));
-    await waitFor(() => expect(screen.queryByText('الموعد')).not.toBeNull());
+    await waitFor(() => expect(screen.queryByText('التاريخ')).not.toBeNull());
     expect(screen.getByTestId('details-day').props.children).not.toBe('اليوم');
     expect(screen.queryByText('اليوم')).toBeNull();
-    expect(screen.getByTestId('details-importance-row').props.children).toBe('يُفضّل');
+    expect(screen.getByTestId('details-importance-row').props.children).toBe('مهم');
     expect(screen.queryByText('مستحسن')).toBeNull();
   });
 });

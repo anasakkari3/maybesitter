@@ -54,15 +54,15 @@ Rules the design fixes, which code must keep:
   use `<Txt latin>`: the Arabic face's taller line box clips them otherwise.
 - The accent (`ac`: Signal Blue in light, Periwinkle on navy) marks actions and
   selected navigation; green marks confirmed completion; Warm Coral (`wm`)
-  marks attention and proposals. Importance chips: «لازم» accent, «مهم» coral,
-  «حلو» green (`priorityTagKind`). Every state has a text label and uses a pair
+  marks attention and proposals. Importance chips: «ضروري» accent, «مهم» coral,
+  «إضافي» green (`priorityTagKind`). Every state has a text label and uses a pair
   `src/design/__tests__/tokens.test.ts` holds to 4.5:1 (text, icons) or 3:1
   (edges, fills) in both schemes. The printed Warm Coral (2.3:1 on white) and
   Periwinkle (1.9:1) are never text on a light ground. Text on the accent is
   `onAccent` (navy in dark), never white.
 - Nothing is set below 12 px; tab labels and chips are 13. Cards are radius 20.
 - There is no "overdue". Only active, done, rearranged, dropped on purpose.
-  «أسقطه بوعي» has the same weight as «تمّت».
+  «إلغاء عن قصد» has the same weight as «تمّت».
 - Suggestions always say they are suggestions, and nothing is saved without an
   explicit confirm. Most surfaces use «هذا اقتراح. لم يتغيّر أي شيء بعد.»
   (`suggestionNote`); the next-step card says it in its badge, «خطوة مقترحة»
@@ -71,7 +71,10 @@ Rules the design fixes, which code must keep:
 - An explanation that is not needed to make the decision goes behind an arrow
   (`ui/Disclosure.tsx`, or `ProductSection`'s `why`), not in a paragraph under
   the title (owner decision 2026-10-06).
-- Spoken Arabic for actions: تمّت · لسّا · احكيها · أسقطه بوعي.
+- Arabic copy is simplified Modern Standard Arabic, one voice (owner decision
+  2026-12-08; `src/i18n/ARABIC_STYLE_GUIDE.md` is binding and
+  `arabicRegister.test.ts` refuses dialect). Contract words for actions:
+  تمّت · ليس بعد · احكيها · إلغاء عن قصد (state: «أُلغي عن قصد»).
 - Colours come from `src/theme/tokens.ts`; never hard-code hex in screens.
 - Respect reduce-motion (`useReducedMotion` in `src/ui/motion.tsx`).
 - A screen with a keyboard wraps its body in `AvoidKeyboard` (`src/ui/keyboard.tsx`),

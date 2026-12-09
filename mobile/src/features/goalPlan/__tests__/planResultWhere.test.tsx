@@ -99,9 +99,9 @@ describe('the saved-plan result says where each step went', () => {
 
   it('only one-time steps, in Arabic: no habits line, and no promise about the plan', async () => {
     await confirmWith('ar', COMMITMENTS);
-    expect(textOf('plan-result-where-steps')).toBe('خطوتين صاروا بيومك أو بالأيام الجاية.');
+    expect(textOf('plan-result-where-steps')).toBe('أضفنا خطوتين إلى يومك أو إلى الأيام القادمة.');
     expect(screen.queryByTestId('plan-result-where-habits')).toBeNull();
-    expect(screen.queryByText(/وبالخطة/)).toBeNull();
+    expect(screen.queryByText(/وبالخطة|وفي الخطة|وإلى الخطة/)).toBeNull();
   });
 
   // Reviewer of #875: when every step stays for a later week the confirm
@@ -116,7 +116,7 @@ describe('the saved-plan result says where each step went', () => {
 
   it('nothing saved, in Arabic', async () => {
     await confirmWith('ar', []);
-    expect(within(screen.getByTestId('plan-result-title')).queryByText('ما انحفظ إشي هلّق')).not.toBeNull();
+    expect(within(screen.getByTestId('plan-result-title')).queryByText('لم يُحفظ شيء بعد')).not.toBeNull();
     expect(screen.queryByText(strings.ar.xPlanSavedTitle)).toBeNull();
   });
 

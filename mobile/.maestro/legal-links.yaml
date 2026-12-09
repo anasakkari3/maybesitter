@@ -33,7 +33,7 @@ name: MaybeSitter legal links
 # ── Signed out ──────────────────────────────────────────────────────
 - runFlow:
     when:
-      visible: 'أهلاً فيك بـMaybeSitter'
+      visible: 'مرحبًا بك في MaybeSitter'
     commands:
       # The notice sentence is unconditional: continuing implies the terms, and
       # that has to be said whether or not there is a page to link to.
@@ -56,7 +56,7 @@ name: MaybeSitter legal links
 # ── Signed in: Settings, then the Trust Centre ──────────────────────
 - runFlow:
     when:
-      notVisible: 'أهلاً فيك بـMaybeSitter'
+      notVisible: 'مرحبًا بك في MaybeSitter'
     commands:
       - tapOn: 'الإعدادات'
       - assertVisible:
@@ -73,7 +73,7 @@ name: MaybeSitter legal links
             - assertVisible:
                 id: 'settings-terms'
             - assertVisible: 'قانوني'
-            - assertVisible: 'بيفتح بالمتصفح'
+            - assertVisible: 'يُفتح في المتصفح'
             - tapOn:
                 id: 'settings-privacy-policy'
             # The in-app browser covering Settings is the proof it opened. If
