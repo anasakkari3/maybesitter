@@ -105,7 +105,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await flushPendingCommits();
-  cleanup();
+  await cleanup();
 });
 
 it('the goal page offers edit and stop', async () => {
