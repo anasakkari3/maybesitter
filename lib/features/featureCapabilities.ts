@@ -25,6 +25,7 @@ import { footballProviderConfigured } from '../football/footballWatchers';
 import { readRuntimeControls, resolveModuleRuntime } from '../../src/contracts/v1/runtimeControls';
 import { userDailyCapReached } from '../llm/usageGuard';
 import { featureManifest, type FeatureId, type FeatureTier } from './catalog';
+import { startFirstMonthTrial, trialStatus, type StoredTrial, type TrialStatus } from './firstMonthTrial';
 import {
   gateMode,
   listFeatureDecisions,
@@ -103,11 +104,51 @@ export interface FeatureCapabilitiesBody {
   readonly success: true;
   readonly mode: GateMode;
   readonly features: readonly FeatureCapability[];
+  /** Only for a build that reads it (`includeTrial`); `null` when the account has no trial. */
+  readonly trial?: TrialStatus | null;
 }
 
-export async function featureCapabilities(uid: string, options: GateOptions = {}): Promise<FeatureCapabilitiesBody> {
-  const decisions = await listFeatureDecisions(uid, options);
+/** The client-features token a build sends when it can read `trial`. */
+export const TRIAL_CLIENT_FEATURE = 'trial';
+
+/** Whether the request's build reads `trial` (`X-MaybeSitter-Client-Features`). */
+export function clientReadsTrial(request: Request): boolean {
+  return (request.headers.get('X-MaybeSitter-Client-Features') ?? '')
+    .split(',')
+    .some(feature => feature.trim().toLowerCase() === TRIAL_CLIENT_FEATURE);
+}
+
+export interface FeatureCapabilitiesOptions extends GateOptions {
+  /** The signed-in account, as the verified token describes it: starts the trial on a yes. */
+  readonly account?: { readonly hasEmail: boolean };
+  /** Put `trial` in the body (the build says it reads it). */
+  readonly includeTrial?: boolean;
+}
+
+/**
+ * Starts the trial if this read may (`account` given, gate not `off`) and
+ * returns the stored one. A storage failure here is not the request's failure:
+ * the gate reads the same document again and answers for itself.
+ */
+async function trialForRead(uid: string, mode: GateMode, options: FeatureCapabilitiesOptions): Promise<StoredTrial | null> {
+  if (mode === 'off' || !options.account) return null;
+  try {
+    return await startFirstMonthTrial(uid, options.account, {
+      ...(options.now ? { now: options.now } : {}),
+      ...(options.storage ? { storage: options.storage } : {}),
+    });
+  } catch (error) {
+    // Content-free: the error's class, never the account.
+    console.warn(`[features/trial] start_failed error=${(error as Error)?.name ?? 'Error'}`);
+    return null;
+  }
+}
+
+export async function featureCapabilities(uid: string, options: FeatureCapabilitiesOptions = {}): Promise<FeatureCapabilitiesBody> {
   const mode = gateMode(options.env);
+  // Before the decisions, so the very first read already answers with the trial.
+  const trial = await trialForRead(uid, mode, options);
+  const decisions = await listFeatureDecisions(uid, options);
   // QA v3 V3-F34-02/06: past the daily limit every call is refused (captures
   // fall back to rules, goal plans answer 429 `daily_cap_reached`) whatever
   // the gate's mode, so the list says so instead of «شغّالة». The gate mode is
@@ -116,6 +157,7 @@ export async function featureCapabilities(uid: string, options: GateOptions = {}
   return {
     success: true,
     mode,
+    ...(options.includeTrial ? { trial: trialStatus(trial, options.now ?? new Date()) } : {}),
     features: decisions.filter(decision => featureAvailable(decision.featureId, options.env)).map(decision => {
       const manifest = featureManifest(decision.featureId);
       const budget = decision.monthlyBudgetCents;

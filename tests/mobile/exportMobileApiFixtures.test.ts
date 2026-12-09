@@ -4190,6 +4190,46 @@ test('exports the feature add-on fixtures from the real handlers', async () => {
   }
 });
 
+test('exports the first-month trial fixtures from the real handler', async () => {
+  const uid = await beginM6();
+  // First month free (owner decision, 2026-12-09): a sign-in with an email,
+  // read by a build that says it reads `trial`. The first read starts it.
+  installFakeAuth().setHasEmail(uid, true);
+  const keys = ['MAYBESITTER_ADDON_GATE_MODE', 'MAYBESITTER_FEATURE_MEMORY_TRANSLATION',
+    'MAYBESITTER_KILL_SWITCH_MEMORY_TRANSLATION', 'FOOTBALL_DATA_API_KEY'] as const;
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, {
+    MAYBESITTER_ADDON_GATE_MODE: 'enforce',
+    MAYBESITTER_FEATURE_MEMORY_TRANSLATION: 'true',
+    MAYBESITTER_KILL_SWITCH_MEMORY_TRANSLATION: 'false',
+    FOOTBALL_DATA_API_KEY: 'fixture-test-key',
+  });
+  const trialHeaders = { 'X-MaybeSitter-Client-Features': 'readd,trial' };
+  const [warn, error] = [console.warn, console.error];
+  const started = Date.now();
+  try {
+    console.warn = () => {};
+    console.error = () => {};
+    const active = await recordM4b('capabilities.features.trial', 200,
+      await callM5b2b2(uid, 'capabilities/features', 'GET', { headers: trialHeaders }));
+    assert.equal((active.trial as { active: boolean }).active, true);
+    // Past the 30 days, on the server clock: inactive, and the add-ons lock again.
+    mock.timers.setTime(started + 31 * 86_400_000);
+    const ended = await recordM4b('capabilities.features.trialEnded', 200,
+      await callM5b2b2(uid, 'capabilities/features', 'GET', { headers: trialHeaders }));
+    assert.equal((ended.trial as { active: boolean }).active, false);
+  } finally {
+    mock.timers.setTime(started);
+    console.warn = warn;
+    console.error = error;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    endM6();
+  }
+});
+
 test('exports the local-store purchase fixture from the real handler', async () => {
   const uid = await beginM6();
   // Staging with the development grant path on (payments lane, 2026-12-09):

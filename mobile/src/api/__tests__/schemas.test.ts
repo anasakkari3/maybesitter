@@ -509,6 +509,9 @@ const CASES: [string, z.ZodType][] = [
   ['capabilities.features.off', featureCapabilitiesSchema],
   ['capabilities.features.enforce', featureCapabilitiesSchema],
   ['capabilities.features.switched', featureCapabilitiesSchema],
+  // The first-month trial, running and ended (owner decision, 2026-12-09).
+  ['capabilities.features.trial', featureCapabilitiesSchema],
+  ['capabilities.features.trialEnded', featureCapabilitiesSchema],
   ['purchases.localStore.synced', featureCapabilitiesSchema],
   ['calendar.choice.post.active', calendarChoiceEnrolSchema],
   ['calendar.choice.post.purging', calendarChoiceEnrolSchema],

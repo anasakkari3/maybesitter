@@ -42,6 +42,13 @@ export interface VerifiedUser {
   authTime: number;
   signInProvider: string;
   emailVerified: boolean;
+  /**
+   * Whether the token carries an email at all (an Apple private-relay address
+   * counts). Only the yes/no leaves this module: the address itself is never
+   * returned, stored or logged. Absent reads as no — the first-month trial
+   * (`lib/features/firstMonthTrial.ts`) starts only on a yes.
+   */
+  hasEmail?: boolean;
 }
 
 export type TokenVerificationCode =
@@ -154,6 +161,7 @@ export class FirebaseTokenVerifier implements TokenVerifier {
       authTime,
       signInProvider: decoded.firebase?.sign_in_provider ?? 'unknown',
       emailVerified: decoded.email_verified === true,
+      hasEmail: typeof decoded.email === 'string' && decoded.email.trim() !== '',
     };
   }
 

@@ -1,6 +1,6 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../../lib/account/accountLiveness';
-import { featureCapabilities } from '../../../../../../lib/features/featureCapabilities';
+import { clientReadsTrial, featureCapabilities } from '../../../../../../lib/features/featureCapabilities';
 import { localStoreGrantsAllowed } from '../../../../../../lib/features/entitlementSource';
 import {
   StoreSourceConflictError,
@@ -55,7 +55,9 @@ export async function PUT(request: Request): Promise<Response> {
     console.warn(`[api/mobile/purchases] local_store_sync_failed error=${errorClass(error)}`);
     return Response.json({ success: false, error: 'service unavailable', reason: 'feature_gate_unavailable' }, { status: 503 });
   }
-  return Response.json(await featureCapabilities(user.uid));
+  return Response.json(await featureCapabilities(user.uid, {
+    account: { hasEmail: user.hasEmail }, includeTrial: clientReadsTrial(request),
+  }));
 }
 
 /** A class name is a code, not content; anything without a known shape is `unknown`. */

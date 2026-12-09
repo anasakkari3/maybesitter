@@ -1,5 +1,5 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
-import { featureCapabilities } from '../../../../../../lib/features/featureCapabilities';
+import { clientReadsTrial, featureCapabilities } from '../../../../../../lib/features/featureCapabilities';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,9 +8,14 @@ export const dynamic = 'force-dynamic';
  * much of this month's allowance it has used (owner direction, 2026-11-10).
  * Its own route rather than a key on the strict m4b/m5a/m6 bodies, which an
  * installed app would reject.
+ *
+ * The first authenticated read of this list starts the account's first-month
+ * trial when its sign-in carries an email (`lib/features/firstMonthTrial.ts`).
  */
 export async function GET(request: Request): Promise<Response> {
   let user;
   try { user = await requireMobileUser(request); } catch (error) { return mobileAuthErrorResponse(error); }
-  return Response.json(await featureCapabilities(user.uid));
+  return Response.json(await featureCapabilities(user.uid, {
+    account: { hasEmail: user.hasEmail }, includeTrial: clientReadsTrial(request),
+  }));
 }

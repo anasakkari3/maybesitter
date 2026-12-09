@@ -34,6 +34,12 @@ export interface MobileUser {
   uid: string;
   /** Seconds since the epoch: when this session last actually authenticated. */
   authTime: number;
+  /**
+   * Whether the verified token carries an email. A yes/no only — the address
+   * is never read into this object (first-month trial, owner decision
+   * 2026-12-09: only accounts with an email get it).
+   */
+  hasEmail: boolean;
 }
 
 export interface RequireMobileUserOptions {
@@ -150,7 +156,7 @@ export async function requireMobileUser(
       trust.revokedBy === 'operator' ? { revokedBy: 'operator' } : undefined);
   }
 
-  return { uid: verified.uid, authTime: verified.authTime };
+  return { uid: verified.uid, authTime: verified.authTime, hasEmail: verified.hasEmail === true };
 }
 
 /**

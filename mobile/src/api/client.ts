@@ -145,9 +145,13 @@ export const CALENDAR_CHOICE_HEADER = 'X-MaybeSitter-Calendar-Choice';
  * older build never says so, and the server then leaves re-add markers and
  * the suggestions they back out of every read and refuses them in claims —
  * so it goes on every request, the reads and the claims alike.
+ *
+ * `trial`: this build reads the first-month trial on the features list
+ * (`trial` in `featureCapabilitiesSchema`). An older build's schema is strict
+ * and would reject the key, so the server sends it only when asked.
  */
 export const CLIENT_FEATURES_HEADER = 'X-MaybeSitter-Client-Features';
-export const CLIENT_FEATURES = 'readd,gmail-scan-daily-limit,gmail-scan-bulk,gmail-scan-unanalysed';
+export const CLIENT_FEATURES = 'readd,gmail-scan-daily-limit,gmail-scan-bulk,gmail-scan-unanalysed,trial';
 
 function url(path: string, query: RequestOptions<unknown>['query']): string {
   const base = (apiBaseUrl() ?? '').replace(/\/+$/, '');

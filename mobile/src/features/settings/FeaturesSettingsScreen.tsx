@@ -26,6 +26,10 @@ import {
  * each row also offers the products that raise it, and a Subscriptions section
  * follows the add-ons (`AddonPurchase.tsx`).
  *
+ * While the account's first-month trial runs, one line at the top says how
+ * many days are left (`TrialLine`); the server's list already reads every
+ * add-on as on, and the offers stay below. Once it ends, nothing special.
+ *
  * Reached only while the server's gate is not `off` (`useFeaturesEntryShown`).
  * Ids this build has no words for are skipped rather than shown blank.
  */
@@ -51,6 +55,8 @@ export function FeaturesSettingsScreen({ onBack }: { onBack: () => void }) {
           />
         ) : (
           <>
+            {/* The first month free, while it runs; nothing once it ends. */}
+            {features.data?.trial?.active ? <TrialLine daysLeft={features.data.trial.daysLeft} /> : null}
             {/* Renewal and cancelling, before any offer. Only where this build has a store. */}
             <PurchaseTerms />
             {core.length > 0 ? (
@@ -75,6 +81,30 @@ export function FeaturesSettingsScreen({ onBack }: { onBack: () => void }) {
         )}
       </ScreenScroll>
     </Screen>
+  );
+}
+
+/**
+ * The first-month trial, in one line at the top of the screen (owner decision,
+ * 2026-12-09): how many days are left, as the server counted them. No
+ * countdown, no urgency, no call to buy: the offers below stay where they are,
+ * and the add-ons above them already read «مفعّلة». Drawn on the secondary
+ * surface like `Notice`, in the primary text colour (held to 4.5:1 on that
+ * surface in both schemes), and read as one sentence by a screen reader.
+ */
+function TrialLine({ daysLeft }: { daysLeft: number }) {
+  const { tr, p } = useApp();
+  const text = tr('featuresTrialDaysLeft', { n: Math.max(1, daysLeft) });
+  return (
+    <View
+      testID="features-trial"
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={text}
+      style={{ backgroundColor: p.sf2, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, alignItems: 'flex-start' }}
+    >
+      <Txt size={15} weight={600} color={p.tx} testID="features-trial-text">{text}</Txt>
+    </View>
   );
 }
 

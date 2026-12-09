@@ -1,0 +1,75 @@
+{
+  "success": true,
+  "mode": "enforce",
+  "trial": {
+    "active": true,
+    "endsAt": "2026-08-09T09:00:00.000Z",
+    "daysLeft": 30
+  },
+  "features": [
+    {
+      "id": "assistant",
+      "tier": "core",
+      "enabled": true,
+      "reason": "entitled",
+      "userCanDisable": false,
+      "usedPercent": 0
+    },
+    {
+      "id": "gmail_reading",
+      "tier": "addon",
+      "enabled": true,
+      "reason": "entitled",
+      "userCanDisable": true,
+      "usedPercent": 0
+    },
+    {
+      "id": "meeting_prep",
+      "tier": "addon",
+      "enabled": true,
+      "reason": "entitled",
+      "userCanDisable": true,
+      "usedPercent": 0
+    },
+    {
+      "id": "goal_plans",
+      "tier": "addon",
+      "enabled": true,
+      "reason": "entitled",
+      "userCanDisable": true,
+      "usedPercent": 0
+    },
+    {
+      "id": "memory_learning",
+      "tier": "addon",
+      "enabled": true,
+      "reason": "entitled",
+      "userCanDisable": true,
+      "usedPercent": 0
+    },
+    {
+      "id": "memory_translation",
+      "tier": "addon",
+      "enabled": true,
+      "reason": "entitled",
+      "userCanDisable": true,
+      "usedPercent": 0
+    },
+    {
+      "id": "search_history",
+      "tier": "addon",
+      "enabled": true,
+      "reason": "free_allowance",
+      "userCanDisable": true,
+      "usedPercent": null
+    },
+    {
+      "id": "football",
+      "tier": "addon",
+      "enabled": true,
+      "reason": "free_allowance",
+      "userCanDisable": true,
+      "usedPercent": null
+    }
+  ]
+}

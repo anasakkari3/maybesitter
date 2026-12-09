@@ -50,6 +50,12 @@ export interface FakeAuthControls {
    * five minutes ago, and a fixed `auth_time` cannot express "stale".
    */
   setAuthAge(uid: string, seconds: number): void;
+  /**
+   * Whether this uid's token carries an email (first-month trial, 2026-12-09).
+   * No by default, so every test written before the trial reads the same
+   * feature list it always did.
+   */
+  setHasEmail(uid: string, hasEmail: boolean): void;
   restore(): void;
 }
 
@@ -64,6 +70,7 @@ export interface FakeAuthControls {
 export function installFakeAuth(): FakeAuthControls {
   const refusals = new Map<string, TokenVerificationCode>();
   const authAges = new Map<string, number>();
+  const withEmail = new Set<string>();
   let lastForce: boolean | null = null;
 
   const verifier: TokenVerifier = {
@@ -87,6 +94,7 @@ export function installFakeAuth(): FakeAuthControls {
           : Math.floor(Date.now() / 1000) - age,
         signInProvider: 'password',
         emailVerified: false,
+        hasEmail: withEmail.has(uid),
       };
     },
   };
@@ -103,6 +111,7 @@ export function installFakeAuth(): FakeAuthControls {
     allow: (uid) => refusals.delete(uid),
     lastForceRevocationCheck: () => lastForce,
     setAuthAge: (uid, seconds) => authAges.set(uid, seconds),
+    setHasEmail: (uid, hasEmail) => { if (hasEmail) withEmail.add(uid); else withEmail.delete(uid); },
     restore: () => {
       setAccountDirectoryForTests(null);
       resetTokenVerifierForTests();

@@ -1,0 +1,166 @@
+/**
+ * The first month free (owner decision, 2026-12-09): "People who sign up and
+ * enter their email get free access to everything for their first month."
+ *
+ * The trial is the gate's third entitlement source, beside the store
+ * (`revenuecat`) and the development store (`local_store`), and the only one
+ * nobody reports: the server alone starts it and the server alone reads it.
+ * The app never says "I am on a trial"; it is told.
+ *
+ * ── When it starts, once per account ─────────────────────────────
+ *
+ * On the account's first authenticated read of its features
+ * (`GET /api/mobile/capabilities/features` and the two writes that answer the
+ * same list), `startFirstMonthTrial` stores `startedAt` in
+ * `users/{uid}/features/trial`, in a transaction that writes only when the
+ * document is not there. So an account that existed before this shipped gets
+ * its month from its next read, and the start never moves afterwards:
+ *   - it is never reset and never extended — nothing in this file rewrites a
+ *     stored start;
+ *   - two first reads at once commit one start: the loser of the race re-reads
+ *     inside its retried transaction, finds the winner's document and returns
+ *     it untouched.
+ * Firestore rules deny every client write under `users/{uid}`, so a device
+ * cannot move it either.
+ *
+ * ── Email required ───────────────────────────────────────────────
+ *
+ * Only a sign-in whose Firebase token carries an email starts a trial (an Apple
+ * private-relay address counts: it is an email). The email itself is never
+ * read past "is there one", never stored and never hashed here: the trial is
+ * kept per uid only.
+ *
+ * ACCEPTED RISK (owner, 2026-12-09): because nothing ties a trial to an email,
+ * deleting the account and signing up again with the same email gives a new
+ * uid and a new month. Closing that needs a per-email record, which this
+ * deliberately does not keep. Revisit if abuse shows up in the spend numbers.
+ *
+ * ── What it covers, and what it never lifts ──────────────────────
+ *
+ * For `FIRST_MONTH_TRIAL_DAYS` from the start, measured on the server clock,
+ * the account holds every grant in the catalog (`TRIAL_GRANTS`), exactly as if
+ * it had bought each one: an add-on that needs a purchase opens, and each
+ * feature's monthly budget is the purchased one. The budgets are still budgets
+ * — `spendLedger` holds every feature to its monthly cents and `usageGuard`
+ * holds every account to its daily and global call caps during the trial.
+ * The trial unlocks features; it never removes a ceiling.
+ *
+ * Combined with purchases by union (`accountFeatures.ts`): a feature is held if
+ * a trusted purchase grants it OR an active trial covers it. When the trial
+ * ends, what was bought still counts.
+ */
+import { FEATURES, getStorage, userCol, type StorageAdapter } from '../storage';
+import { requireLiveAccount } from '../account/accountLiveness';
+import { GRANT_IDS, type GrantId } from './catalog';
+
+/** How long the first-month trial lasts, from its start, in days. */
+export const FIRST_MONTH_TRIAL_DAYS = 30;
+
+const DAY_MS = 86_400_000;
+
+/** Every grant the catalog sells: "free access to everything". */
+export const TRIAL_GRANTS: readonly GrantId[] = GRANT_IDS;
+
+export interface StoredTrial {
+  readonly v: 1;
+  /** ISO time on the server clock; written once, never moved. */
+  readonly startedAt: string;
+}
+
+/** What the app is told: whether the month is running, when it ends, and how many days are left. */
+export interface TrialStatus {
+  readonly active: boolean;
+  readonly endsAt: string;
+  /** Whole days left, counted up (a trial that ends in 3 hours has 1 day left); 0 once it ended. */
+  readonly daysLeft: number;
+}
+
+interface Options {
+  readonly now?: Date;
+  readonly storage?: StorageAdapter;
+}
+
+export function trialPath(uid: string): string {
+  return `${userCol(uid, FEATURES)}/trial`;
+}
+
+function startMs(stored: StoredTrial | null | undefined): number | null {
+  if (!stored || typeof stored.startedAt !== 'string') return null;
+  const ms = Date.parse(stored.startedAt);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** When a stored trial ends, or `null` when there is none (or it cannot be read as one). */
+export function trialEndsAt(stored: StoredTrial | null | undefined): Date | null {
+  const start = startMs(stored);
+  return start === null ? null : new Date(start + FIRST_MONTH_TRIAL_DAYS * DAY_MS);
+}
+
+/**
+ * Whether the trial covers `now`: from its start (inclusive) to its end
+ * (exclusive). A start in the future — a clock that moved backwards — is not
+ * yet a running trial rather than a longer one.
+ */
+export function trialActive(stored: StoredTrial | null | undefined, now: Date): boolean {
+  const start = startMs(stored);
+  if (start === null) return false;
+  const end = start + FIRST_MONTH_TRIAL_DAYS * DAY_MS;
+  return now.getTime() >= start && now.getTime() < end;
+}
+
+/** The grants an active trial holds at `now`; none otherwise. */
+export function trialGrants(stored: StoredTrial | null | undefined, now: Date): Set<GrantId> {
+  return trialActive(stored, now) ? new Set(TRIAL_GRANTS) : new Set();
+}
+
+export function trialStatus(stored: StoredTrial | null | undefined, now: Date): TrialStatus | null {
+  const ends = trialEndsAt(stored);
+  if (ends === null) return null;
+  const active = trialActive(stored, now);
+  return {
+    active,
+    endsAt: ends.toISOString(),
+    daysLeft: active ? Math.max(1, Math.ceil((ends.getTime() - now.getTime()) / DAY_MS)) : 0,
+  };
+}
+
+/** The stored trial, or `null`. Throws when storage cannot be read. */
+export async function readFirstMonthTrial(uid: string, options: Options = {}): Promise<StoredTrial | null> {
+  const storage = options.storage ?? getStorage();
+  return storage.get<StoredTrial>(trialPath(uid));
+}
+
+/**
+ * Starts the account's trial if it has none and its sign-in carries an email;
+ * returns the stored trial either way (`null`: none, and none started).
+ *
+ * The start is written once, inside a transaction that reads the document
+ * first: an existing start — however old, running or ended — is returned as
+ * it is. Writing only when absent is what makes the start idempotent and
+ * unmovable; a second concurrent first read retries, sees the first one's
+ * document and writes nothing.
+ */
+export async function startFirstMonthTrial(
+  uid: string,
+  account: { readonly hasEmail: boolean },
+  options: Options = {},
+): Promise<StoredTrial | null> {
+  const storage = options.storage ?? getStorage();
+  const path = trialPath(uid);
+  // The common case — the trial was started on an earlier read — costs one
+  // point read, not a transaction.
+  const existing = await storage.get<StoredTrial>(path);
+  if (existing) return existing;
+  if (!account.hasEmail) return null;
+  const now = options.now ?? new Date();
+  return storage.runTransaction(async tx => {
+    const current = await tx.get<StoredTrial>(path);
+    if (current) return current;
+    // The deletion fence every user-content writer keeps (#772): a first read
+    // in flight while the account is deleted must not recreate its tree.
+    await requireLiveAccount(tx, uid);
+    const started: StoredTrial = { v: 1, startedAt: now.toISOString() };
+    tx.create<StoredTrial>(path, started);
+    return started;
+  });
+}

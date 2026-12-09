@@ -21,10 +21,28 @@ export const featureCapabilitySchema = z.object({
 }).strict();
 export type FeatureCapability = z.infer<typeof featureCapabilitySchema>;
 
+/**
+ * The first-month free trial (owner decision, 2026-12-09), decided and timed
+ * by the server alone. `daysLeft` is counted on the server clock, so the app
+ * shows it as given and never recomputes it from `endsAt` and the phone's clock.
+ */
+export const featureTrialSchema = z.object({
+  active: z.boolean(),
+  endsAt: z.string().min(1),
+  daysLeft: z.number().int().min(0),
+}).strict();
+export type FeatureTrial = z.infer<typeof featureTrialSchema>;
+
 export const featureCapabilitiesSchema = z.object({
   success: z.literal(true),
   /** `off`: nothing to choose, and the app shows no Features entry at all. */
   mode: z.enum(['off', 'shadow', 'enforce']),
+  /**
+   * Sent only because this build asks for it (`trial` in the client-features
+   * header); `null` when the account has no trial. Absent from a server that
+   * predates the trial.
+   */
+  trial: featureTrialSchema.nullable().optional(),
   features: z.array(featureCapabilitySchema),
 }).strict();
 export type FeatureCapabilities = z.infer<typeof featureCapabilitiesSchema>;
