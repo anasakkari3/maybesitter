@@ -52,6 +52,19 @@ export const DEFAULT_USER_DAILY_TOKEN_CAP = 150_000;
  * loop, which can spend the whole day's budget in under a minute.
  */
 export const DEFAULT_USER_MINUTE_CAP = 8;
+/**
+ * How many failed calls `releaseCall` gives back to one person in one UTC day
+ * (security audit 2026-12-09).
+ *
+ * The refund only ever touched the person's own count; the global count keeps
+ * every call. Unbounded, that let one account whose calls kept failing (a
+ * prompt the safety filter refuses, a client that aborts) reserve, fail, get
+ * the call back and go again, eight a minute all day, until the project-wide
+ * cap was spent for everyone. Past this many refunds a failed call counts like
+ * any other, so one account can take at most its daily cap plus this many
+ * calls out of the global brake.
+ */
+export const DEFAULT_USER_DAILY_RELEASE_CAP = 10;
 /** M5a's independent per-user calls per minute (owner decision 2026-10-24). */
 export const M5A_USER_MINUTE_CALL_CAP = 30;
 /** M5a's independent per-user daily call budget (owner decision 2026-10-24). */
@@ -170,6 +183,8 @@ export interface UsageDay {
    */
   minute?: string;
   minuteCalls?: number;
+  /** Failed calls `releaseCall` has given back today, capped by `DEFAULT_USER_DAILY_RELEASE_CAP`. */
+  releasedCalls?: number;
   /** M5a's independent minute window and reservation count. */
   m5aMinute?: string;
   m5aMinuteCalls?: number;
@@ -327,6 +342,7 @@ export async function reserveQuotaPermit(
         m5aCalls: userM5a + input.calls, m5aReservedTokens: heldTokens + tokenBudget,
         m5aInputTokens: userDay?.m5aInputTokens ?? 0, m5aOutputTokens: userDay?.m5aOutputTokens ?? 0,
         ...(userDay?.minute ? { minute: userDay.minute, minuteCalls: userDay.minuteCalls ?? 0 } : {}),
+        ...(userDay?.releasedCalls ? { releasedCalls: userDay.releasedCalls } : {}),
         m5aMinute: minute, m5aMinuteCalls: minuteCalls + input.calls, expireAt: expireAtFor(now),
       });
       tx.set<UsageDay>(globalPath, {
@@ -398,6 +414,7 @@ export async function settleQuotaPermitSlot(
       m5aInputTokens: (usage?.m5aInputTokens ?? 0) + promptTokens,
       m5aOutputTokens: (usage?.m5aOutputTokens ?? 0) + outputTokens,
       ...(usage?.minute ? { minute: usage.minute, minuteCalls: usage.minuteCalls ?? 0 } : {}),
+      ...(usage?.releasedCalls ? { releasedCalls: usage.releasedCalls } : {}),
       ...(usage?.m5aMinute ? { m5aMinute: usage.m5aMinute, m5aMinuteCalls: usage.m5aMinuteCalls ?? 0 } : {}),
       expireAt: expireAtFor(now),
     });
@@ -497,6 +514,7 @@ export async function reserveCall(
         m5aInputTokens: userDay?.m5aInputTokens ?? 0,
         m5aOutputTokens: userDay?.m5aOutputTokens ?? 0,
         ...(userDay?.m5aMinute ? { m5aMinute: userDay.m5aMinute, m5aMinuteCalls: userDay.m5aMinuteCalls ?? 0 } : {}),
+        ...(userDay?.releasedCalls ? { releasedCalls: userDay.releasedCalls } : {}),
         minute,
         minuteCalls: minuteCalls + 1,
         expireAt: expireAtFor(now),
@@ -528,19 +546,31 @@ export async function reserveCall(
  * are the brakes on a loop and on spend, and a failing call is exactly what a
  * loop looks like. Best effort, like `commitUsage`: a refund that cannot be
  * written leaves the reservation spent, which is the safe side.
+ *
+ * At most `DEFAULT_USER_DAILY_RELEASE_CAP` refunds a day: past that, a failed
+ * call stays charged, so failing on purpose cannot turn one account's daily
+ * cap into an unlimited draw on the global one.
  */
 export async function releaseCall(
   uid: string,
-  options: { now?: Date; storage?: StorageAdapter } = {},
+  options: { now?: Date; storage?: StorageAdapter; releaseCap?: number } = {},
 ): Promise<void> {
   const storage = options.storage ?? getStorage();
   const now = options.now ?? new Date();
+  const releaseCap = options.releaseCap ?? DEFAULT_USER_DAILY_RELEASE_CAP;
   const userPath = userDayPath(uid, utcDay(now));
   try {
     await storage.runTransaction(async (tx) => {
       const current = await tx.get<UsageDay>(userPath);
       if (!current || (current.calls ?? 0) <= 0) return;
-      tx.set<UsageDay>(userPath, { ...current, calls: current.calls - 1, updatedAt: now.toISOString() });
+      const released = current.releasedCalls ?? 0;
+      if (released >= releaseCap) return;
+      tx.set<UsageDay>(userPath, {
+        ...current,
+        calls: current.calls - 1,
+        releasedCalls: released + 1,
+        updatedAt: now.toISOString(),
+      });
     });
   } catch (error) {
     // Named, and without the message: a storage error can quote the document it
@@ -596,6 +626,7 @@ export async function commitUsage(
         m5aOutputTokens: current?.m5aOutputTokens ?? 0,
         ...(current?.minute ? { minute: current.minute, minuteCalls: current.minuteCalls ?? 0 } : {}),
         ...(current?.m5aMinute ? { m5aMinute: current.m5aMinute, m5aMinuteCalls: current.m5aMinuteCalls ?? 0 } : {}),
+        ...(current?.releasedCalls ? { releasedCalls: current.releasedCalls } : {}),
         expireAt: expireAtFor(now),
       });
     });

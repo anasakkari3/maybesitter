@@ -1,6 +1,6 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../lib/auth/mobileAuth';
 import { moduleDisabledResponse } from '../../../../../lib/services/mobile/moduleGate';
-import { mobileError } from '../../../../../lib/services/mobile/response';
+import { mobileCaughtError } from '../../../../../lib/services/mobile/response';
 import { readAiContextImportReceipt } from '../../../../../lib/services/mobile/aiContextImportService';
 import { readRoutineProfile } from '../../../../../lib/services/mobile/routineProfileService';
 
@@ -31,6 +31,6 @@ export async function GET(request: Request) {
     const aiContextImport = await readAiContextImportReceipt(user.uid);
     return Response.json({ routine, updatedAt: routine?.updatedAt ?? null, aiContextImport });
   } catch (error) {
-    return mobileError(error instanceof Error ? error.message : 'could not read the profile', 500);
+    return mobileCaughtError(error, 'could not read the profile', 500);
   }
 }

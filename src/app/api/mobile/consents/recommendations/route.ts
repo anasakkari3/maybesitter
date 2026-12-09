@@ -2,7 +2,7 @@ import { AccountUnavailableError, accountUnavailableResponse } from '../../../..
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
 import { UnsupportedConsentVersionError } from '../../../../../../lib/consents/consentService';
 import { setRecommendationConsent } from '../../../../../../lib/consents/recommendationConsentService';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import type { ConsentLocale, ConsentPlatform } from '../../../../../../src/contracts/v1/consentContracts';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
 
@@ -65,6 +65,6 @@ export async function PUT(request: Request) {
         { status: 400 },
       );
     }
-    return mobileError(error instanceof Error ? error.message : 'could not record consent');
+    return mobileCaughtError(error, 'could not record consent');
   }
 }

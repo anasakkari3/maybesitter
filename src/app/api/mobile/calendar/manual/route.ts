@@ -1,5 +1,5 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import {
   acceptLectureSessionsAsBusyBlocks,
   deleteManualBusySource,
@@ -148,7 +148,7 @@ export async function POST(request: Request) {
         { status: error.reason === 'manual_busy_limit' ? 409 : 400 },
       );
     }
-    return mobileError(error instanceof Error ? error.message : 'Failed to store manual busy blocks');
+    return mobileCaughtError(error, 'Failed to store manual busy blocks');
   }
 }
 

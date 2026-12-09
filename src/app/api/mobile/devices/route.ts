@@ -1,6 +1,6 @@
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../lib/account/accountLiveness';
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../lib/auth/mobileAuth';
-import { mobileError } from '../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../lib/services/mobile/response';
 import {
   DeviceValidationError,
   parseDeviceRegistration,
@@ -51,6 +51,6 @@ export async function POST(request: Request) {
     if (error instanceof DeviceValidationError) {
       return Response.json({ success: false, error: error.message, reason: error.reason }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not register the device', 500);
+    return mobileCaughtError(error, 'could not register the device', 500);
   }
 }

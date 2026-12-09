@@ -2,7 +2,7 @@ import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../li
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../../lib/account/accountLiveness';
 import { CaptureConfirmRefusedError, confirmMobileCapture } from '../../../../../../lib/services/mobile/mobileCaptureService';
 import { ProposalChangedError } from '../../../../../../lib/services/captureBoundary';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
 import { learnOutcomesWithin } from '../../../../../../lib/intelligence/outcomeLearning';
 
@@ -51,6 +51,6 @@ export async function POST(request: Request) {
       const v8 = changed.proposal.entry !== undefined || changed.proposal.habits !== undefined || changed.proposal.goals !== undefined;
       return Response.json({ ...(v8 ? { success: false, error: 'proposal_changed' } : {}), reason: 'proposal_changed', proposal: changed.proposal, state: changed.state, ...(changed.confirmation ? { confirmation: changed.confirmation } : {}) }, { status: 409 });
     }
-    return mobileError(error instanceof Error ? error.message : 'Confirmation failed');
+    return mobileCaughtError(error, 'Confirmation failed');
   }
 }

@@ -56,6 +56,14 @@ export function armedKey(trigger: LocationTrigger, place: Place): string {
 }
 
 export interface NotificationCopy {
+  /**
+   * The notification's title: generic, never the commitment's own title
+   * (security audit 2026-12-09). A place reminder fires on a locked phone in
+   * the street; every other reminder already says only "open the app to see
+   * it", and the server refuses titles in push bodies. The armed list is also
+   * kept in AsyncStorage, unencrypted, so the title is not stored there either.
+   */
+  readonly title: string;
   arrive(place: string): string;
   leave(place: string): string;
 }
@@ -93,7 +101,7 @@ export function desiredArmed(
       kind: trigger.kind,
       placeId: trigger.placeId,
       key,
-      title: commitment.title,
+      title: copy.title,
       body: trigger.kind === 'arrive' ? copy.arrive(place.label) : copy.leave(place.label),
       side: same ? kept.side : null,
       firedAt: same ? kept.firedAt : null,

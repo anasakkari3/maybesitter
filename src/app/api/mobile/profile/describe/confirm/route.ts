@@ -6,7 +6,7 @@ import {
   confirmProfileSuggestions,
   type AcceptedSuggestion,
 } from '../../../../../../../lib/services/mobile/profileDescribeService';
-import { mobileError } from '../../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../../lib/net/requestBody';
 
 export const dynamic = 'force-dynamic';
@@ -75,6 +75,6 @@ export async function POST(request: Request) {
         { status: 404 },
       );
     }
-    return mobileError(error instanceof Error ? error.message : 'could not save the facts', 500);
+    return mobileCaughtError(error, 'could not save the facts', 500);
   }
 }

@@ -30,6 +30,7 @@ import {
 import { MODULE_CONTRACT_VERSION } from '../../src/contracts/v1/moduleContracts.ts';
 import {
   DEFAULT_GLOBAL_DAILY_CAP,
+  DEFAULT_USER_DAILY_RELEASE_CAP,
   DEFAULT_USER_DAILY_CAP,
   DEFAULT_USER_MINUTE_CAP,
   M5A_USER_MINUTE_CALL_CAP,
@@ -116,6 +117,46 @@ test('releasing a call gives back only the user daily call, never below zero', a
   assert.deepEqual(await callsToday(UID, { storage: store, now: tomorrow }), { user: 0, global: 0, tokens: 0, minuteCalls: 0 });
   assert.equal((await callsToday(OTHER, { storage: store, now })).user, 0);
   assert.equal((await callsToday(UID, { storage: store, now })).global, 2, 'a release touched the global counter');
+});
+
+test('refunds stop after the daily release cap, so failing on purpose cannot drain the global cap', async () => {
+  // Security audit 2026-12-09: reserve, fail, get the call back, repeat. Each
+  // round still spends one global call, so without a bound one account could
+  // spend the whole project's day. Past the cap a failed call stays charged,
+  // and the count survives the reservations written in between.
+  const store = storage();
+  const now = new Date('2026-09-12T10:00:00.000Z');
+  const userCap = 5;
+  let spent = 0;
+  for (let round = 0; round < 40; round += 1) {
+    const at = new Date(now.getTime() + round * 61_000); // past the minute cap
+    const outcome = await reserveCall(UID, 'capture_chat', { storage: store, now: at, userCap });
+    if (outcome !== 'ok') break;
+    spent += 1;
+    await releaseCall(UID, { storage: store, now: at });
+  }
+  assert.equal(spent, userCap + DEFAULT_USER_DAILY_RELEASE_CAP, 'one account drew more than its cap plus the refunds');
+  const day = await callsToday(UID, { storage: store, now });
+  assert.equal(day.global, userCap + DEFAULT_USER_DAILY_RELEASE_CAP);
+  assert.equal(day.user, userCap);
+
+  // A fresh UTC day starts with a fresh allowance of refunds.
+  const tomorrow = new Date('2026-09-13T10:00:00.000Z');
+  await reserveCall(UID, 'capture_chat', { storage: store, now: tomorrow, userCap });
+  await releaseCall(UID, { storage: store, now: tomorrow });
+  assert.equal((await callsToday(UID, { storage: store, now: tomorrow })).user, 0);
+});
+
+test('a token commit between a refund and the next reservation keeps the refund count', async () => {
+  const store = storage();
+  const now = new Date('2026-09-12T10:00:00.000Z');
+  await reserveCall(UID, 'capture_chat', { storage: store, now });
+  await releaseCall(UID, { storage: store, now, releaseCap: 1 });
+  await commitUsage(UID, { promptTokens: 1, outputTokens: 1 }, { storage: store, now });
+  await reserveCall(UID, 'capture_chat', { storage: store, now: new Date(now.getTime() + 61_000) });
+  // The one allowed refund is spent; this one must not come back.
+  await releaseCall(UID, { storage: store, now, releaseCap: 1 });
+  assert.equal((await callsToday(UID, { storage: store, now })).user, 1);
 });
 
 test('a release that cannot be written is swallowed and logged by name only', async () => {

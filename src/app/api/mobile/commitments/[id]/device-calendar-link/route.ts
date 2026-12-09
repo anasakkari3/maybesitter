@@ -1,6 +1,6 @@
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../../../lib/account/accountLiveness';
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../../lib/auth/mobileAuth';
-import { mobileError } from '../../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../../lib/services/mobile/response';
 import { getCommitment } from '../../../../../../../lib/services/mobile/commitmentService';
 import {
   DeviceCalendarLinkConflictError,
@@ -121,5 +121,5 @@ function linkErrorResponse(error: unknown, fallback: string): Response {
     );
   }
   if (error instanceof DeviceCalendarLinkValidationError) return mobileError(error.message, 400);
-  return mobileError(error instanceof Error ? error.message : fallback, 500);
+  return mobileCaughtError(error, fallback, 500);
 }

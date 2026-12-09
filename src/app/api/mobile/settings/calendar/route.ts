@@ -1,6 +1,6 @@
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../../lib/account/accountLiveness';
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import {
   CalendarSettingsValidationError,
   readCalendarSettings,
@@ -57,7 +57,7 @@ export async function PUT(request: Request) {
     if (error instanceof CalendarSettingsValidationError) {
       return Response.json({ success: false, error: error.message, reason: error.reason }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not save the calendar settings', 500);
+    return mobileCaughtError(error, 'could not save the calendar settings', 500);
   }
 }
 

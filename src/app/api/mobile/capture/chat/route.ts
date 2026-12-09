@@ -2,7 +2,7 @@ import { AccountUnavailableError, accountUnavailableResponse } from '../../../..
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
 import { CaptureInputTooLargeError } from '../../../../../../lib/services/captureBoundary/captureBoundaryService';
 import { CaptureChatError, CaptureChatProposalChangedError, chatMobileCapture } from '../../../../../../lib/services/captureChat/captureChatService';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
 
 export const dynamic = 'force-dynamic';
@@ -60,6 +60,6 @@ export async function POST(request: Request) {
     }
     // The account was deleted while this was on its way (#772).
     if (error instanceof AccountUnavailableError) return accountUnavailableResponse();
-    return mobileError(error instanceof Error ? error.message : 'Chat failed');
+    return mobileCaughtError(error, 'Chat failed');
   }
 }

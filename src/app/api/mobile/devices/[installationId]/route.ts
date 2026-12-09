@@ -1,5 +1,5 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError } from '../../../../../../lib/services/mobile/response';
 import { DeviceValidationError, deleteDevice } from '../../../../../../lib/push/deviceRegistry';
 
 export const dynamic = 'force-dynamic';
@@ -35,6 +35,6 @@ export async function DELETE(
     if (error instanceof DeviceValidationError) {
       return Response.json({ success: false, error: error.message, reason: error.reason }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not forget the device', 500);
+    return mobileCaughtError(error, 'could not forget the device', 500);
   }
 }

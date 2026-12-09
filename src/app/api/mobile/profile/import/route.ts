@@ -8,7 +8,7 @@ import {
   RefusedImportsLimitError,
   importAiContext,
 } from '../../../../../../lib/services/mobile/aiContextImportService';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import {
   MAX_IMPORTS_PER_DAY,
   MAX_REFUSED_IMPORTS_PER_DAY,
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
     if (error instanceof PersonalizationBusyError) {
       return Response.json({ success: false, error: 'personalization is changing', reason: 'personalization_busy' }, { status: 503 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not read the profile', 500);
+    return mobileCaughtError(error, 'could not read the profile', 500);
   }
 }
 

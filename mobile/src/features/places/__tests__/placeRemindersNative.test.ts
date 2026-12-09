@@ -169,7 +169,7 @@ describe('the regions the OS holds', () => {
   });
   const input = (commitments: Commitment[]) => ({
     accountId: 'u1', commitments, places: [HOME],
-    copy: { arrive: (place: string) => `Arrived: ${place}`, leave: (place: string) => `Left: ${place}` },
+    copy: { title: 'A heads-up', arrive: (place: string) => `Arrived: ${place}`, leave: (place: string) => `Left: ${place}` },
     quiet: null, timeZone: 'UTC',
   });
   const withTrigger = commitment('c1', { locationTrigger: { kind: 'arrive', placeId: HOME_ID, label: 'Home' } });
@@ -236,7 +236,7 @@ describe('the regions the OS holds', () => {
     await task({ data: { eventType: GEOFENCE_ENTER, region }, error: null });
     expect(schedule).toHaveBeenCalledTimes(1);
     const request = schedule.mock.calls[0]![0] as { content: { title: string; body: string; data: unknown } };
-    expect(request.content.title).toBe('Title c1');
+    expect(request.content.title).toBe('A heads-up');
     expect(request.content.body).toBe('Arrived: Home');
     // The tap opens that commitment.
     expect(routeFromNotification(request.content.data)).toEqual({ kind: 'commitment', commitmentId: 'c1' });
@@ -248,7 +248,7 @@ describe('the twenty-region cap', () => {
     commitment(`c${index + 1}`, { locationTrigger: { kind: 'arrive', placeId: HOME_ID, label: 'Home' } }));
   const input = (commitments: Commitment[]) => ({
     accountId: 'u1', commitments, places: [HOME],
-    copy: { arrive: (place: string) => `Arrived: ${place}`, leave: (place: string) => `Left: ${place}` },
+    copy: { title: 'A heads-up', arrive: (place: string) => `Arrived: ${place}`, leave: (place: string) => `Left: ${place}` },
     quiet: null, timeZone: 'UTC',
   });
   const fx = () => ({ applyRegions, isWatching: isWatchingPlaces, cancelScheduled: async () => undefined });

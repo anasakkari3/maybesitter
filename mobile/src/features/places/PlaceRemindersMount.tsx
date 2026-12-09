@@ -113,6 +113,7 @@ export function PlaceRemindersMount(): null {
   // A grant to "Always" re-arms at once rather than at the next foreground.
   const access = useLocationAccess();
 
+  const title = t.notifSoftTitle;
   const arrive = t.placeNotifArrive;
   const leave = t.placeNotifLeave;
   const settingsData = settings.data?.reminderSettings;
@@ -123,11 +124,11 @@ export function PlaceRemindersMount(): null {
       accountId,
       commitments: [...today.data.items, ...upcoming.data.items],
       places,
-      copy: { arrive: place => fill(arrive, { place }), leave: place => fill(leave, { place }) },
+      copy: { title, arrive: place => fill(arrive, { place }), leave: place => fill(leave, { place }) },
       quiet: settingsData ? quietWindowOf(settingsData) : null,
       timeZone: settingsData ? quietTimeZone(settingsData) : 'UTC',
     }, realEffects);
-  }, [accountId, loaded, places, today.data, upcoming.data, arrive, leave, settingsData, foreground, access]);
+  }, [accountId, loaded, places, today.data, upcoming.data, title, arrive, leave, settingsData, foreground, access]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {

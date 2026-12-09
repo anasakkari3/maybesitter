@@ -1,6 +1,6 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
 import { listUpcomingRanked } from '../../../../../../lib/services/mobile/commitmentService';
-import { commitmentListResponse, mobileError } from '../../../../../../lib/services/mobile/response';
+import { commitmentListResponse, mobileCaughtError } from '../../../../../../lib/services/mobile/response';
 import { listDeviceCalendarLinks } from '../../../../../../lib/services/calendar/deviceCalendarLinks';
 import { dateFromOptionalIso } from '../../../../../../lib/services/mobile/time';
 import { addedFromByCommitment } from '../../../../../../lib/intelligence/autoAdds';
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   try {
     now = dateFromOptionalIso(searchParams.get('referenceTime'), new Date(), 'referenceTime');
   } catch (error) {
-    return mobileError(error instanceof Error ? error.message : 'referenceTime must be a valid ISO date string');
+    return mobileCaughtError(error, 'referenceTime must be a valid ISO date string');
   }
   const ranked = await listUpcomingRanked({
     now,

@@ -7,7 +7,7 @@ import {
   promoteSeed,
 } from '../../../../../../../lib/services/mobile/seedService';
 import { moduleDisabledResponse } from '../../../../../../../lib/services/mobile/moduleGate';
-import { mobileError } from '../../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../../lib/net/requestBody';
 import { learnOutcomesWithin } from '../../../../../../../lib/intelligence/outcomeLearning';
 
@@ -80,6 +80,6 @@ export async function POST(request: Request, context: RouteContext) {
     }
     // The account was deleted while this was on its way (#772).
     if (error instanceof AccountUnavailableError) return accountUnavailableResponse();
-    return mobileError(error instanceof Error ? error.message : 'could not promote the seed', 500);
+    return mobileCaughtError(error, 'could not promote the seed', 500);
   }
 }

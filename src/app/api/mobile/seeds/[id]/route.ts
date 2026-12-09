@@ -7,7 +7,7 @@ import {
   patchSeed,
 } from '../../../../../../lib/services/mobile/seedService';
 import { moduleDisabledResponse } from '../../../../../../lib/services/mobile/moduleGate';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
 
 export const dynamic = 'force-dynamic';
@@ -61,7 +61,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
     // The account was deleted while this was on its way (#772).
     if (error instanceof AccountUnavailableError) return accountUnavailableResponse();
-    return mobileError(error instanceof Error ? error.message : 'could not update the seed', 500);
+    return mobileCaughtError(error, 'could not update the seed', 500);
   }
 }
 
@@ -83,6 +83,6 @@ export async function DELETE(request: Request, context: RouteContext) {
     return Response.json({ success: true, deleted: 1 });
   } catch (error) {
     if (error instanceof SeedNotFoundError) return notFound();
-    return mobileError(error instanceof Error ? error.message : 'could not delete the seed', 500);
+    return mobileCaughtError(error, 'could not delete the seed', 500);
   }
 }

@@ -13,7 +13,7 @@ import {
 } from '../../../../../lib/services/mobile/memoryService';
 import { listMemorySuggestions } from '../../../../../lib/memoryGrowth/suggestionService';
 import { moduleDisabledResponse } from '../../../../../lib/services/mobile/moduleGate';
-import { mobileError } from '../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../lib/net/requestBody';
 
 export const dynamic = 'force-dynamic';
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
     }
     return Response.json({ items, suggestions, adaptive });
   } catch (error) {
-    return mobileError(error instanceof Error ? error.message : 'could not read memory', 500);
+    return mobileCaughtError(error, 'could not read memory', 500);
   }
 }
 
@@ -102,7 +102,7 @@ export async function POST(request: Request) {
     if (error instanceof MemoryValidationError) {
       return Response.json({ success: false, error: error.message, reason: 'invalid_memory' }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not save the fact', 500);
+    return mobileCaughtError(error, 'could not save the fact', 500);
   }
 }
 
@@ -146,6 +146,6 @@ export async function DELETE(request: Request) {
         { status: 500 },
       );
     }
-    return mobileError(error instanceof Error ? error.message : 'could not delete memory', 500);
+    return mobileCaughtError(error, 'could not delete memory', 500);
   }
 }

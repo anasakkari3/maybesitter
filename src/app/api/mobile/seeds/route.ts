@@ -8,7 +8,7 @@ import {
 } from '../../../../../lib/services/mobile/seedService';
 import { ProposalChangedError } from '../../../../../lib/services/captureBoundary';
 import { moduleDisabledResponse } from '../../../../../lib/services/mobile/moduleGate';
-import { mobileError } from '../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../lib/net/requestBody';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
   try {
     return Response.json({ items: await listSeeds(user.uid) });
   } catch (error) {
-    return mobileError(error instanceof Error ? error.message : 'could not read seeds', 500);
+    return mobileCaughtError(error, 'could not read seeds', 500);
   }
 }
 
@@ -86,6 +86,6 @@ export async function POST(request: Request) {
     }
     // The account was deleted while this was on its way (#772).
     if (error instanceof AccountUnavailableError) return accountUnavailableResponse();
-    return mobileError(error instanceof Error ? error.message : 'could not keep the seed', 500);
+    return mobileCaughtError(error, 'could not keep the seed', 500);
   }
 }

@@ -8,7 +8,7 @@ import {
 } from '../../../../../../lib/services/mobile/memoryService';
 import { moduleDisabledResponse } from '../../../../../../lib/services/mobile/moduleGate';
 import { MemoryWriteRefusedError } from '../../../../../../lib/runtimeMemory/runtimeMemoryStore';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
 import { resolveModuleRuntime } from '../../../../../../src/contracts/v1/runtimeControls';
 
@@ -66,7 +66,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     if (error instanceof MemoryValidationError) {
       return Response.json({ success: false, error: error.message, reason: 'invalid_memory' }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not edit the fact', 500);
+    return mobileCaughtError(error, 'could not edit the fact', 500);
   }
 }
 
@@ -90,6 +90,6 @@ export async function DELETE(request: Request, context: RouteContext) {
     return Response.json({ success: true, deleted });
   } catch (error) {
     if (error instanceof MemoryNotFoundError) return notFound();
-    return mobileError(error instanceof Error ? error.message : 'could not delete the fact', 500);
+    return mobileCaughtError(error, 'could not delete the fact', 500);
   }
 }

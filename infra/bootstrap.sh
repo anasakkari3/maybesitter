@@ -192,15 +192,30 @@ else
   gcloud iam workload-identity-pools create github \
     --location=global --display-name="GitHub Actions" --project "${PROJECT_ID}"
 fi
+# The trust condition (security audit 2026-12-09). It used to be "this
+# repository name, on main", which let any workflow job on main that asked for
+# an id token become the deployer, without the protected `production`
+# environment's approval, and which a renamed or recreated repository could
+# inherit by name. It now pins what the staging pools pin: the repository's
+# numeric id, the `production` environment, and the one workflow file that
+# deploys (deploy.yml on main). `update-oidc` when the provider exists, so a
+# rerun converges an older provider instead of printing "provider exists".
+GITHUB_REPOSITORY_ID="${GITHUB_REPOSITORY_ID:-$(gh api "repos/${GITHUB_REPOSITORY}" --jq .id)}"
+WIF_MAPPING="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.repository_id=assertion.repository_id,attribute.ref=assertion.ref,attribute.environment=assertion.environment,attribute.job_workflow_ref=assertion.job_workflow_ref"
+WIF_CONDITION="assertion.repository_id=='${GITHUB_REPOSITORY_ID}' && assertion.ref=='refs/heads/main' && assertion.environment=='production' && assertion.job_workflow_ref=='${GITHUB_REPOSITORY}/.github/workflows/deploy.yml@refs/heads/main'"
 if gcloud iam workload-identity-pools providers describe github-actions \
   --workload-identity-pool=github --location=global --project "${PROJECT_ID}" >/dev/null 2>&1; then
-  echo "provider exists"
+  gcloud iam workload-identity-pools providers update-oidc github-actions \
+    --workload-identity-pool=github --location=global --project "${PROJECT_ID}" \
+    --attribute-mapping="${WIF_MAPPING}" \
+    --attribute-condition="${WIF_CONDITION}" >/dev/null
+  echo "provider condition set"
 else
   gcloud iam workload-identity-pools providers create-oidc github-actions \
     --workload-identity-pool=github --location=global --project "${PROJECT_ID}" \
     --issuer-uri="https://token.actions.githubusercontent.com" \
-    --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository,attribute.ref=assertion.ref" \
-    --attribute-condition="assertion.repository=='${GITHUB_REPOSITORY}' && assertion.ref=='refs/heads/main'"
+    --attribute-mapping="${WIF_MAPPING}" \
+    --attribute-condition="${WIF_CONDITION}"
 fi
 gcloud iam service-accounts add-iam-policy-binding "${DEPLOYER_SA}" \
   --project "${PROJECT_ID}" --role=roles/iam.workloadIdentityUser \
