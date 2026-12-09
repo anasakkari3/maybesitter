@@ -2,9 +2,12 @@
  * What a person bought, and which add-ons they switched off themselves.
  *
  * Two documents under `users/{uid}/features`:
- *   - `entitlements`: the store projection (`projectRevenueCatEntitlements`),
- *     written only by the server. Raw receipts never land here — the policy in
- *     `lib/integrations/revenuecat/entitlements.ts` is projection-only.
+ *   - `entitlements`: the store projection, written only by the server — by
+ *     the RevenueCat webhook in production, or by the development/staging
+ *     local-store grant path (`localStoreGrants.ts`). Raw receipts never land
+ *     here — the policy in `lib/integrations/revenuecat/entitlements.ts` is
+ *     projection-only. Which source the gate trusts is decided in
+ *     `entitlementSource.ts`: production reads only the store's.
  *   - `preferences`: the add-ons the person turned off. Core features are not
  *     accepted here; the gate would ignore them anyway.
  *
@@ -16,6 +19,7 @@ import { FEATURES, getStorage, userCol, type StorageAdapter } from '../storage';
 import type { EntitlementProjection } from '../integrations/revenuecat/entitlements';
 import { requireLiveAccount } from '../account/accountLiveness';
 import { featureManifest, GRANT_IDS, isFeatureId, type FeatureId, type GrantId } from './catalog';
+import { trustedEntitlementProviders } from './entitlementSource';
 
 export interface StoredEntitlements {
   readonly v: 1;
@@ -37,6 +41,8 @@ export interface AccountFeatureState {
 interface Options {
   readonly now?: Date;
   readonly storage?: StorageAdapter;
+  /** Which entitlement sources are trusted (`trustedEntitlementProviders`); `process.env` when absent. */
+  readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
 export function entitlementsPath(uid: string): string {
@@ -66,6 +72,26 @@ export function activeGrants(projection: EntitlementProjection | null | undefine
   return grants;
 }
 
+/**
+ * The grants a stored projection holds at `now`, or none when its source is
+ * not trusted here: a `local_store` projection in production grants nothing,
+ * however it got there.
+ */
+export function grantsFromStoredEntitlements(
+  stored: StoredEntitlements | null | undefined,
+  now: Date,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): Set<GrantId> {
+  const projection = stored?.projection;
+  if (!projection) return new Set();
+  if (!trustedEntitlementProviders(env).has(projection.provider)) {
+    // Content-free: the source, never the account or what it held.
+    console.warn(`[features/entitlements] untrusted_source provider=${String(projection.provider)}`);
+    return new Set();
+  }
+  return activeGrants(projection, now);
+}
+
 /** Throws when storage cannot be read: the gate turns that into `gate_unavailable`. */
 export async function readAccountFeatureState(uid: string, options: Options = {}): Promise<AccountFeatureState> {
   const storage = options.storage ?? getStorage();
@@ -75,7 +101,7 @@ export async function readAccountFeatureState(uid: string, options: Options = {}
     storage.get<StoredFeaturePreferences>(preferencesPath(uid)),
   ]);
   return {
-    grants: activeGrants(entitlements?.projection, now),
+    grants: grantsFromStoredEntitlements(entitlements, now, options.env ?? process.env),
     // An id the catalog no longer has is ignored, never fatal: one renamed
     // feature must not close every other one (review P2-10).
     disabled: new Set((preferences?.disabled ?? []).filter(id => isFeatureId(id) && featureManifest(id).userCanDisable)),

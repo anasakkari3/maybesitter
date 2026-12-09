@@ -250,7 +250,10 @@ test('every mobile route file exists and is enumerated', () => {
   // QA v3 «رجّع حسابي» (2026-11-20) adds `POST /api/mobile/account/resume`:
   // it clears a revoked account's lock, so the account it clears must be the
   // verified token's and nobody else's.
-  assert.equal(files.length, 142, `found:\n${files.join('\n')}`);
+  // Payments (2026-12-09) adds `PUT /api/mobile/purchases/local-store`: it
+  // grants add-ons to the caller's account on development and staging, so the
+  // account it grants to must be the verified token's and nobody else's.
+  assert.equal(files.length, 143, `found:\n${files.join('\n')}`);
 });
 
 test('every mobile route handler runs an authentication guard before anything else', () => {

@@ -87,6 +87,7 @@ import intelligenceGmailMonitorSet from './__fixtures__/intelligence.gmailMonito
 import intelligenceGmailScanComplete from './__fixtures__/intelligence.gmailScanComplete.json';
 import capabilitiesFeaturesEnforce from './__fixtures__/capabilities.features.enforce.json';
 import capabilitiesFeaturesSwitched from './__fixtures__/capabilities.features.switched.json';
+import { PRODUCTS } from '../purchases/products';
 import intelligenceInbox from './__fixtures__/intelligence.inbox.json';
 import intelligenceObservationReviewed from './__fixtures__/intelligence.observationReviewed.json';
 
@@ -234,6 +235,7 @@ export function mockModeActive(): boolean {
 export function mockResponseFor(method: string, path: string, body?: unknown): MockResponse | null {
   if (!mockModeActive()) return null;
   if (method === 'POST' && path === '/api/mobile/capture/chat') return mockChat(body);
+  if (method === 'PUT' && path === '/api/mobile/purchases/local-store') return mockLocalStore(body);
   for (const [routeMethod, pattern, response] of ROUTES) {
     if (routeMethod === method && pattern.test(path)) return response;
   }
@@ -241,6 +243,31 @@ export function mockResponseFor(method: string, path: string, body?: unknown): M
   // network the developer has told us not to use. A screen hitting something
   // unmapped should say so loudly while it is cheap to fix.
   return { status: 501, body: { success: false, error: `no fixture for ${method} ${path}`, reason: 'not_mocked' } };
+}
+
+/* ── Local store purchases (payments lane) ─────────────────────────── */
+
+/**
+ * The fake store's report, answered from the request alone: the enforcing
+ * list with every feature the reported products cover marked `entitled`.
+ * Nothing is remembered — the next `GET` is the enforcing fixture again; the
+ * fake store itself keeps what was bought for the life of the app.
+ */
+function mockLocalStore(body: unknown): MockResponse {
+  const ids = (body as { productIds?: unknown } | null)?.productIds;
+  if (!Array.isArray(ids) || !ids.every(id => typeof id === 'string')) {
+    return { status: 400, body: { success: false, error: 'invalid body', reason: 'invalid_body' } };
+  }
+  const covered = new Set(PRODUCTS.filter(product => ids.includes(product.productId)).flatMap(product => product.features));
+  return {
+    status: 200,
+    body: {
+      ...capabilitiesFeaturesEnforce,
+      features: capabilitiesFeaturesEnforce.features.map(feature => (covered.has(feature.id) && feature.reason !== 'user_off'
+        ? { ...feature, enabled: true, reason: 'entitled' }
+        : feature)),
+    },
+  };
 }
 
 /* ── The capture chat, request-aware (M2b) ─────────────────────────── */

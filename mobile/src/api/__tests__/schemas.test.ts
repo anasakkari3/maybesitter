@@ -509,6 +509,7 @@ const CASES: [string, z.ZodType][] = [
   ['capabilities.features.off', featureCapabilitiesSchema],
   ['capabilities.features.enforce', featureCapabilitiesSchema],
   ['capabilities.features.switched', featureCapabilitiesSchema],
+  ['purchases.localStore.synced', featureCapabilitiesSchema],
   ['calendar.choice.post.active', calendarChoiceEnrolSchema],
   ['calendar.choice.post.purging', calendarChoiceEnrolSchema],
   ['calendar.choice.enrolled', calendarChoiceProbeSchema],

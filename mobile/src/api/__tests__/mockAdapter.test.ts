@@ -10,6 +10,7 @@ import { reviewIntelligenceObservation, setGmailIntelligenceMonitor } from '../e
 import { getBackgroundActivity, getBackgroundActivityHistory, setBackgroundActivityPaused } from '../endpoints/backgroundActivity';
 import { getReminderSettings, putReminderSettings } from '../endpoints/reminders';
 import { getFeatures, setFeatureEnabled } from '../endpoints/features';
+import { syncLocalStorePurchases } from '../endpoints/purchases';
 import { commitmentListSchema } from '../schemas/common';
 import { ServerError } from '../errors';
 import { releaseConfigProblems } from '../../config/releaseGuard';
@@ -194,5 +195,17 @@ describe('the Features screen (core and add-ons)', () => {
     setMode('mock');
     expect(mockResponseFor('GET', '/api/mobile/capabilities/features/football')?.status).toBe(501);
     expect(mockResponseFor('PUT', '/api/mobile/capabilities/features')?.status).toBe(501);
+  });
+
+  it('answers the fake store’s report with what it covers bought, and remembers nothing', async () => {
+    setMode('mock');
+    const synced = await syncLocalStorePurchases(['com.maybesitter.app.sub.memory_plus.monthly']);
+    const byId = Object.fromEntries(synced.features.map(feature => [feature.id, feature]));
+    expect([byId.memory_learning?.reason, byId.memory_translation?.reason]).toEqual(['entitled', 'entitled']);
+    expect(byId.memory_translation?.enabled).toBe(true);
+    expect(byId.gmail_reading?.reason).toBe('free_allowance');
+    expect((await getFeatures()).features.find(feature => feature.id === 'memory_translation')?.reason).toBe('not_entitled');
+    expect(mockResponseFor('PUT', '/api/mobile/purchases/local-store', { productIds: 'x' })?.status).toBe(400);
+    expect(fetchCalls).toBe(0);
   });
 });

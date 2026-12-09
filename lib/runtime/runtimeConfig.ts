@@ -40,6 +40,9 @@ export class RuntimeConfigurationError extends Error {
  */
 export const FORBIDDEN_IN_PRODUCTION = ['MAYBESITTER_DEV_AUTH'] as const;
 
+/** Variables a `MAYBESITTER_ENV=production` revision must not carry; staging may. */
+export const FORBIDDEN_IN_PRODUCTION_ENVIRONMENT = ['MAYBESITTER_LOCAL_STORE_GRANTS'] as const;
+
 export function validateRuntimeConfiguration(env: NodeJS.ProcessEnv = process.env): void {
   if (!env.K_SERVICE) return;
 
@@ -59,6 +62,19 @@ export function validateRuntimeConfiguration(env: NodeJS.ProcessEnv = process.en
     if (env[name] !== undefined) {
       throw new RuntimeConfigurationError(
         `${name} must not be set on Cloud Run: there is no development authentication path, and a revision that expects one is misconfigured`,
+      );
+    }
+  }
+
+  // The local-store grant path (lib/features/entitlementSource.ts) believes
+  // what the app says it bought. It already refuses itself in production; a
+  // production revision that carries its switch at all is misconfigured, and
+  // fails its boot rather than waiting to be asked.
+  const environment = (env.MAYBESITTER_ENV ?? '').trim().toLowerCase();
+  for (const name of FORBIDDEN_IN_PRODUCTION_ENVIRONMENT) {
+    if (environment === 'production' && env[name] !== undefined) {
+      throw new RuntimeConfigurationError(
+        `${name} must not be set in production: local store purchases are granted only in development and staging`,
       );
     }
   }

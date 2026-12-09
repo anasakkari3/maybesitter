@@ -23,6 +23,7 @@ const problems = releaseConfigProblems({
   calendarWrite: process.env.EXPO_PUBLIC_FEATURE_CALENDAR_WRITE,
   calendarRead: process.env.EXPO_PUBLIC_FEATURE_CALENDAR_READ,
   icsFeeds: process.env.EXPO_PUBLIC_FEATURE_ICS_FEEDS,
+  localStoreKit: process.env.EXPO_PUBLIC_LOCAL_STOREKIT,
 });
 if (problems.length > 0) throw new Error(releaseConfigErrorMessage(problems));
 
@@ -713,6 +714,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
      */
     '@react-native-firebase/messaging',
     './plugins/withDataExtractionRules',
+    /*
+     * Local StoreKit testing (payments lane, 2026-12-09): copies the committed
+     * `storekit/MaybeSitter.storekit` into `ios/` and points the app scheme's
+     * Run action at it. Does nothing unless APP_ENV=development and
+     * EXPO_PUBLIC_LOCAL_STOREKIT=true. See plugins/withLocalStoreKit.js.
+     */
+    './plugins/withLocalStoreKit',
     /*
      * Two corrections to what `expo-share-intent` generates, which is why this
      * is listed *before* it (UC-3.0, #183).
