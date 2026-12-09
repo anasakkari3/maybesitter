@@ -2,8 +2,9 @@ import type { FootballClub, FootballFixture } from '../../api/schemas/football';
 
 /**
  * What a match is called on the football settings screen: `"<home> – <away>"`,
- * a curated club under its name in the active language and any other team
- * under the provider's name.
+ * both sides under their names in the active language when both are curated
+ * clubs, and both under the provider's names otherwise — never one of each
+ * (V3-F29-03).
  *
  * The same rule as `fixtureTitle` in `lib/football/clubs.ts`, which the server
  * uses to write the commitment's title -- so this row, the calendar entry and
@@ -16,9 +17,10 @@ export function fixtureTitle(
   clubs: readonly FootballClub[],
   lang: 'ar' | 'he' | 'en',
 ): string {
-  const nameOf = (teamId: string | undefined, providerName: string) => {
-    const club = teamId ? clubs.find((candidate) => candidate.providerTeamId === teamId) : undefined;
-    return club ? club.names[lang] : providerName;
-  };
-  return `${nameOf(fixture.homeTeamId, fixture.homeTeamName)} – ${nameOf(fixture.awayTeamId, fixture.awayTeamName)}`;
+  const clubOf = (teamId: string | undefined) => (teamId ? clubs.find((candidate) => candidate.providerTeamId === teamId) : undefined);
+  const home = clubOf(fixture.homeTeamId);
+  const away = clubOf(fixture.awayTeamId);
+  // One language per title (V3-F29-03): both curated, or both the provider's.
+  if (home && away) return `${home.names[lang]} – ${away.names[lang]}`;
+  return `${fixture.homeTeamName} – ${fixture.awayTeamName}`;
 }

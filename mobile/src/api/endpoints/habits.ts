@@ -68,6 +68,19 @@ export async function setHabitStatus(id: string, status: Habit['status'], timezo
   return response.habit;
 }
 
+/**
+ * A habit's days, edited after it was made (QA v3, V3-F23-10). Only the
+ * cadence is sent: the server moves the stored bounds as far as the new
+ * cadence needs, so the person never meets a minimum they did not set.
+ */
+export async function setHabitCadence(id: string, cadence: NewHabitInput['cadence'], timezone: string): Promise<Habit> {
+  const response = await apiRequest('PATCH', `${path(id)}?timezone=${encodeURIComponent(timezone)}`, {
+    body: { cadence },
+    schema: habitChangedSchema,
+  });
+  return response.habit;
+}
+
 export async function deleteHabit(id: string): Promise<string> {
   const response = await apiRequest('DELETE', path(id), { schema: habitDeletedSchema });
   return response.habitId;

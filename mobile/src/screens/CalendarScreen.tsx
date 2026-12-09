@@ -7,7 +7,7 @@ import { useBusyBlocks, useDeviceBusy } from '../features/calendar/useBusyCalend
 import { useGoogleBusyRead } from '../features/google/useGoogle';
 import { putOfferAway, useOfferPutAway } from '../features/plan/laterOffers';
 import { busyDayKeys, dayBounds, dayWindow, freeMinutes, occupancyOf, type Interval } from '../features/calendar/freeTime';
-import { dayFree, googleCovers, googleWindowIsNormal, knownTime, type DayFree, type FreeSources } from '../features/calendar/freeReadiness';
+import { dayFree, googleCovers, googleWindowIsNormal, knownTime, windowFreeMinutes, type DayFree, type FreeSources } from '../features/calendar/freeReadiness';
 import { WIDER_DAYS, probeRange, useDaysFrom, useLocalToday, usePlanSnapshot, useServerBusy } from '../features/calendar/usePlanFreeTime';
 import { CalendarOffLine, FreeList, FreeStateLine, gapLength } from '../features/calendar/FreeTimeRows';
 import { WiderView, type WiderCell } from '../features/calendar/WiderView';
@@ -323,6 +323,9 @@ export function CalendarScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?
     (byDay.get(key)?.length ?? 0)
     + busyCountOn(key)
     + (weeklyByDay.get(key)?.length ?? 0),
+    // The day's free time, once the rest of it is known (QA v3, V3-F16-02),
+    // counted across its whole window, not from now (PR 902 review).
+    free && freeOn(key).totalMinutes !== null ? windowFreeMinutes(occupied, key, timezone, sleep) : null,
   );
   const loadWord = (load: DayLoad) => load === 'light' ? t.loadLight : load === 'normal' ? t.loadNormal : t.loadFull;
 
@@ -389,6 +392,13 @@ export function CalendarScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?
             style={{ minHeight: 44, flexShrink: 1, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: p.lnStrong, backgroundColor: p.sf, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <ReferenceIcon name="calendar" size={18} color={p.acd} />
             <Txt size={14} weight={600} color={p.tx} style={{ flexShrink: 1 }}>{t.weekTitle}</Txt>
+          </Btn>
+          {/* «الثابت الأسبوعي» from the Plan itself (V3-F17-03): it lived only
+              at Settings > يومك, and a week with no block had no way in here. */}
+          <Btn label={t.wbTitle} onPress={() => actions.go('weeklyBlocks')} testID="calendar-weekly-blocks"
+            style={{ minHeight: 44, flexShrink: 1, paddingVertical: 9, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: p.lnStrong, backgroundColor: p.sf, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <ReferenceIcon name="repeat" size={18} color={p.acd} />
+            <Txt size={14} weight={600} color={p.tx} style={{ flexShrink: 1 }}>{t.wbTitle}</Txt>
           </Btn>
           <Btn label={t.calendarSettingsBtn} onPress={() => actions.go('calendarSettings')} testID="calendar-settings" hitSlop={8}
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: p.sf, borderWidth: 1, borderColor: p.ln, alignItems: 'center', justifyContent: 'center' }}>

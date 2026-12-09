@@ -711,11 +711,38 @@ function withCardClocks(text: string, context: TemplateContext): string {
   return [...kept.slice(0, replacedAt), ...lines, ...clashes.slice(0, MAX_CARD_CLOCK_LINES), ...kept.slice(replacedAt)].join(' ');
 }
 
+/*
+ * The month names the cards use (V3-F06-04, small decisions 2026-12-08). The
+ * phone names a date with its Arabic locale («25 نوفمبر»); the model sometimes
+ * wrote the Levantine names («25 تشرين الثاني»), so the reply and the card
+ * named one day two ways. The reply's are rewritten to the card's.
+ *
+ * A two-word name and the unambiguous one-word names anywhere; «آب»/«اب»
+ * (also a word for "father") and «أيار» only right after a day number.
+ */
+const CARD_MONTHS: ReadonlyArray<readonly [RegExp, string]> = [
+  ['كانون\\s+الثاني', 'يناير'], ['كانون\\s+الأول|كانون\\s+الاول', 'ديسمبر'],
+  ['تشرين\\s+الأول|تشرين\\s+الاول', 'أكتوبر'], ['تشرين\\s+الثاني', 'نوفمبر'],
+  ['شباط', 'فبراير'], ['آذار|اذار', 'مارس'], ['نيسان', 'أبريل'], ['حزيران', 'يونيو'],
+  ['تموز', 'يوليو'], ['أيلول|ايلول', 'سبتمبر'],
+].map(([words, card]) => [new RegExp(`(?<![\\p{L}\\p{M}])(?:${words})(?![\\p{L}\\p{M}])`, 'gu'), card] as const);
+const AFTER_DAY_NUMBER: ReadonlyArray<readonly [RegExp, string]> = [
+  ['أيار|ايار', 'مايو'], ['آب|اب', 'أغسطس'],
+].map(([words, card]) => [new RegExp(`(?<=[0-9٠-٩]\\s*)(?:${words})(?![\\p{L}\\p{M}])`, 'gu'), card] as const);
+
+export function withCardMonthNames(text: string, language: ChatLanguage): string {
+  if (language !== 'ar') return text;
+  let named = text;
+  for (const [pattern, card] of [...CARD_MONTHS, ...AFTER_DAY_NUMBER]) named = named.replace(pattern, card);
+  return named;
+}
+
 /**
  * The reply the person sees: the model's when it passes, brought into line
  * with the proposal (`alignedWithProposal`) and its clocks with the cards
- * (`withCardClocks`); with the missing question added when that is all it
- * lacks; the template otherwise.
+ * (`withCardClocks`), its month names with the cards' (`withCardMonthNames`);
+ * with the missing question added when that is all it lacks; the template
+ * otherwise.
  */
 export function safeChatReply(reply: unknown, context: TemplateContext): { reply: string; replaced: boolean; asked: CaptureChatAsked | null } {
   const checked = checkModelReply(reply, context);
@@ -725,7 +752,7 @@ export function safeChatReply(reply: unknown, context: TemplateContext): { reply
     return { ...safe, replaced: true };
   }
   const aligned = alignedWithProposal(reply.trim(), context).trim();
-  let text = withCardClocks(context.grounds ? groundedReply(aligned, context.grounds).trim() : aligned, context).trim();
+  let text = withCardMonthNames(withCardClocks(context.grounds ? groundedReply(aligned, context.grounds).trim() : aligned, context).trim(), context.language);
   if (!text) {
     const safe = withAskedSuffix(templateReply(context), context.language, context.proposal, false);
     return { ...safe, replaced: true };

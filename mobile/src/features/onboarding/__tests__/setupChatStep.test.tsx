@@ -335,6 +335,20 @@ describe('moving between questions', () => {
     await fireEvent.press(screen.getByTestId('setup-skip'));
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
+
+  // V3-F03-02: Skip ends the whole setup, so before the last question it says so.
+  it('says Skip the rest while questions remain', async () => {
+    await renderStep({ index: 2 });
+    expect(screen.getByTestId('setup-skip').props.accessibilityLabel).toBe(en.obSkipRest);
+    expect(screen.queryByText(en.obSkipRest)).not.toBeNull();
+    expect(screen.queryByText(en.obSkip)).toBeNull();
+  });
+
+  it('says Skip on the last question, where nothing remains after it', async () => {
+    await renderStep({ index: 4 });
+    expect(screen.queryByText(en.obSkip)).not.toBeNull();
+    expect(screen.queryByText(en.obSkipRest)).toBeNull();
+  });
 });
 
 describe('the last question', () => {

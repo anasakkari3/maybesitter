@@ -87,12 +87,35 @@ function weekRows(habit: HabitDefinition, stored: readonly HabitOccurrence[], to
     .filter((row) => row.localDate >= week.fromLocalDate && row.localDate <= week.toLocalDate);
 }
 
-export function weekTally(habit: HabitDefinition, stored: readonly HabitOccurrence[], today: string): WeekTally {
-  return {
-    habitId: habit.habitId,
-    completed: weekRows(habit, stored, today).filter((row) => row.state === 'completed').length,
-    target: canonicalWeekOffsets(habit).length,
-  };
+/**
+ * The week's count, sized to the days left in the week the habit was made
+ * (QA v3, V3-F23-03; small decisions 2026-12-08, item 15).
+ *
+ * "Gym 3 times a week" made on a Thursday has four days left: the first week
+ * asks for ceil(3 × 4 / 7) = 2, never fewer than one (made on a Sunday, the
+ * habit still shows that day) and never more than the full count. Every other
+ * week asks for the full count.
+ *
+ * Only the count changes. The dates the cadence asks for are untouched — they
+ * stay a function of the week alone (`canonicalWeekOffsets`), so occurrence
+ * ids and the planner's demand are what they were.
+ *
+ * The habit stores its creation instant, not the person's zone, so the
+ * creation day is the UTC date: near midnight it can be a day off, which moves
+ * the size by at most one, or treats the creation week as a full week.
+ */
+export function firstWeekTarget(habit: Pick<HabitDefinition, 'createdAt'>, full: number, today: string): number {
+  if (full <= 0) return full;
+  const created = /^(\d{4}-\d{2}-\d{2})T/.exec(habit.createdAt)?.[1];
+  if (created === undefined || !Number.isFinite(Date.parse(habit.createdAt))) return full;
+  const week = weekOf(today);
+  if (created <= week.fromLocalDate || created > week.toLocalDate) return full;
+  const daysLeft = 7 - (toCivilDays(created) - toCivilDays(week.fromLocalDate));
+  return Math.max(1, Math.min(full, Math.ceil((full * daysLeft) / 7)));
+}
+
+function weekTarget(habit: HabitDefinition, today: string): number {
+  return firstWeekTarget(habit, canonicalWeekOffsets(habit).length, today);
 }
 
 export function planAnyDay(habit: HabitDefinition, stored: readonly HabitOccurrence[], today: string): AnyDayPlan {
@@ -101,7 +124,7 @@ export function planAnyDay(habit: HabitDefinition, stored: readonly HabitOccurre
   const tally: WeekTally = {
     habitId: habit.habitId,
     completed: rows.filter((row) => row.state === 'completed').length,
-    target: canonicalWeekOffsets(habit).length,
+    target: weekTarget(habit, today),
   };
   if (tally.completed >= tally.target) return { kind: 'week_complete', tally };
   const onToday = rows.filter((row) => row.localDate === today);

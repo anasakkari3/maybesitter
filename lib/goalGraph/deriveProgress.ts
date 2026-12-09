@@ -35,6 +35,7 @@ import type {
 import type { DomainState } from '../../src/domain/stateMachine';
 import { getParticipantStateSnapshot } from '../services/mobile/participantState';
 import { createHabitServices, type HabitServices } from '../services/habits/habitService';
+import { firstWeekTarget, weekOf } from '../habits/weeklyAnyDay';
 import { createStorageGoalNodeLinkStore, type GoalNodeLinkStore } from './linkStore';
 
 /**
@@ -137,7 +138,16 @@ async function habitProgress(
     && period !== undefined
     && occurrence.localDate >= period.fromLocalDate
     && occurrence.localDate <= period.toLocalDate).length;
-  const targetOccurrences = definition?.minimumOccurrences ?? 0;
+  // The week the habit was made in asks for what its days left allow, as the
+  // habit card does (`firstWeekTarget`; PR 902 review): only for a period that
+  // is one civil week, Monday to Sunday — another window keeps the minimum.
+  const minimum = definition?.minimumOccurrences ?? 0;
+  const oneWeek = period !== undefined
+    && weekOf(period.fromLocalDate).fromLocalDate === period.fromLocalDate
+    && weekOf(period.fromLocalDate).toLocalDate === period.toLocalDate;
+  const targetOccurrences = definition !== undefined && oneWeek
+    ? firstWeekTarget(definition, minimum, period.fromLocalDate)
+    : minimum;
   return {
     nodeKey: link.nodeKey,
     entityKind: 'habit',

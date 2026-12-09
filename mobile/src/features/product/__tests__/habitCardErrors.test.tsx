@@ -18,7 +18,9 @@ import { AuthProvider } from '../../../auth/AuthProvider';
 import { createFakeAuthRepository } from '../../../auth/fakeAuthRepository';
 import { resetAuthForTests, setAuthRepository } from '../../../api/auth';
 import { createAppQueryClient } from '../../../api/queryClient';
-import { NotFoundError } from '../../../api/errors';
+import { NetworkError, NotFoundError } from '../../../api/errors';
+import ar from '../../../i18n/locales/ar.json';
+import en from '../../../i18n/locales/en.json';
 import * as habitEndpoints from '../../../api/endpoints/habits';
 import { HabitDetailScreen } from '../ControlScreens';
 
@@ -77,4 +79,43 @@ it('lists the habits the hub counts: an archived one is not drawn (CA5.9)', asyn
   expect(screen.queryByTestId('habit-toggle-h2')).not.toBeNull();
   expect(screen.queryByTestId('habit-toggle-h3')).toBeNull();
   expect(within(screen.getByTestId('habit-toggle-h1')).queryByText(/./)).not.toBeNull();
+});
+
+it('edits a habit\'s days from its card, starting from the stored days (QA v3, V3-F23-10)', async () => {
+  const setCadence = jest.spyOn(habitEndpoints, 'setHabitCadence').mockResolvedValue(habit('h1', 'Walk', 'active') as never);
+  await renderPage();
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-edit-days-h1')); });
+  // Every day was stored: the day chips start checked, and only this habit opens.
+  expect(screen.getByTestId('habit-edit-h1-day-1').props.accessibilityState).toMatchObject({ checked: true });
+  expect(screen.queryByTestId('habit-edit-h2-day-1')).toBeNull();
+  for (const day of [0, 2, 3, 4, 5, 6]) {
+    await act(async () => { await fireEvent.press(screen.getByTestId(`habit-edit-h1-day-${day}`)); });
+  }
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-edit-days-save-h1')); });
+  await waitFor(() => expect(setCadence).toHaveBeenCalledWith('h1', { kind: 'weekdays', weekdays: [1] }, expect.any(String)));
+  await waitFor(() => expect(screen.queryByTestId('habit-edit-days-save-h1')).toBeNull());
+});
+
+it('says a failed days edit under that habit, in words, not the server\'s', async () => {
+  jest.spyOn(habitEndpoints, 'setHabitCadence').mockRejectedValue(new NotFoundError('the cadence asks for 1 a week, below minimumOccurrences 3'));
+  await renderPage();
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-edit-days-h1')); });
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-edit-days-save-h1')); });
+  await waitFor(() => expect(screen.queryByTestId('habit-error-h1')).not.toBeNull());
+  expect(screen.queryByText(/minimumOccurrences/)).toBeNull();
+  expect(screen.queryByTestId('habit-error-h2')).toBeNull();
+});
+
+it('says the error of the action just taken, not an older one left from another (PR 902 review)', async () => {
+  jest.spyOn(habitEndpoints, 'setHabitCadence').mockRejectedValue(new NetworkError('offline'));
+  await renderPage();
+  // A pause on one habit fails first…
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-toggle-h1')); });
+  await waitFor(() => expect(screen.queryByTestId('habit-error-h1')).not.toBeNull());
+  // …then a days edit on another fails for its own reason.
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-edit-days-h2')); });
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-edit-days-save-h2')); });
+  await waitFor(() => expect(screen.queryByTestId('habit-error-h2')).not.toBeNull());
+  expect([ar.errorsNetwork, en.errorsNetwork]).toContain(screen.getByTestId('habit-error-h2').props.children);
+  expect(screen.queryByTestId('habit-error-h1')).toBeNull();
 });

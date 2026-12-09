@@ -71,6 +71,11 @@ export interface TodayModel {
   plan: PlanRow;
   later: CommitmentView[];
   /**
+   * How many more upcoming items there are than `later` shows (V3-F08-03):
+   * «بعدين» showed 2 of 4 with no word that there were more.
+   */
+  laterMore: number;
+  /**
    * Every source has answered and none of them has anything to show.
    *
    * Not a predicate over the commitment list: the screen's empty branch draws
@@ -331,9 +336,8 @@ export function composeToday(input: {
 
   // ── later ──
   const todayIds = new Set([...open, ...groups.finished].map((c) => c.id));
-  const later = upcoming
-    .filter((c) => c.status === 'active' && !todayIds.has(c.id) && c.id !== primaryId)
-    .slice(0, laterLimit);
+  const laterAll = upcoming.filter((c) => c.status === 'active' && !todayIds.has(c.id) && c.id !== primaryId);
+  const later = laterAll.slice(0, laterLimit);
 
   // ── is the day empty? ──
   // One rule: the day is empty only when every source has answered and none
@@ -361,6 +365,7 @@ export function composeToday(input: {
     openTotal: open.length,
     plan: planRow,
     later,
+    laterMore: laterAll.length - later.length,
     isEmpty: primary.kind === 'none' && open.length === 0 && !planShowsWork && later.length === 0 && !stillAsking,
   };
 }

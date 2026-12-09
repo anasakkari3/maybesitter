@@ -44,3 +44,24 @@ export function planRows(plan: Pick<DailyPlan, 'scheduled' | 'fixed'>): PlanRow[
   ];
   return rows.sort((left, right) => Date.parse(left.item.startsAt) - Date.parse(right.item.startsAt));
 }
+
+/**
+ * Fixed rows that start at the same minute (V3-F14-02): a lecture at 15:00
+ * and a homework deadline at 15:00 were both drawn «ثابت» and nothing said
+ * they cannot both happen. The first such minute in the day, and how many
+ * fixed rows start then; null when no two share a start. Ranges that merely
+ * overlap are not counted: a fixed row with no stated end carries the
+ * planner's reservation (`endEstimated`), not a fact.
+ */
+export function fixedClash(plan: Pick<DailyPlan, 'fixed'>): { startsAt: string; count: number } | null {
+  const byMinute = new Map<number, { startsAt: string; count: number }>();
+  for (const item of plan.fixed ?? []) {
+    const at = Date.parse(item.startsAt);
+    if (!Number.isFinite(at)) continue;
+    const minute = Math.floor(at / 60_000);
+    const seen = byMinute.get(minute);
+    byMinute.set(minute, { startsAt: seen?.startsAt ?? item.startsAt, count: (seen?.count ?? 0) + 1 });
+  }
+  const clashes = Array.from(byMinute.entries()).filter(([, entry]) => entry.count > 1).sort(([a], [b]) => a - b);
+  return clashes[0]?.[1] ?? null;
+}

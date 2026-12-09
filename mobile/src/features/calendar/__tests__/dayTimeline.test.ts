@@ -150,4 +150,14 @@ describe('dayLoad', () => {
     expect(dayLoad(2)).toBe('normal');
     expect(dayLoad(3)).toBe('full');
   });
+
+  it('reads «full» from the free time left when it is known (QA v3, V3-F16-02)', () => {
+    // Three short items on an open day: normal, not full.
+    expect(dayLoad(3, 9 * 60)).toBe('normal');
+    expect(dayLoad(1, 60)).toBe('full');
+    expect(dayLoad(5, 120)).toBe('normal');
+    expect(dayLoad(5, 119)).toBe('full');
+    // Nothing on it is light, whatever the free time says.
+    expect(dayLoad(0, 0)).toBe('light');
+  });
 });

@@ -582,8 +582,19 @@ export function applyHabitPatch(
   now: string,
 ): HabitDefinition {
   const cadence = patch.cadence ?? existing.cadence;
-  const minimumOccurrences = patch.minimumOccurrences ?? existing.minimumOccurrences;
-  const maximumOccurrences = patch.maximumOccurrences ?? existing.maximumOccurrences;
+  // A new cadence with no bound named moves the stored bounds with it, both
+  // ways: "Sun/Tue/Thu" edited to "Monday" lowers a floor of 3 to 1 instead of
+  // refusing with a minimum the person never saw (QA v3, V3-F23-08), and a
+  // later edit to 5 a week raises it back to 5 (PR 902 review). A bound that
+  // matched the old cadence follows the new one; a bound set apart from it
+  // moves only as far as the new cadence needs. A bound the patch names is
+  // still held to, below.
+  const before = cadenceOccurrencesPerPeriod(existing.cadence);
+  const perPeriod = patch.cadence === undefined ? null : cadenceOccurrencesPerPeriod(patch.cadence);
+  const follow = (bound: number, needed: (a: number, b: number) => number) =>
+    perPeriod === null ? bound : bound === before ? perPeriod : needed(bound, perPeriod);
+  const minimumOccurrences = patch.minimumOccurrences ?? follow(existing.minimumOccurrences, Math.min);
+  const maximumOccurrences = patch.maximumOccurrences ?? follow(existing.maximumOccurrences, Math.max);
   checkBounds(cadence, minimumOccurrences, maximumOccurrences);
   return Object.freeze({
     ...existing,

@@ -306,7 +306,9 @@ function validateModelPlan(raw: unknown, goalText: string, language: GoalStepLan
     }) : [];
     accepted.push({
       stepId: randomUUID(), order: accepted.length + 1, phase, title, kind,
-      durationMinutes: durationMinutes as number, ...(rhythm ? { rhythm } : {}), buildsOn,
+      // One sitting is at most two hours (V3-F22-03): the model proposed
+      // 5–7 hour blocks. A longer step is offered as a two-hour session.
+      durationMinutes: Math.min(durationMinutes as number, MAX_GOAL_SESSION_MINUTES), ...(rhythm ? { rhythm } : {}), buildsOn,
       expectedOutcome, origin: 'model', sourceSpans: spans, inferred: item.inferred === true,
     });
   }
@@ -591,6 +593,9 @@ export async function editGoalPlan(uid: string, goalId: string, planId: string, 
   });
 }
 
+/** The longest single session a goal plan proposes (small decisions 2026-12-08, V3-F22-03). */
+export const MAX_GOAL_SESSION_MINUTES = 120;
+
 function timezoneOf(user: Record<string, unknown> | null): string {
   return typeof user?.timezone === 'string' && user.timezone ? user.timezone : DEFAULT_MOBILE_TIMEZONE;
 }
@@ -749,6 +754,44 @@ function chosenIntervals(times: StoredTimes, plan: StoredGoalPlan, excludedStepI
   return chosenIntervalsFor(times.steps, plan, times.anchor, excludedStepId);
 }
 
+/**
+ * Alternatives a person can actually choose between (V3-F22-03): they were
+ * the chosen block shifted by 15, 30 and 45 minutes. Over a phase of several
+ * days each one is on its own day, never the chosen slot's; within a phase of
+ * one day they overlap neither the chosen slot nor each other. At most three.
+ */
+function spreadAlternatives(
+  step: InternalStep,
+  contexts: DayContext[],
+  anchor: { timezone: string },
+  now: string,
+  occupied: TimeInterval[],
+  chosen: GoalPlanSlot | null,
+): GoalPlanSlot[] {
+  const overlaps = (a: TimeInterval, b: TimeInterval) => Date.parse(a.startsAt) < Date.parse(b.endsAt) && Date.parse(b.startsAt) < Date.parse(a.endsAt);
+  const multiDay = contexts.length > 1;
+  const found: GoalPlanSlot[] = [];
+  for (const context of contexts) {
+    const dayStart = atLocal(context.date, '00:00', anchor.timezone);
+    const nextStart = atLocal(addCivilDays(context.date, 1), '00:00', anchor.timezone);
+    const holdsChosen = chosen !== null && dayStart !== null && nextStart !== null
+      && Date.parse(chosen.startsAt) >= Date.parse(dayStart) && Date.parse(chosen.startsAt) < Date.parse(nextStart);
+    if (multiDay && holdsChosen) continue;
+    for (const minute of candidateMinutes(step, now, context.date, anchor.timezone)) {
+      const startsAt = atLocal(context.date, hhmm(minute), anchor.timezone);
+      if (!startsAt) continue;
+      const interval = { startsAt, endsAt: new Date(Date.parse(startsAt) + step.durationMinutes * 60_000).toISOString() };
+      if ((chosen && overlaps(interval, chosen)) || found.some((slot) => overlaps(slot, interval))) continue;
+      const slot = exactSlot(context, step, hhmm(minute), anchor.timezone, occupied);
+      if (!slot) continue;
+      found.push(slot);
+      if (found.length === 3) return found;
+      if (multiDay) break;
+    }
+  }
+  return found;
+}
+
 async function recomputeAlternatives(
   reader: StorageReader,
   uid: string,
@@ -771,10 +814,7 @@ async function recomputeAlternatives(
     const own = contexts.filter((context) => datesFor(step, anchor.localDate).includes(context.date));
     const occupied = chosenIntervalsFor(entries, plan, anchor, step.stepId);
     if (entry.kind === 'commitment') {
-      const alternatives = commitmentCandidates(step, own, anchor, now, occupied)
-        .filter((candidate) => !entry.slot || !isDeepStrictEqual(candidate, entry.slot))
-        .slice(0, 3);
-      return { ...entry, alternatives };
+      return { ...entry, alternatives: spreadAlternatives(step, own, anchor, now, occupied, entry.slot) };
     }
     const alternatives = weeklyCandidates(step, own, anchor, now, occupied)
       .filter((candidate) => !entry.weekly || !isDeepStrictEqual(candidate, entry.weekly))

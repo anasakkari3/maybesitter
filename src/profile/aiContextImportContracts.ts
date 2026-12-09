@@ -82,6 +82,14 @@ export const MIN_CANDIDATE_CONFIDENCE = 0.6;
 export const MAX_IMPORTS_PER_DAY = 3;
 
 /**
+ * Imports the injection guard refuses do not spend one of the three, but they
+ * are not free either: each still reads and writes, and a refusal that names
+ * its line could be used to probe the guard. They have their own allowance,
+ * counted in the same store (PR 902 review, coordinator decision 2026-12-09).
+ */
+export const MAX_REFUSED_IMPORTS_PER_DAY = 10;
+
+/**
  * A closed union that is expected to grow — a later deep import adds
  * `'chatgpt_export'`. It is validated against `IMPORT_ASSISTANTS` in one place
  * per tier and never switched on, so growing it stays a one-line change.
@@ -168,4 +176,15 @@ export interface AiContextImportProposal {
    * "busy, try again shortly", and the route gives the day's import back.
    */
   readonly degraded: boolean;
+  /**
+   * The injection guard refused the paste (QA v3, V3-F26-03). Present only on
+   * a refusal; the route gives the day's import back.
+   */
+  readonly refused?: true;
+  /**
+   * With `refused`: the first line, counted from 1 in the text as pasted, that
+   * the guard refuses on its own. Absent when no single line does (an
+   * instruction split across lines). The line's text is never sent back.
+   */
+  readonly rejectedLine?: number;
 }

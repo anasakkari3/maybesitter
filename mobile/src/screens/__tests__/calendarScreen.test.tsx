@@ -419,6 +419,27 @@ describe('weekly planning mode (CL5b)', () => {
     await fireEvent.press(entry);
     expect(screen.getByTestId('probe-screen').props.children).toBe('weekPlan');
   });
+
+  // V3-F17-03: «الثابت الأسبوعي» lived only at Settings > يومك.
+  it('opens the weekly fixed time from the Plan header, with no block on the week', async () => {
+    jest.spyOn(commitmentEndpoints, 'listToday').mockResolvedValue({ items: [] } as never);
+    jest.spyOn(commitmentEndpoints, 'listUpcoming').mockResolvedValue({ items: [] } as never);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <AppProvider>
+          <AuthProvider repository={repository} isDevBundle={false}>
+            <QueryClientProvider client={client}><CalendarScreen /><Probe /></QueryClientProvider>
+          </AuthProvider>
+        </AppProvider>
+      </SafeAreaProvider>,
+    );
+    await waitFor(() => expect(screen.queryByTestId(`calendar-day-${TODAY_KEY}`)).not.toBeNull());
+    const entry = screen.getByTestId('calendar-weekly-blocks');
+    expect(entry.props.accessibilityRole).toBe('button');
+    expect(entry.props.accessibilityLabel).toBe(en.wbTitle);
+    await fireEvent.press(entry);
+    expect(screen.getByTestId('probe-screen').props.children).toBe('weeklyBlocks');
+  });
 });
 
 /*

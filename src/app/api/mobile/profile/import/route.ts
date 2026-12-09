@@ -5,11 +5,13 @@ import { moduleDisabledResponse } from '../../../../../../lib/services/mobile/mo
 import {
   ImportTextTooLongError,
   PersonalizationBusyError,
+  RefusedImportsLimitError,
   importAiContext,
 } from '../../../../../../lib/services/mobile/aiContextImportService';
 import { mobileError } from '../../../../../../lib/services/mobile/response';
 import {
   MAX_IMPORTS_PER_DAY,
+  MAX_REFUSED_IMPORTS_PER_DAY,
   isImportAssistant,
 } from '../../../../../../src/profile/aiContextImportContracts';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
@@ -82,26 +84,24 @@ export async function POST(request: Request) {
   // through, which is what the guard does everywhere else.
   const reservedAt = new Date();
   const reservation = await reserveDailyAction(user.uid, 'ai_context_import', MAX_IMPORTS_PER_DAY, { now: reservedAt });
-  if (reservation !== 'ok') {
-    return Response.json(
-      {
-        success: false,
-        error: 'too many imports today',
-        reason: 'import_rate_limited',
-        maxPerDay: MAX_IMPORTS_PER_DAY,
-      },
-      { status: 429 },
-    );
-  }
+  if (reservation !== 'ok') return importLimitResponse();
 
   try {
     // The phone's UI language (owner request 2026-09-30): the candidates are written in it.
     const locale = captureAppLocaleFrom(body.locale);
     let refundable = false;
+    let refused = false;
     const proposal = await importAiContext(user.uid, text, body.assistant, new Date(), {
       ...(locale ? { locale } : {}),
       onUnread: (beforeProvider) => { refundable = beforeProvider; },
+      onRefused: () => { refused = true; },
+      reserveRefusal: async () => await reserveDailyAction(
+        user.uid, 'ai_context_import_refused', MAX_REFUSED_IMPORTS_PER_DAY, { now: reservedAt },
+      ) === 'ok',
     });
+    // Refused by the guard before the model (QA v3, V3-F26-03): nothing was
+    // sent, so the attempt is given back, and `rejectedLine` says which line.
+    if (refused) await releaseDailyAction(user.uid, 'ai_context_import', { now: reservedAt });
     // Refused before any request left (QA CA8.1): a cap, no model, the kill
     // switch. The attempt is given back, so a busy model cannot use up the
     // person's three imports for the day. A timeout or a malformed answer was
@@ -110,6 +110,12 @@ export async function POST(request: Request) {
     return Response.json({ success: true, ...proposal });
   } catch (error) {
     if (error instanceof ImportTextTooLongError) return tooLongResponse();
+    // Past the day's refused imports (PR 902 review): the same "try tomorrow"
+    // as the three-a-day limit, and the import it reserved is given back.
+    if (error instanceof RefusedImportsLimitError) {
+      await releaseDailyAction(user.uid, 'ai_context_import', { now: reservedAt });
+      return importLimitResponse();
+    }
     // A delete-all or a consent change held the personalization fence
     // (M5B2A-R33-001): nothing was saved; asking again works.
     if (error instanceof PersonalizationBusyError) {
@@ -123,6 +129,18 @@ export async function POST(request: Request) {
  * Checked here as well as in the service so the daily cap is never spent on a
  * paste that was always going to be refused.
  */
+function importLimitResponse(): Response {
+  return Response.json(
+    {
+      success: false,
+      error: 'too many imports today',
+      reason: 'import_rate_limited',
+      maxPerDay: MAX_IMPORTS_PER_DAY,
+    },
+    { status: 429 },
+  );
+}
+
 function tooLong(text: string): boolean {
   return Array.from(text.trim()).length > new ImportTextTooLongError().maxCharacters;
 }

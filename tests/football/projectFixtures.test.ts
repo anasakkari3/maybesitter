@@ -30,6 +30,7 @@ import assert from 'node:assert/strict';
 import { createMemoryStorage } from '../../lib/storage/memoryAdapter.ts';
 import { getStorage, resetStorageForTests, setStorageForTests } from '../../lib/storage/index.ts';
 import { upsertFixtures } from '../../lib/football/fixtureStore.ts';
+import { fixtureTitle, listClubs } from '../../lib/football/clubs.ts';
 import { setFollowedClubs } from '../../lib/football/followedClubs.ts';
 import { projectFixturesForUser, dismissFixtureCommitment, type FixtureExternalTaskRef } from '../../lib/football/projectFixtures.ts';
 import { deletePersonalizationScope } from '../../lib/personalization/deletion.ts';
@@ -589,6 +590,27 @@ test('an uncurated opponent keeps the provider name, and a corrected name rename
   const all = await commitments();
   assert.equal(all.length, 1);
   assert.equal(all[0].title, 'FC Barcelona – Girona Futbol Club');
+});
+
+// V3-F29-03 (small decisions 2026-12-08): «ريال مدريد – RC Celta de Vigo»
+// mixed two languages in one title. One language per title: the chosen
+// language when both sides are curated, the provider's names otherwise.
+test('an Arabic title with an uncurated opponent keeps both sides in the provider\'s names', async () => {
+  await upsertDevice('u1', {
+    installationId: '9b2f6a1e-3c4d-4e5f-8a6b-7c8d9e0f1a2b', fcmToken: 'x'.repeat(40), platform: 'ios',
+    appVersion: '1.0.0', locale: 'ar', timezone: 'Asia/Jerusalem', pushPermission: 'granted',
+  }, NOW);
+  await upsertFixtures([fixture('1', '2026-10-25T19:00:00.000Z', { awayTeamId: '558', awayTeamName: 'RC Celta de Vigo' })]);
+  await projectFixturesForUser('u1', NOW);
+  assert.equal((await commitments())[0].title, 'FC Barcelona – RC Celta de Vigo');
+});
+
+test('fixtureTitle never mixes a curated name in one language with a provider name in another', () => {
+  const realId = listClubs().find((club) => club.clubId === 'real-madrid')!.providerTeamId;
+  const barcaId = listClubs().find((club) => club.clubId === 'barcelona')!.providerTeamId;
+  assert.equal(fixtureTitle({ homeTeamId: realId, homeTeamName: 'Real Madrid CF', awayTeamId: '558', awayTeamName: 'RC Celta de Vigo' }, 'ar'), 'Real Madrid CF – RC Celta de Vigo');
+  assert.equal(fixtureTitle({ homeTeamId: '851', homeTeamName: 'Club Brugge KV', awayTeamId: barcaId, awayTeamName: 'FC Barcelona' }, 'he'), 'Club Brugge KV – FC Barcelona');
+  assert.equal(fixtureTitle({ homeTeamId: barcaId, homeTeamName: 'FC Barcelona', awayTeamId: realId, awayTeamName: 'Real Madrid CF' }, 'ar'), 'برشلونة – ريال مدريد');
 });
 
 test('a match already projected is renamed when the account\'s language changes, with nothing else moving', async () => {
