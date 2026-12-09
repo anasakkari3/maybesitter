@@ -11,15 +11,23 @@
  *   - `preferences`: the add-ons the person turned off. Core features are not
  *     accepted here; the gate would ignore them anyway.
  *
- * Firestore rules deny every client write, so neither document can be edited
- * from a device: a purchase cannot be self-granted and a preference only
- * changes through `/api/mobile/capabilities/features`.
+ * A third document, `trial`, holds the start of the account's first-month
+ * trial (`firstMonthTrial.ts`). It is read beside the other two: the account
+ * holds a grant if a trusted purchase grants it OR an active trial covers it.
+ * A read for an eligible signed-in account under `enforce` (`options.account`,
+ * passed by every add-on route and the feature list) starts a missing trial.
+ *
+ * Firestore rules deny every client write, so no document here can be edited
+ * from a device: a purchase cannot be self-granted, a trial cannot be started
+ * or moved, and a preference only changes through
+ * `/api/mobile/capabilities/features`.
  */
 import { FEATURES, getStorage, userCol, type StorageAdapter } from '../storage';
 import type { EntitlementProjection } from '../integrations/revenuecat/entitlements';
 import { requireLiveAccount } from '../account/accountLiveness';
 import { featureManifest, GRANT_IDS, isFeatureId, type FeatureId, type GrantId } from './catalog';
 import { trustedEntitlementProviders } from './entitlementSource';
+import { startFirstMonthTrial, trialGrants, trialPath, type StoredTrial } from './firstMonthTrial';
 
 export interface StoredEntitlements {
   readonly v: 1;
@@ -34,8 +42,11 @@ export interface StoredFeaturePreferences {
 }
 
 export interface AccountFeatureState {
+  /** Purchased grants and, while it runs, the first-month trial's, together. */
   readonly grants: ReadonlySet<GrantId>;
   readonly disabled: ReadonlySet<FeatureId>;
+  /** The stored first-month trial (running or ended), or `null`: read once, so the feature list need not read it again. */
+  readonly trial: StoredTrial | null;
 }
 
 interface Options {
@@ -43,6 +54,12 @@ interface Options {
   readonly storage?: StorageAdapter;
   /** Which entitlement sources are trusted (`trustedEntitlementProviders`); `process.env` when absent. */
   readonly env?: Readonly<Record<string, string | undefined>>;
+  /**
+   * The signed-in account, from its verified token: starts a missing
+   * first-month trial (`readAccountFeatureState`). The gate passes it only
+   * under `enforce`.
+   */
+  readonly account?: { readonly trialEligibleEmail: boolean };
 }
 
 export function entitlementsPath(uid: string): string {
@@ -92,16 +109,48 @@ export function grantsFromStoredEntitlements(
   return activeGrants(projection, now);
 }
 
+/**
+ * The trial document as read, or — when there is none and this read is for an
+ * eligible signed-in account (`options.account`, given by the gate only under
+ * `enforce`) — the one started now. A start that could not be written is not
+ * the read's failure: the gate decides from the other documents, as for an
+ * account with no trial, and a later read tries again.
+ */
+async function trialForState(
+  uid: string,
+  stored: StoredTrial | null,
+  options: Options,
+  storage: StorageAdapter,
+  now: Date,
+): Promise<StoredTrial | null> {
+  if (stored || !options.account?.trialEligibleEmail) return stored;
+  try {
+    return await startFirstMonthTrial(uid, options.account, { storage, now });
+  } catch (error) {
+    // Content-free: the error's class, never the account.
+    console.warn(`[features/trial] start_failed error=${(error as Error)?.name ?? 'Error'}`);
+    return null;
+  }
+}
+
 /** Throws when storage cannot be read: the gate turns that into `gate_unavailable`. */
 export async function readAccountFeatureState(uid: string, options: Options = {}): Promise<AccountFeatureState> {
   const storage = options.storage ?? getStorage();
   const now = options.now ?? new Date();
-  const [entitlements, preferences] = await Promise.all([
+  const env = options.env ?? process.env;
+  const [entitlements, preferences, stored] = await Promise.all([
     storage.get<StoredEntitlements>(entitlementsPath(uid)),
     storage.get<StoredFeaturePreferences>(preferencesPath(uid)),
+    storage.get<StoredTrial>(trialPath(uid)),
   ]);
+  const trial = await trialForState(uid, stored, options, storage, now);
+  // Purchase OR trial: the union, so a trial that ends leaves what was bought.
+  // The trial is server-owned and trusted in every environment.
+  const grants = grantsFromStoredEntitlements(entitlements, now, env);
+  trialGrants(trial, now).forEach(grant => grants.add(grant));
   return {
-    grants: grantsFromStoredEntitlements(entitlements, now, options.env ?? process.env),
+    grants,
+    trial,
     // An id the catalog no longer has is ignored, never fatal: one renamed
     // feature must not close every other one (review P2-10).
     disabled: new Set((preferences?.disabled ?? []).filter(id => isFeatureId(id) && featureManifest(id).userCanDisable)),

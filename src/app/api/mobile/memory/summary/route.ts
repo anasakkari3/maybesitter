@@ -14,7 +14,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!resolveMemoryLearning()) return Response.json({ success: false, error: 'm5b_unavailable' }, { status: 404 });
   const disabled = moduleDisabledResponse('memory');
   if (disabled) return disabled;
-  const locked = await featureLockedResponse(user.uid, 'memory_learning');
+  const locked = await featureLockedResponse(user, 'memory_learning');
   if (locked) return locked;
   const language = new URL(request.url).searchParams.get('language');
   if (language !== 'ar' && language !== 'en' && language !== 'he') {

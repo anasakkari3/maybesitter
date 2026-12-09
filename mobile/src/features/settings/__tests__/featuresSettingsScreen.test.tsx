@@ -33,6 +33,9 @@ import ar from '../../../i18n/locales/ar.json';
 import enforceFixture from '../../../api/__fixtures__/capabilities.features.enforce.json';
 import offFixture from '../../../api/__fixtures__/capabilities.features.off.json';
 import switchedFixture from '../../../api/__fixtures__/capabilities.features.switched.json';
+import trialFixture from '../../../api/__fixtures__/capabilities.features.trial.json';
+import trialEndedFixture from '../../../api/__fixtures__/capabilities.features.trialEnded.json';
+import { tFor } from '../../../i18n';
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -132,6 +135,46 @@ describe('the list', () => {
     await showScreen(enforce);
     await waitFor(() => expect(screen.getByTestId('feature-football-name').props.children).toBe(ar.featureFootballName));
     expect(screen.getByTestId('feature-football-body').props.children).toBe(ar.featureFootballBody);
+  });
+});
+
+describe('the first-month trial', () => {
+  const trial = trialFixture as FeatureCapabilities;
+  const trialEnded = trialEndedFixture as FeatureCapabilities;
+  const withDays = (daysLeft: number): FeatureCapabilities => ({ ...trial, trial: { ...trial.trial!, daysLeft } });
+
+  it('says, in one line at the top, how many days the server counted', async () => {
+    await showScreen(withDays(12));
+    expect(screen.getByTestId('features-trial-text').props.children).toBe(tFor('en')('featuresTrialDaysLeft', { n: 12 }));
+    expect(screen.getByTestId('features-trial').props.accessibilityLabel).toBe(tFor('en')('featuresTrialDaysLeft', { n: 12 }));
+  });
+
+  it('reads the add-ons as on, not as something to buy, during the trial', async () => {
+    await showScreen(trial);
+    expect(screen.getByTestId('features-trial')).toBeTruthy();
+    for (const id of ['gmail_reading', 'meeting_prep', 'goal_plans', 'memory_translation']) {
+      expect(statusOf(id)).toBe(en.featuresStatusOn);
+    }
+  });
+
+  it('reads in plural-correct Arabic, with Latin digits', async () => {
+    await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, 'ar');
+    await showScreen(withDays(12));
+    const expected = tFor('ar')('featuresTrialDaysLeft', { n: 12 });
+    await waitFor(() => expect(screen.getByTestId('features-trial-text').props.children).toBe(expected));
+    expect(expected).toContain('12');
+    expect(expected).not.toMatch(/[{}#٠-٩]/);
+    for (const n of [1, 2, 3, 11, 30]) expect(tFor('ar')('featuresTrialDaysLeft', { n })).not.toBe(expected);
+  });
+
+  it.each([
+    ['once the trial ended', () => trialEnded],
+    ['for an account without one', () => ({ ...trial, trial: null })],
+    ['from a server that predates it', () => enforce],
+  ])('shows nothing special %s', async (_, body) => {
+    await showScreen(body());
+    expect(screen.queryByTestId('features-trial')).toBeNull();
+    expect(screen.getByTestId('feature-gmail_reading')).toBeTruthy();
   });
 });
 

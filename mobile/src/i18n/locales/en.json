@@ -2288,6 +2288,7 @@
   "featuresStatusOff": "You turned it off",
   "featuresStatusUnavailable": "Not available right now",
   "featuresUsage": "{percent} of this month's allowance used",
+  "featuresTrialDaysLeft": "{n, plural, one{Your free trial: 1 day left} other{Your free trial: # days left}}",
   "featureAssistantName": "The assistant",
   "featureAssistantBody": "Understands what you tell it and fits it into your days.",
   "featureGmailReadingName": "Email reading",

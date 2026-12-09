@@ -2291,6 +2291,7 @@
   "featuresStatusOff": "כיבית אותה",
   "featuresStatusUnavailable": "לא זמינה כרגע",
   "featuresUsage": "נוצלו {percent} מהמכסה של החודש",
+  "featuresTrialDaysLeft": "{n, plural, one{תקופת הניסיון החינמית שלך: נותר יום אחד} two{תקופת הניסיון החינמית שלך: נותרו יומיים} other{תקופת הניסיון החינמית שלך: נותרו # ימים}}",
   "featureAssistantName": "העוזר",
   "featureAssistantBody": "מבין מה שסיפרת ומשבץ את זה בימים שלך.",
   "featureGmailReadingName": "קריאת מיילים",

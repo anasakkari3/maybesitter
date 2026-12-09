@@ -18,6 +18,9 @@
  *
  * ── Prices ───────────────────────────────────────────────────────
  *
+ * Final, approved by the owner on 2026-12-09: core (base) $2.99, Gmail light
+ * $3.99, Gmail full $4.99, every other add-on $0.99.
+ *
  * `listPriceUsdCents` is the price the local configuration sells at, recorded
  * here only so a test can hold each grant's budget below what the price nets
  * after VAT and the store fee. The app shows the store's own localized price,

@@ -2,7 +2,7 @@ import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../..
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../../../lib/account/accountLiveness';
 import { setFeaturePreference } from '../../../../../../../lib/features/accountFeatures';
 import { featureManifest, isFeatureId } from '../../../../../../../lib/features/catalog';
-import { featureCapabilities } from '../../../../../../../lib/features/featureCapabilities';
+import { clientReadsTrial, featureCapabilities } from '../../../../../../../lib/features/featureCapabilities';
 import {
   RequestBodyTooLargeError,
   readJsonBody,
@@ -43,5 +43,7 @@ export async function PUT(request: Request, context: RouteContext): Promise<Resp
     if (error instanceof AccountUnavailableError) return accountUnavailableResponse();
     return Response.json({ success: false, error: 'service unavailable', reason: 'feature_gate_unavailable' }, { status: 503 });
   }
-  return Response.json(await featureCapabilities(user.uid));
+  return Response.json(await featureCapabilities(user.uid, {
+    account: { trialEligibleEmail: user.trialEligibleEmail }, includeTrial: clientReadsTrial(request),
+  }));
 }

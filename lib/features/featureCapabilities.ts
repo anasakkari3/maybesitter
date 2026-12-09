@@ -18,6 +18,21 @@
  * translation and search history off, and an "On" row whose route answers 404
  * is a promise the app cannot keep. Leaving the row out, rather than marking
  * it, also covers builds that already shipped: they draw what they are given.
+ *
+ * ── The first-month trial ────────────────────────────────────────
+ *
+ * Under `enforce` the list's one read of the account starts a missing trial
+ * for an eligible sign-in (`firstMonthTrial.ts`; the usual start is sign-up,
+ * this is the fallback for accounts created before `enforce`). Under `shadow`
+ * and `off` nothing starts: nothing is locked, and a month started then would
+ * run out before anything needed it.
+ *
+ * `trial` (`{ active, endsAt, daysLeft }`, or `null` for an account that has
+ * none) is in the body only under `enforce`, and only for a build that says it
+ * can read it
+ * (`X-MaybeSitter-Client-Features: trial`). Every installed build parses this
+ * body strictly, and an unknown key would turn their whole «الميزات» screen
+ * into an error.
  */
 import { resolveMemoryLearning } from '../release/m5bCapabilities';
 import { resolveMemoryTranslation, resolveSearchHistory } from '../release/m6Capabilities';
@@ -25,9 +40,10 @@ import { footballProviderConfigured } from '../football/footballWatchers';
 import { readRuntimeControls, resolveModuleRuntime } from '../../src/contracts/v1/runtimeControls';
 import { userDailyCapReached } from '../llm/usageGuard';
 import { featureManifest, type FeatureId, type FeatureTier } from './catalog';
+import { trialStatus, type TrialStatus } from './firstMonthTrial';
 import {
   gateMode,
-  listFeatureDecisions,
+  listFeatureDecisionsWithTrial,
   refuses,
   type FeatureDecisionReason,
   type EnvLike,
@@ -103,11 +119,31 @@ export interface FeatureCapabilitiesBody {
   readonly success: true;
   readonly mode: GateMode;
   readonly features: readonly FeatureCapability[];
+  /** Only for a build that reads it (`includeTrial`); `null` when the account has no trial. */
+  readonly trial?: TrialStatus | null;
 }
 
-export async function featureCapabilities(uid: string, options: GateOptions = {}): Promise<FeatureCapabilitiesBody> {
-  const decisions = await listFeatureDecisions(uid, options);
+/** The client-features token a build sends when it can read `trial`. */
+export const TRIAL_CLIENT_FEATURE = 'trial';
+
+/** Whether the request's build reads `trial` (`X-MaybeSitter-Client-Features`). */
+export function clientReadsTrial(request: Request): boolean {
+  return (request.headers.get('X-MaybeSitter-Client-Features') ?? '')
+    .split(',')
+    .some(feature => feature.trim().toLowerCase() === TRIAL_CLIENT_FEATURE);
+}
+
+export interface FeatureCapabilitiesOptions extends GateOptions {
+  /** Put `trial` in the body (the build says it reads it). */
+  readonly includeTrial?: boolean;
+}
+
+export async function featureCapabilities(uid: string, options: FeatureCapabilitiesOptions = {}): Promise<FeatureCapabilitiesBody> {
   const mode = gateMode(options.env);
+  // One read of the account: under `enforce` it starts a missing trial for an
+  // eligible sign-in, so the very first list already answers with it.
+  const { includeTrial, ...gateOptions } = options;
+  const { decisions, trial } = await listFeatureDecisionsWithTrial(uid, gateOptions);
   // QA v3 V3-F34-02/06: past the daily limit every call is refused (captures
   // fall back to rules, goal plans answer 429 `daily_cap_reached`) whatever
   // the gate's mode, so the list says so instead of «شغّالة». The gate mode is
@@ -116,6 +152,9 @@ export async function featureCapabilities(uid: string, options: GateOptions = {}
   return {
     success: true,
     mode,
+    // Only under `enforce`, and only for a build that reads it: under `shadow`
+    // nothing is locked and no trial runs, so there is nothing to tell.
+    ...(includeTrial && mode === 'enforce' ? { trial: trialStatus(trial, options.now ?? new Date()) } : {}),
     features: decisions.filter(decision => featureAvailable(decision.featureId, options.env)).map(decision => {
       const manifest = featureManifest(decision.featureId);
       const budget = decision.monthlyBudgetCents;

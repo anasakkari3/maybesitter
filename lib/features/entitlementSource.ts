@@ -2,6 +2,15 @@
  * Where the gate's entitlements come from, and which sources this deployment
  * trusts (payments lane, 2026-12-09).
  *
+ * Three sources grant add-ons. The third, `first_month_trial`
+ * (`firstMonthTrial.ts`, owner decision 2026-12-09), is not a purchase and not
+ * a client claim: under `enforce` the server starts it once per eligible
+ * account and keeps it in its own document (`users/{uid}/features/trial`),
+ * which `accountFeatures.ts` reads beside the projection. Because only the
+ * server writes it, every environment trusts it, production included.
+ * Trusting it changes nothing about `local_store`, which production still
+ * refuses below.
+ *
  * Two sources write the one projection document the gate reads
  * (`users/{uid}/features/entitlements`, see `accountFeatures.ts`):
  *
@@ -58,6 +67,13 @@ export function trustedEntitlementProviders(env: EnvLike = process.env): Readonl
     ? new Set<EntitlementProvider>(['revenuecat'])
     : new Set<EntitlementProvider>(['revenuecat', 'local_store']);
 }
+
+/**
+ * The server-owned first-month trial (`firstMonthTrial.ts`). Never a
+ * projection's provider: a projection that names it is refused, because
+ * `trustedEntitlementProviders` never contains it.
+ */
+export const FIRST_MONTH_TRIAL_SOURCE = 'first_month_trial';
 
 export type LocalStoreRefusal =
   | 'switch_off'

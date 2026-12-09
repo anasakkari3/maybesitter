@@ -23,17 +23,30 @@
  * default trust record and nothing else. No email and no display name are
  * written: those live in Firebase Auth, and a copy here would be a second
  * place to leak them from and a second place to forget to delete them.
+ *
+ * Under the add-on gate's `enforce`, that same first request also starts the
+ * first-month trial when the sign-in is eligible (`startTrialAtSignUp`), so the
+ * month is anchored to sign-up. It is best-effort: it never throws, never
+ * refuses, and changes nothing about who is admitted.
  */
 import { requireUserId } from '../storage/paths';
 import { AccountUnavailableError } from '../account/accountLiveness';
 import { accountExists } from './accountDirectory';
 import { getOrCreateTrust, readTrust } from '../pilot/pilotTrustStore';
+import type { PilotTrustState } from '../pilot/closedPilotControls';
 import { getTokenVerifier, TokenVerificationError, type TokenVerificationCode } from './tokenVerifier';
+import { startTrialAtSignUp } from '../features/featureGate';
 
 export interface MobileUser {
   uid: string;
   /** Seconds since the epoch: when this session last actually authenticated. */
   authTime: number;
+  /**
+   * Whether this sign-in may have the first-month trial: a verified email, or
+   * a Google or Apple sign-in (`trialEligibleEmailFromToken`). A yes/no only —
+   * the address is never read into this object.
+   */
+  trialEligibleEmail: boolean;
 }
 
 export interface RequireMobileUserOptions {
@@ -138,7 +151,7 @@ export async function requireMobileUser(
     throw new MobileAuthError('the token subject is not a usable user id', 401, 'invalid_token');
   }
 
-  const trust = await readOrCreateTrust(verified.uid);
+  const { trust, createdAt } = await readOrCreateTrust(verified.uid);
   // Order matters: a deleted account reads `deleted` even though deleting also
   // revokes, because that is the more explanatory of the two for a support
   // conversation and for what UC-1.R4 (#157) renders.
@@ -150,7 +163,17 @@ export async function requireMobileUser(
       trust.revokedBy === 'operator' ? { revokedBy: 'operator' } : undefined);
   }
 
-  return { uid: verified.uid, authTime: verified.authTime };
+  const trialEligibleEmail = verified.trialEligibleEmail === true;
+  // The first month runs from sign-up (owner, 2026-12-09). Only on the request
+  // that created the trust record; it never throws and never refuses: a trial
+  // that could not be written here is started later by the first feature read.
+  // The catch is a second guard: any error escaping here would become a 401
+  // in `mobileAuthErrorResponse` and sign the person out.
+  if (createdAt !== null) {
+    await startTrialAtSignUp(verified.uid, { trialEligibleEmail }, createdAt).catch(() => undefined);
+  }
+
+  return { uid: verified.uid, authTime: verified.authTime, trialEligibleEmail };
 }
 
 /**
@@ -168,14 +191,14 @@ export async function requireMobileUser(
  * asked whether the account exists at all. It only costs a call on a uid's very
  * first request.
  */
-async function readOrCreateTrust(uid: string) {
+async function readOrCreateTrust(uid: string): Promise<{ trust: PilotTrustState; createdAt: Date | null }> {
   let existing;
   try {
     existing = await readTrust(uid);
   } catch {
     throw new MobileAuthError('the account record could not be read', 503, 'auth_unavailable');
   }
-  if (existing) return existing;
+  if (existing) return { trust: existing, createdAt: null };
 
   let live: boolean;
   try {
@@ -189,8 +212,13 @@ async function readOrCreateTrust(uid: string) {
   // Auth said yes a moment ago, but a whole deletion can finish between that
   // answer and this create (#794). The create reads the deletion tombstone in
   // its own transaction and refuses, and that refusal is the same 403 as above.
+  // `createdAt` is this request's first sight of the uid: the sign-up the
+  // first-month trial is anchored to. A concurrent first request may have won
+  // the create; its record is a moment older, and the trial start is
+  // write-once, so either anchor is the sign-up to the millisecond.
+  const createdAt = new Date();
   try {
-    return await getOrCreateTrust(uid, new Date().toISOString());
+    return { trust: await getOrCreateTrust(uid, createdAt.toISOString()), createdAt };
   } catch (error) {
     if (error instanceof AccountUnavailableError) {
       throw new MobileAuthError('this account was deleted', 403, 'deleted');

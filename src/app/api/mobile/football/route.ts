@@ -37,7 +37,7 @@ export async function GET(request: Request) {
   } catch (error) {
     return mobileAuthErrorResponse(error);
   }
-  const locked = await featureLockedResponse(user.uid, 'football');
+  const locked = await featureLockedResponse(user, 'football');
   if (locked) return locked;
 
   const [followedClubIds, fixtures] = await Promise.all([
@@ -88,7 +88,7 @@ export async function PUT(request: Request) {
   } catch (error) {
     return mobileAuthErrorResponse(error);
   }
-  const locked = await featureLockedResponse(user.uid, 'football');
+  const locked = await featureLockedResponse(user, 'football');
   if (locked) return locked;
 
   let body: { clubIds?: unknown; locale?: unknown };

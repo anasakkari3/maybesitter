@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return mobileAuthErrorResponse(error);
   }
-  const locked = await featureLockedResponse(user.uid, 'meeting_prep');
+  const locked = await featureLockedResponse(user, 'meeting_prep');
   if (locked) return locked;
 
   let body: unknown;

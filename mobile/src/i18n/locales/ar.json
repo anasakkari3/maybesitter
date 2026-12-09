@@ -2288,6 +2288,7 @@
   "featuresStatusOff": "أوقفتها",
   "featuresStatusUnavailable": "غير متاحة الآن",
   "featuresUsage": "استخدمت {percent} من حصة هذا الشهر",
+  "featuresTrialDaysLeft": "{n, plural, one{تجربتك المجانية: بقي يوم واحد} two{تجربتك المجانية: بقي يومان} few{تجربتك المجانية: بقيت # أيام} many{تجربتك المجانية: بقي # يومًا} other{تجربتك المجانية: بقي # يوم}}",
   "featureAssistantName": "المساعد",
   "featureAssistantBody": "يفهم ما تقوله ويرتّبه في أيامك.",
   "featureGmailReadingName": "قراءة البريد",

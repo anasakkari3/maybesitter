@@ -52,7 +52,7 @@ export async function POST(request: Request, context: RouteContext): Promise<Res
   if (!resolveMemoryTranslation()) return featureUnavailable();
   const disabled = moduleDisabledResponse('memory');
   if (disabled) return disabled;
-  const locked = await featureLockedResponse(user.uid, 'memory_translation');
+  const locked = await featureLockedResponse(user, 'memory_translation');
   if (locked) return locked;
 
   let raw: unknown;

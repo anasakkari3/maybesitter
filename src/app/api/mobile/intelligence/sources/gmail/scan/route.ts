@@ -62,7 +62,7 @@ export async function POST(request: Request) {
   if (disabled) return disabled;
   let user;
   try { user = await requireMobileUser(request); } catch (error) { return mobileAuthErrorResponse(error); }
-  const locked = await featureLockedResponse(user.uid, 'gmail_reading');
+  const locked = await featureLockedResponse(user, 'gmail_reading');
   if (locked) return locked;
   let body: Record<string, unknown> = {};
   if (request.headers.get('content-type')?.includes('application/json')) {

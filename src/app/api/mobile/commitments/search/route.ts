@@ -36,7 +36,7 @@ export async function POST(request: Request): Promise<Response> {
   // The add-on is «البحث بالقديم»: finished and dropped items. Current items
   // stay searchable when it is off or not bought (owner decision 5,
   // 2026-11-19; QA v3 V3-F34-10). Only an unreadable gate still refuses.
-  const locked = await featureLockedResponse(user.uid, 'search_history');
+  const locked = await featureLockedResponse(user, 'search_history');
   if (locked && locked.status !== 404) return locked;
   const includeSettled = !locked;
 
