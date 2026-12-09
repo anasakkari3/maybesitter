@@ -589,7 +589,12 @@ test('V3-F22-09 a habit planned from next week asks nothing on Today before its 
   }, h);
 });
 
-test('V3-F22-06 a habit planned for this week is on Today on its weekday', async () => {
+// A guard, not a red-first test: this passes on main without the startsOn
+// change. The server already wrote a week-1 plan habit on its weekdays; the
+// device report (habit only under «My things») did not reproduce at the API.
+// It keeps the startsOn change from pushing a week-1 habit later or giving it
+// a start date. The week-2 case, which did fail first, is V3-F22-09 above.
+test('V3-F22-06 a habit planned for this week is on Today on each of its weekdays and on no other day', async () => {
   const h = await setup();
   await within(async () => {
     const answer = weeksPlan();
@@ -601,8 +606,12 @@ test('V3-F22-06 a habit planned for this week is on Today on its weekday', async
     const confirmed = await confirm(h.goalId, times);
     assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
     const habitId = (confirmed.body.saved as Array<Record<string, any>>).find((saved) => saved.stepId === habitStepId)!.id as string;
-    const { today, items } = await habitsOn(weeklyDates(weekly, 1)[0]!, h);
-    assert.ok(today.includes(habitId), 'the week-1 habit is not on Today on its weekday');
+    const planned = weeklyDates(weekly, 1);
+    for (const date of weekDates(1)) {
+      const { today } = await habitsOn(date, h);
+      assert.equal(today.includes(habitId), planned.includes(date), `the week-1 habit on ${date}`);
+    }
+    const { items } = await habitsOn(TODAY, h);
     assert.equal(items.find((item) => item.habitId === habitId)?.startsOn, undefined);
   }, h);
 });
