@@ -4,11 +4,12 @@
  *
  * Three sources grant add-ons. The third, `first_month_trial`
  * (`firstMonthTrial.ts`, owner decision 2026-12-09), is not a purchase and not
- * a client claim: the server starts it once per account that signed in with an
- * email and keeps it in its own document (`users/{uid}/features/trial`).
- * Because only the server writes it, every environment trusts it, production
- * included — see `trustedEntitlementSources`. Trusting it changes nothing
- * about `local_store`, which production still refuses below.
+ * a client claim: under `enforce` the server starts it once per eligible
+ * account and keeps it in its own document (`users/{uid}/features/trial`),
+ * which `accountFeatures.ts` reads beside the projection. Because only the
+ * server writes it, every environment trusts it, production included.
+ * Trusting it changes nothing about `local_store`, which production still
+ * refuses below.
  *
  * Two sources write the one projection document the gate reads
  * (`users/{uid}/features/entitlements`, see `accountFeatures.ts`):
@@ -67,21 +68,12 @@ export function trustedEntitlementProviders(env: EnvLike = process.env): Readonl
     : new Set<EntitlementProvider>(['revenuecat', 'local_store']);
 }
 
-/** The server-owned first-month trial (`firstMonthTrial.ts`): never a projection's provider. */
-export const FIRST_MONTH_TRIAL_SOURCE = 'first_month_trial';
-
-export type EntitlementSource = EntitlementProvider | typeof FIRST_MONTH_TRIAL_SOURCE;
-
 /**
- * Every source the gate may grant from here: the trusted store projections,
- * plus the first-month trial in every environment (the server alone writes
- * it). A projection document that names `first_month_trial` as its provider
- * is still refused — `grantsFromStoredEntitlements` checks the projection
- * against `trustedEntitlementProviders`, which never contains it.
+ * The server-owned first-month trial (`firstMonthTrial.ts`). Never a
+ * projection's provider: a projection that names it is refused, because
+ * `trustedEntitlementProviders` never contains it.
  */
-export function trustedEntitlementSources(env: EnvLike = process.env): ReadonlySet<EntitlementSource> {
-  return new Set<EntitlementSource>([...Array.from(trustedEntitlementProviders(env)), FIRST_MONTH_TRIAL_SOURCE]);
-}
+export const FIRST_MONTH_TRIAL_SOURCE = 'first_month_trial';
 
 export type LocalStoreRefusal =
   | 'switch_off'

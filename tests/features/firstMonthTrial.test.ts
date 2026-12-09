@@ -1,8 +1,9 @@
 /**
  * The first month free (owner decision, 2026-12-09): a server-owned trial that
- * starts once per account with an email, covers every add-on for 30 days on
- * the server clock, combines with purchases by union, is trusted in every
- * environment, and never lifts a cost ceiling.
+ * starts once per eligible account (verified email, or a Google/Apple
+ * sign-in), only under the gate's `enforce`, covers every add-on (Gmail at its
+ * light tier) for 30 days on the server clock, combines with purchases by
+ * union, is trusted in every environment, and never lifts a cost ceiling.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,9 +18,10 @@ import {
   FIRST_MONTH_TRIAL_SOURCE,
   localStoreGrantRefusal,
   trustedEntitlementProviders,
-  trustedEntitlementSources,
 } from '../../lib/features/entitlementSource.ts';
-import { decideFeature, holdFeatureSpend, refuses } from '../../lib/features/featureGate.ts';
+import { decideFeature, holdFeatureSpend, refuses, startTrialAtSignUp } from '../../lib/features/featureGate.ts';
+import { trialEligibleEmailFromToken } from '../../lib/auth/tokenVerifier.ts';
+import type { StorageAdapter } from '../../lib/storage/storageAdapter.ts';
 import { featureCapabilities } from '../../lib/features/featureCapabilities.ts';
 import {
   FIRST_MONTH_TRIAL_DAYS,
@@ -40,7 +42,21 @@ const DAY = 86_400_000;
 const day = (n: number) => new Date(START.getTime() + n * DAY);
 const ENFORCE = { MAYBESITTER_ADDON_GATE_MODE: 'enforce' } as const;
 const PRODUCTION = { ...ENFORCE, MAYBESITTER_ENV: 'production' } as const;
-const EMAIL = { hasEmail: true } as const;
+const SHADOW = { MAYBESITTER_ADDON_GATE_MODE: 'shadow' } as const;
+const EMAIL = { trialEligibleEmail: true } as const;
+
+/** The same storage, except that every transaction fails (reads still work). */
+function failingTransactions(storage: StorageAdapter): StorageAdapter {
+  return new Proxy(storage, {
+    get(target, key, receiver) {
+      if (key === 'runTransaction') {
+        return async () => { throw Object.assign(new Error('transactions unavailable'), { name: 'StorageUnavailable' }); };
+      }
+      const value = Reflect.get(target, key, receiver);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+}
 
 async function quietly<T>(run: () => Promise<T>): Promise<T> {
   const [info, warn, error] = [console.info, console.warn, console.error];
@@ -88,8 +104,12 @@ test('the gate read for a signed-in account starts the trial; a job or provider 
   // Gate off: nothing is read, so nothing starts.
   await decideFeature('u1', 'memory_translation', { storage, env: {}, now: START, account: EMAIL });
   assert.equal(await storage.get(trialPath('u1')), null);
+  // Shadow refuses nothing: starting the month there would burn it, so nothing starts.
+  await quietly(() => decideFeature('u1', 'memory_translation', { storage, env: SHADOW, now: START, account: EMAIL }));
+  await quietly(() => holdFeatureSpend('u1', 'goal_plans', 1_000, { storage, env: SHADOW, now: START, account: EMAIL }));
+  assert.equal(await storage.get(trialPath('u1')), null);
   // No email: nothing starts.
-  await quietly(() => decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: START, account: { hasEmail: false } }));
+  await quietly(() => decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: START, account: { trialEligibleEmail: false } }));
   assert.equal(await storage.get(trialPath('u1')), null);
   // A signed-in account with an email: the same read starts it and grants at once.
   const route = await decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: START, account: EMAIL });
@@ -124,12 +144,12 @@ test('two concurrent first reads commit one start, and both answer it', async ()
 
 test('a sign-in without an email gets no trial, and nothing is stored', async () => {
   const storage = await account();
-  assert.equal(await startFirstMonthTrial('u1', { hasEmail: false }, { storage, now: START }), null);
+  assert.equal(await startFirstMonthTrial('u1', { trialEligibleEmail: false }, { storage, now: START }), null);
   assert.equal(await storage.get(trialPath('u1')), null);
   const decision = await quietly(() => decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: START }));
   assert.deepEqual([decision.allowed, decision.reason], [false, 'not_entitled']);
   const body = await quietly(() => featureCapabilities('u1', {
-    storage, env: ENFORCE, now: START, account: { hasEmail: false }, includeTrial: true,
+    storage, env: ENFORCE, now: START, account: { trialEligibleEmail: false }, includeTrial: true,
   }));
   assert.equal(body.trial, null);
 });
@@ -147,14 +167,14 @@ test('day 29 is inside the trial, day 30 and day 31 are not (server clock)', asy
 
   const day29 = await at(day(29));
   assert.deepEqual([day29.allowed, day29.reason, day29.monthlyBudgetCents], [true, 'entitled', 20]);
-  assert.equal((await readAccountFeatureState('u1', { storage, env: ENFORCE, now: day(29) })).trialActive, true);
+  assert.equal((await readAccountFeatureState('u1', { storage, env: ENFORCE, now: day(29) })).grants.has('memory_plus'), true);
 
   assert.equal(trialActive({ v: 1, startedAt: START.toISOString() }, new Date(day(30).getTime() - 1)), true);
   assert.equal(trialActive({ v: 1, startedAt: START.toISOString() }, day(30)), false);
 
   const day31 = await at(day(31));
   assert.deepEqual([day31.allowed, day31.reason, refuses(day31)], [false, 'not_entitled', true]);
-  assert.equal((await readAccountFeatureState('u1', { storage, env: ENFORCE, now: day(31) })).trialActive, false);
+  assert.equal((await readAccountFeatureState('u1', { storage, env: ENFORCE, now: day(31) })).grants.has('memory_plus'), false);
 });
 
 test('the app is told active, the end and the days left, all from the server clock', () => {
@@ -187,10 +207,7 @@ test('purchase OR trial: during the trial everything opens; after it, what was b
 });
 
 test('production trusts the trial, and still not local_store', async () => {
-  assert.equal(trustedEntitlementSources({ MAYBESITTER_ENV: 'production' }).has(FIRST_MONTH_TRIAL_SOURCE), true);
-  assert.equal(trustedEntitlementSources({ MAYBESITTER_ENV: 'production' }).has('local_store'), false);
   assert.deepEqual(Array.from(trustedEntitlementProviders({ MAYBESITTER_ENV: 'production' })), ['revenuecat']);
-  assert.equal(trustedEntitlementSources({ MAYBESITTER_ENV: 'bogus' }).has(FIRST_MONTH_TRIAL_SOURCE), true);
   assert.equal(localStoreGrantRefusal({ MAYBESITTER_LOCAL_STORE_GRANTS: 'on', MAYBESITTER_ENV: 'production' }), 'production');
 
   const storage = await account();
@@ -248,10 +265,13 @@ test('caps still apply during the trial: the budget is a purchased one, never un
   assert.deepEqual([other.allowed, other.monthlyBudgetCents], [true, 30]);
 });
 
-test('the feature list starts the trial on the first read, and only while the gate is on', async () => {
+test('the feature list starts the trial on the first read, and only under enforce', async () => {
   const storage = await account();
   const off = await featureCapabilities('u1', { storage, env: {}, now: START, account: EMAIL, includeTrial: true });
-  assert.equal(off.trial, null);
+  assert.equal('trial' in off, false);
+  assert.equal(await storage.get(trialPath('u1')), null);
+  const shadow = await quietly(() => featureCapabilities('u1', { storage, env: SHADOW, now: START, account: EMAIL, includeTrial: true }));
+  assert.equal('trial' in shadow, false);
   assert.equal(await storage.get(trialPath('u1')), null);
 
   const first = await quietly(() => featureCapabilities('u1', { storage, env: ENFORCE, now: START, account: EMAIL, includeTrial: true }));
@@ -265,4 +285,56 @@ test('the feature list starts the trial on the first read, and only while the ga
   // A build that cannot read `trial` never gets the key.
   const legacy = await quietly(() => featureCapabilities('u1', { storage, env: ENFORCE, now: day(1), account: EMAIL }));
   assert.equal('trial' in legacy, false);
+});
+
+test('a start that cannot be written never fails the read: the gate decides from the other documents, the list still answers', async () => {
+  const base = await account();
+  await saveEntitlementProjection('u1', revenuecat(['goal_plans']), { storage: base, now: START });
+  const storage = failingTransactions(base);
+
+  const goal = await quietly(() => decideFeature('u1', 'goal_plans', { storage, env: ENFORCE, now: START, account: EMAIL }));
+  assert.deepEqual([goal.allowed, goal.reason, goal.monthlyBudgetCents], [true, 'entitled', 30]);
+  const translation = await quietly(() => decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: START, account: EMAIL }));
+  assert.deepEqual([translation.allowed, translation.reason], [false, 'not_entitled']);
+
+  const body = await quietly(() => featureCapabilities('u1', { storage, env: ENFORCE, now: START, account: EMAIL, includeTrial: true }));
+  assert.equal(body.success, true);
+  assert.equal(body.trial, null);
+  const reasons = new Map(body.features.map(row => [row.id, row.reason]));
+  assert.equal(reasons.get('goal_plans'), 'entitled');
+  assert.equal(reasons.get('gmail_reading'), 'free_allowance');
+  assert.equal(Array.from(reasons.values()).includes('gate_unavailable'), false);
+  assert.equal(await base.get(trialPath('u1')), null);
+});
+
+test('the sign-up start runs only under enforce, only for an eligible sign-in, at the given moment, and never throws', async () => {
+  const storage = await account();
+  await startTrialAtSignUp('u1', EMAIL, START, { storage, env: SHADOW });
+  await startTrialAtSignUp('u1', EMAIL, START, { storage, env: {} });
+  await startTrialAtSignUp('u1', { trialEligibleEmail: false }, START, { storage, env: ENFORCE });
+  assert.equal(await storage.get(trialPath('u1')), null);
+
+  await quietly(() => startTrialAtSignUp('u1', EMAIL, START, { storage: failingTransactions(storage), env: ENFORCE }));
+  assert.equal(await storage.get(trialPath('u1')), null);
+
+  await startTrialAtSignUp('u1', EMAIL, START, { storage, env: ENFORCE });
+  assert.equal((await storage.get<StoredTrial>(trialPath('u1')))?.startedAt, START.toISOString());
+  await startTrialAtSignUp('u1', EMAIL, day(4), { storage, env: ENFORCE });
+  assert.equal((await storage.get<StoredTrial>(trialPath('u1')))?.startedAt, START.toISOString());
+});
+
+test('eligibility from the decoded token: a verified email, or a Google or Apple sign-in', () => {
+  const cases: Array<[string, Parameters<typeof trialEligibleEmailFromToken>[0], boolean]> = [
+    ['no email', { email_verified: true, firebase: { sign_in_provider: 'google.com' } }, false],
+    ['empty email', { email: '', email_verified: true, firebase: { sign_in_provider: 'password' } }, false],
+    ['blank email', { email: '  ', email_verified: true, firebase: { sign_in_provider: 'apple.com' } }, false],
+    ['unverified password email', { email: 'a@example.com', email_verified: false, firebase: { sign_in_provider: 'password' } }, false],
+    ['unverified, no provider', { email: 'a@example.com' }, false],
+    ['unverified phone sign-in with an email', { email: 'a@example.com', email_verified: false, firebase: { sign_in_provider: 'phone' } }, false],
+    ['verified email', { email: 'a@example.com', email_verified: true, firebase: { sign_in_provider: 'password' } }, true],
+    ['google.com, unverified', { email: 'a@example.com', email_verified: false, firebase: { sign_in_provider: 'google.com' } }, true],
+    ['apple.com, unverified (private relay)', { email: 'x@privaterelay.appleid.com', firebase: { sign_in_provider: 'apple.com' } }, true],
+    ['email_verified as a string is not true', { email: 'a@example.com', email_verified: 'true', firebase: { sign_in_provider: 'password' } }, false],
+  ];
+  for (const [name, decoded, expected] of cases) assert.equal(trialEligibleEmailFromToken(decoded), expected, name);
 });

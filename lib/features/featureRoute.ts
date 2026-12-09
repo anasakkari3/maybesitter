@@ -16,20 +16,20 @@
  * server does not know, which is not the same as "you do not have it".
  *
  * The route passes the signed-in user, not just the uid: the gate's read of
- * the account then starts the first-month trial when it may
+ * the account then starts a missing first-month trial under `enforce`
  * (`firstMonthTrial.ts`), so the month does not wait for a visit to Settings.
  */
 import type { FeatureId } from './catalog';
 import { decideFeature, refuses, type GateOptions } from './featureGate';
 
 export async function featureLockedResponse(
-  user: { readonly uid: string; readonly hasEmail: boolean },
+  user: { readonly uid: string; readonly trialEligibleEmail: boolean },
   feature: FeatureId,
   options: GateOptions = {},
 ): Promise<Response | undefined> {
   // The signed-in account goes with the read, so an add-on route is also where
   // the first-month trial starts for someone who never opened «الميزات».
-  const decision = await decideFeature(user.uid, feature, { ...options, account: { hasEmail: user.hasEmail } });
+  const decision = await decideFeature(user.uid, feature, { ...options, account: { trialEligibleEmail: user.trialEligibleEmail } });
   if (!refuses(decision)) return undefined;
   if (decision.reason === 'not_entitled' || decision.reason === 'user_off') {
     return Response.json(

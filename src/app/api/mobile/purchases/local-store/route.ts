@@ -56,7 +56,7 @@ export async function PUT(request: Request): Promise<Response> {
     return Response.json({ success: false, error: 'service unavailable', reason: 'feature_gate_unavailable' }, { status: 503 });
   }
   return Response.json(await featureCapabilities(user.uid, {
-    account: { hasEmail: user.hasEmail }, includeTrial: clientReadsTrial(request),
+    account: { trialEligibleEmail: user.trialEligibleEmail }, includeTrial: clientReadsTrial(request),
   }));
 }
 

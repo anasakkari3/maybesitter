@@ -4192,9 +4192,10 @@ test('exports the feature add-on fixtures from the real handlers', async () => {
 
 test('exports the first-month trial fixtures from the real handler', async () => {
   const uid = await beginM6();
-  // First month free (owner decision, 2026-12-09): a sign-in with an email,
-  // read by a build that says it reads `trial`. The first read starts it.
-  installFakeAuth().setHasEmail(uid, true);
+  // First month free (owner decision, 2026-12-09): an eligible sign-in under
+  // `enforce`, read by a build that says it reads `trial`. The account already
+  // existed, so its first feature read starts it.
+  installFakeAuth().setTrialEligibleEmail(uid, true);
   const keys = ['MAYBESITTER_ADDON_GATE_MODE', 'MAYBESITTER_FEATURE_MEMORY_TRANSLATION',
     'MAYBESITTER_KILL_SWITCH_MEMORY_TRANSLATION', 'FOOTBALL_DATA_API_KEY'] as const;
   const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));

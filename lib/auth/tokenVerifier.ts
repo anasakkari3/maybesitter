@@ -43,12 +43,36 @@ export interface VerifiedUser {
   signInProvider: string;
   emailVerified: boolean;
   /**
-   * Whether the token carries an email at all (an Apple private-relay address
-   * counts). Only the yes/no leaves this module: the address itself is never
-   * returned, stored or logged. Absent reads as no — the first-month trial
-   * (`lib/features/firstMonthTrial.ts`) starts only on a yes.
+   * Whether this sign-in may have the first-month trial
+   * (`lib/features/firstMonthTrial.ts`): `trialEligibleEmailFromToken`. Only
+   * the yes/no leaves this module: the address itself is never returned,
+   * stored or logged. Absent reads as no.
    */
-  hasEmail?: boolean;
+  trialEligibleEmail?: boolean;
+}
+
+/** The claims `trialEligibleEmailFromToken` reads off a decoded Firebase ID token. */
+export interface TrialEligibilityClaims {
+  readonly email?: unknown;
+  readonly email_verified?: unknown;
+  readonly firebase?: { readonly sign_in_provider?: unknown } | null;
+}
+
+/** Sign-in providers whose email the provider itself vouches for. */
+const EMAIL_VOUCHING_PROVIDERS: ReadonlySet<string> = new Set(['google.com', 'apple.com']);
+
+/**
+ * First-month trial eligibility (coordinator decision, 2026-12-09): the token
+ * carries a non-blank email AND that email is verified — either Firebase says
+ * so (`email_verified`), or the sign-in came from Google or Apple, which only
+ * hand out addresses they own (an Apple private-relay address counts). An
+ * unverified email/password sign-up is not eligible until it is verified.
+ */
+export function trialEligibleEmailFromToken(decoded: TrialEligibilityClaims): boolean {
+  if (typeof decoded.email !== 'string' || decoded.email.trim() === '') return false;
+  if (decoded.email_verified === true) return true;
+  const provider = decoded.firebase?.sign_in_provider;
+  return typeof provider === 'string' && EMAIL_VOUCHING_PROVIDERS.has(provider);
 }
 
 export type TokenVerificationCode =
@@ -161,7 +185,7 @@ export class FirebaseTokenVerifier implements TokenVerifier {
       authTime,
       signInProvider: decoded.firebase?.sign_in_provider ?? 'unknown',
       emailVerified: decoded.email_verified === true,
-      hasEmail: typeof decoded.email === 'string' && decoded.email.trim() !== '',
+      trialEligibleEmail: trialEligibleEmailFromToken(decoded),
     };
   }
 

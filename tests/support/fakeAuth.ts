@@ -51,11 +51,11 @@ export interface FakeAuthControls {
    */
   setAuthAge(uid: string, seconds: number): void;
   /**
-   * Whether this uid's token carries an email (first-month trial, 2026-12-09).
-   * No by default, so every test written before the trial reads the same
+   * Whether this uid's sign-in is eligible for the first-month trial (a
+   * verified email, or Google/Apple; 2026-12-09). No by default, so every test written before the trial reads the same
    * feature list it always did.
    */
-  setHasEmail(uid: string, hasEmail: boolean): void;
+  setTrialEligibleEmail(uid: string, trialEligibleEmail: boolean): void;
   restore(): void;
 }
 
@@ -94,7 +94,7 @@ export function installFakeAuth(): FakeAuthControls {
           : Math.floor(Date.now() / 1000) - age,
         signInProvider: 'password',
         emailVerified: false,
-        hasEmail: withEmail.has(uid),
+        trialEligibleEmail: withEmail.has(uid),
       };
     },
   };
@@ -111,7 +111,7 @@ export function installFakeAuth(): FakeAuthControls {
     allow: (uid) => refusals.delete(uid),
     lastForceRevocationCheck: () => lastForce,
     setAuthAge: (uid, seconds) => authAges.set(uid, seconds),
-    setHasEmail: (uid, hasEmail) => { if (hasEmail) withEmail.add(uid); else withEmail.delete(uid); },
+    setTrialEligibleEmail: (uid, trialEligibleEmail) => { if (trialEligibleEmail) withEmail.add(uid); else withEmail.delete(uid); },
     restore: () => {
       setAccountDirectoryForTests(null);
       resetTokenVerifierForTests();

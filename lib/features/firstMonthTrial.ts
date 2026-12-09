@@ -9,14 +9,23 @@
  *
  * ── When it starts, once per account ─────────────────────────────
  *
- * On the account's first authenticated read of its features — the feature
- * list (`GET /api/mobile/capabilities/features` and the two writes that answer
- * the same list) or the gate's read on any add-on route
- * (`featureLockedResponse` → `readAccountFeatureState`), whichever comes
- * first, and only while the gate is not `off` — `startFirstMonthTrial` stores `startedAt` in
+ * Only while the add-on gate is `enforce`. Production and staging run
+ * `shadow`, which refuses nothing: a month started there would run out before
+ * anything was locked (and before payments exist), so under `shadow` and `off`
+ * nothing starts and the app is not told about a trial.
+ *
+ * Under `enforce`, `startFirstMonthTrial` stores `startedAt` in
  * `users/{uid}/features/trial`, in a transaction that writes only when the
- * document is not there. So an account that existed before this shipped gets
- * its month from its next read, and the start never moves afterwards:
+ * document is not there:
+ *   - at sign-up: the request that first creates the account's trust record
+ *     (`requireMobileUser` → `startTrialAtSignUp`) anchors the month to that
+ *     moment — "the first month after they enter their email";
+ *   - otherwise on the account's first read of its features under `enforce` —
+ *     the feature list or the gate's read on any add-on route
+ *     (`featureLockedResponse` → `readAccountFeatureState`). That is the start
+ *     for an account created before `enforce`, or one whose sign-up start
+ *     could not be written.
+ * The start never moves afterwards:
  *   - it is never reset and never extended — nothing in this file rewrites a
  *     stored start;
  *   - two first reads at once commit one start: the loser of the race re-reads
@@ -25,12 +34,14 @@
  * Firestore rules deny every client write under `users/{uid}`, so a device
  * cannot move it either.
  *
- * ── Email required ───────────────────────────────────────────────
+ * ── A verified email required ────────────────────────────────────
  *
- * Only a sign-in whose Firebase token carries an email starts a trial (an Apple
- * private-relay address counts: it is an email). The email itself is never
- * read past "is there one", never stored and never hashed here: the trial is
- * kept per uid only.
+ * Only a sign-in with a verified email starts a trial: Firebase says the email
+ * is verified, or the sign-in came from Google or Apple (an Apple
+ * private-relay address counts). `trialEligibleEmailFromToken` in
+ * `lib/auth/tokenVerifier.ts` decides; only its yes/no leaves the verifier.
+ * The email itself is never stored and never hashed here: the trial is kept
+ * per uid only.
  *
  * ACCEPTED RISK (owner, 2026-12-09): because nothing ties a trial to an email,
  * deleting the account and signing up again with the same email gives a new
@@ -138,8 +149,10 @@ export async function readFirstMonthTrial(uid: string, options: Options = {}): P
 }
 
 /**
- * Starts the account's trial if it has none and its sign-in carries an email;
+ * Starts the account's trial if it has none and the sign-in is eligible;
  * returns the stored trial either way (`null`: none, and none started).
+ * Callers decide when it may run (`enforce` only) and read the document first,
+ * so this is the write path alone.
  *
  * The start is written once, inside a transaction that reads the document
  * first: an existing start — however old, running or ended — is returned as
@@ -149,16 +162,12 @@ export async function readFirstMonthTrial(uid: string, options: Options = {}): P
  */
 export async function startFirstMonthTrial(
   uid: string,
-  account: { readonly hasEmail: boolean },
+  account: { readonly trialEligibleEmail: boolean },
   options: Options = {},
 ): Promise<StoredTrial | null> {
+  if (!account.trialEligibleEmail) return null;
   const storage = options.storage ?? getStorage();
   const path = trialPath(uid);
-  // The common case — the trial was started on an earlier read — costs one
-  // point read, not a transaction.
-  const existing = await storage.get<StoredTrial>(path);
-  if (existing) return existing;
-  if (!account.hasEmail) return null;
   const now = options.now ?? new Date();
   return storage.runTransaction(async tx => {
     const current = await tx.get<StoredTrial>(path);

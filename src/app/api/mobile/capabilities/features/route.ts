@@ -9,13 +9,13 @@ export const dynamic = 'force-dynamic';
  * Its own route rather than a key on the strict m4b/m5a/m6 bodies, which an
  * installed app would reject.
  *
- * The first authenticated read of this list starts the account's first-month
- * trial when its sign-in carries an email (`lib/features/firstMonthTrial.ts`).
+ * Under the gate's `enforce` only, this read starts an eligible account's
+ * first-month trial if sign-up did not (`lib/features/firstMonthTrial.ts`).
  */
 export async function GET(request: Request): Promise<Response> {
   let user;
   try { user = await requireMobileUser(request); } catch (error) { return mobileAuthErrorResponse(error); }
   return Response.json(await featureCapabilities(user.uid, {
-    account: { hasEmail: user.hasEmail }, includeTrial: clientReadsTrial(request),
+    account: { trialEligibleEmail: user.trialEligibleEmail }, includeTrial: clientReadsTrial(request),
   }));
 }

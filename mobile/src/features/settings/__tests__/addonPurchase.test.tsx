@@ -34,6 +34,7 @@ import type { PurchasePort } from '../../../purchases/port';
 import en from '../../../i18n/locales/en.json';
 import ar from '../../../i18n/locales/ar.json';
 import enforceFixture from '../../../api/__fixtures__/capabilities.features.enforce.json';
+import trialFixture from '../../../api/__fixtures__/capabilities.features.trial.json';
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -179,6 +180,17 @@ describe('the offers', () => {
     await waitFor(() => expect(screen.getByTestId(`offer-${MEMORY}`)).toBeTruthy());
     expect(screen.queryByTestId(`offer-${GOAL}`)).toBeNull();
     expect(screen.getByTestId('feature-memory_translation-offers')).toContainElement(screen.getByTestId(`offer-${MEMORY}`));
+  });
+
+  it('stays during the first-month trial: the month is free, buying is still there', async () => {
+    serverAnswers();
+    await showWithStore(createFakeStore(), trialFixture as FeatureCapabilities);
+    await waitFor(() => expect(screen.getByTestId(`offer-${GOAL}`)).toBeTruthy());
+    expect(screen.getByTestId('features-trial')).toBeTruthy();
+    expect(statusOf('goal_plans')).toBe(en.featuresStatusOn);
+    expect(screen.getByTestId('feature-goal_plans-offers')).toContainElement(screen.getByTestId(`offer-${GOAL}`));
+    expect(screen.getByTestId('feature-gmail_reading-offers')).toContainElement(screen.getByTestId(`offer-${LIGHT}`));
+    expect(screen.getByTestId(`offer-${GOAL}-buy`)).toBeTruthy();
   });
 
   it('shows a subscription the store already holds as active, with nothing to buy', async () => {

@@ -21,14 +21,15 @@
  *
  * ── The first-month trial ────────────────────────────────────────
  *
- * This is one of the two places the trial starts (`firstMonthTrial.ts`); the
- * other is the gate's read on any add-on route (`featureLockedResponse`).
- * Once, for a sign-in with an email, and only while the gate is not `off` —
- * with the gate off nothing is locked, and a month that started then would run
- * out before anything needed it.
+ * Under `enforce` the list's one read of the account starts a missing trial
+ * for an eligible sign-in (`firstMonthTrial.ts`; the usual start is sign-up,
+ * this is the fallback for accounts created before `enforce`). Under `shadow`
+ * and `off` nothing starts: nothing is locked, and a month started then would
+ * run out before anything needed it.
  *
  * `trial` (`{ active, endsAt, daysLeft }`, or `null` for an account that has
- * none) is in the body only for a build that says it can read it
+ * none) is in the body only under `enforce`, and only for a build that says it
+ * can read it
  * (`X-MaybeSitter-Client-Features: trial`). Every installed build parses this
  * body strictly, and an unknown key would turn their whole «الميزات» screen
  * into an error.
@@ -39,10 +40,10 @@ import { footballProviderConfigured } from '../football/footballWatchers';
 import { readRuntimeControls, resolveModuleRuntime } from '../../src/contracts/v1/runtimeControls';
 import { userDailyCapReached } from '../llm/usageGuard';
 import { featureManifest, type FeatureId, type FeatureTier } from './catalog';
-import { startFirstMonthTrial, trialStatus, type StoredTrial, type TrialStatus } from './firstMonthTrial';
+import { trialStatus, type TrialStatus } from './firstMonthTrial';
 import {
   gateMode,
-  listFeatureDecisions,
+  listFeatureDecisionsWithTrial,
   refuses,
   type FeatureDecisionReason,
   type EnvLike,
@@ -137,32 +138,12 @@ export interface FeatureCapabilitiesOptions extends GateOptions {
   readonly includeTrial?: boolean;
 }
 
-/**
- * Starts the trial if this read may (`account` given, gate not `off`) and
- * returns the stored one. A storage failure here is not the request's failure:
- * the gate reads the same document again and answers for itself.
- */
-async function trialForRead(uid: string, mode: GateMode, options: FeatureCapabilitiesOptions): Promise<StoredTrial | null> {
-  if (mode === 'off' || !options.account) return null;
-  try {
-    return await startFirstMonthTrial(uid, options.account, {
-      ...(options.now ? { now: options.now } : {}),
-      ...(options.storage ? { storage: options.storage } : {}),
-    });
-  } catch (error) {
-    // Content-free: the error's class, never the account.
-    console.warn(`[features/trial] start_failed error=${(error as Error)?.name ?? 'Error'}`);
-    return null;
-  }
-}
-
 export async function featureCapabilities(uid: string, options: FeatureCapabilitiesOptions = {}): Promise<FeatureCapabilitiesBody> {
   const mode = gateMode(options.env);
-  // Before the decisions, so the very first read already answers with the trial.
-  const trial = await trialForRead(uid, mode, options);
-  // Started (or not) just above; the gate's own read need not try again.
-  const { account: _started, includeTrial: _body, ...gateOptions } = options;
-  const decisions = await listFeatureDecisions(uid, gateOptions);
+  // One read of the account: under `enforce` it starts a missing trial for an
+  // eligible sign-in, so the very first list already answers with it.
+  const { includeTrial, ...gateOptions } = options;
+  const { decisions, trial } = await listFeatureDecisionsWithTrial(uid, gateOptions);
   // QA v3 V3-F34-02/06: past the daily limit every call is refused (captures
   // fall back to rules, goal plans answer 429 `daily_cap_reached`) whatever
   // the gate's mode, so the list says so instead of «شغّالة». The gate mode is
@@ -171,7 +152,9 @@ export async function featureCapabilities(uid: string, options: FeatureCapabilit
   return {
     success: true,
     mode,
-    ...(options.includeTrial ? { trial: trialStatus(trial, options.now ?? new Date()) } : {}),
+    // Only under `enforce`, and only for a build that reads it: under `shadow`
+    // nothing is locked and no trial runs, so there is nothing to tell.
+    ...(includeTrial && mode === 'enforce' ? { trial: trialStatus(trial, options.now ?? new Date()) } : {}),
     features: decisions.filter(decision => featureAvailable(decision.featureId, options.env)).map(decision => {
       const manifest = featureManifest(decision.featureId);
       const budget = decision.monthlyBudgetCents;

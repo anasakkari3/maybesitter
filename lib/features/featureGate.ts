@@ -27,6 +27,7 @@
 import type { LlmPurpose } from '../../src/extraction/llm/llmProvider';
 import type { StorageAdapter } from '../storage';
 import { readAccountFeatureState, type AccountFeatureState } from './accountFeatures';
+import { startFirstMonthTrial, type StoredTrial } from './firstMonthTrial';
 import {
   FEATURE_CATALOG,
   featureForPurpose,
@@ -82,9 +83,43 @@ export interface GateOptions {
   /**
    * The signed-in account this read is for, as its verified token describes
    * it. Given by the routes a person calls; absent for jobs and providers,
-   * which never start a trial. See `readAccountFeatureState`.
+   * which never start a trial. Used only under `enforce`: it lets the read
+   * start a missing first-month trial (`readAccountFeatureState`).
    */
-  readonly account?: { readonly hasEmail: boolean };
+  readonly account?: { readonly trialEligibleEmail: boolean };
+}
+
+/**
+ * The options the account read gets: the signed-in account only under
+ * `enforce`. `shadow` refuses nothing, so starting the month there would burn
+ * it before anything is locked.
+ */
+function stateOptions(options: GateOptions, mode: Exclude<GateMode, 'off'>): GateOptions {
+  if (mode === 'enforce') return options;
+  const { account: _notUnderShadow, ...rest } = options;
+  return rest;
+}
+
+/**
+ * The first-month trial anchored to sign-up: called by `requireMobileUser` on
+ * the request that created the account's trust record, with that moment.
+ * Only under `enforce` and for an eligible sign-in. Best-effort by contract —
+ * it never throws, so it can never refuse a sign-in; a start that could not be
+ * written here is made later by the first feature read under `enforce`.
+ */
+export async function startTrialAtSignUp(
+  uid: string,
+  account: { readonly trialEligibleEmail: boolean },
+  createdAt: Date,
+  options: Pick<GateOptions, 'env' | 'storage'> = {},
+): Promise<void> {
+  if (gateMode(options.env) !== 'enforce' || !account.trialEligibleEmail) return;
+  try {
+    await startFirstMonthTrial(uid, account, { now: createdAt, ...(options.storage ? { storage: options.storage } : {}) });
+  } catch (error) {
+    // Content-free: the error's class, never the account.
+    console.warn(`[features/trial] start_failed at=sign_up error=${(error as Error)?.name ?? 'Error'}`);
+  }
 }
 
 /** The free ceiling for everything a person who bought nothing may spend in a month. */
@@ -168,19 +203,35 @@ function unavailable(featureId: FeatureId, mode: Exclude<GateMode, 'off'>, error
   };
 }
 
-/** Every feature at once, from one read of the person's state. */
-export async function listFeatureDecisions(uid: string, options: GateOptions = {}): Promise<FeatureDecision[]> {
+/**
+ * Every feature at once, from one read of the person's state, with the trial
+ * document that read found (or started): the feature list tells the app about
+ * the trial without reading it a second time. `null` under `off` (nothing is
+ * read) and when the state could not be read.
+ */
+export async function listFeatureDecisionsWithTrial(
+  uid: string,
+  options: GateOptions = {},
+): Promise<{ decisions: FeatureDecision[]; trial: StoredTrial | null }> {
   const mode = gateMode(options.env);
-  if (mode === 'off') return FEATURE_CATALOG.map(manifest => allowedOff(manifest.id));
+  if (mode === 'off') return { decisions: FEATURE_CATALOG.map(manifest => allowedOff(manifest.id)), trial: null };
   try {
     const [state, month] = await Promise.all([
-      readAccountFeatureState(uid, options), readMonthSpend(uid, options),
+      readAccountFeatureState(uid, stateOptions(options, mode)), readMonthSpend(uid, options),
     ]);
     const cap = freeMonthlyCents(options.env);
-    return FEATURE_CATALOG.map(manifest => decide(manifest.id, mode, state, month, cap, options.now ?? new Date()));
+    return {
+      decisions: FEATURE_CATALOG.map(manifest => decide(manifest.id, mode, state, month, cap, options.now ?? new Date())),
+      trial: state.trial,
+    };
   } catch (error) {
-    return FEATURE_CATALOG.map(manifest => unavailable(manifest.id, mode, error));
+    return { decisions: FEATURE_CATALOG.map(manifest => unavailable(manifest.id, mode, error)), trial: null };
   }
+}
+
+/** Every feature at once, from one read of the person's state. */
+export async function listFeatureDecisions(uid: string, options: GateOptions = {}): Promise<FeatureDecision[]> {
+  return (await listFeatureDecisionsWithTrial(uid, options)).decisions;
 }
 
 export async function decideFeature(uid: string, featureId: FeatureId, options: GateOptions = {}): Promise<FeatureDecision> {
@@ -188,7 +239,7 @@ export async function decideFeature(uid: string, featureId: FeatureId, options: 
   if (mode === 'off') return allowedOff(featureId);
   try {
     const [state, month] = await Promise.all([
-      readAccountFeatureState(uid, options), readMonthSpend(uid, options),
+      readAccountFeatureState(uid, stateOptions(options, mode)), readMonthSpend(uid, options),
     ]);
     return decide(featureId, mode, state, month, freeMonthlyCents(options.env), options.now ?? new Date());
   } catch (error) {
@@ -227,7 +278,7 @@ export async function holdFeatureSpend(
   const now = options.now ?? new Date();
   let state: AccountFeatureState;
   try {
-    state = await readAccountFeatureState(uid, options);
+    state = await readAccountFeatureState(uid, stateOptions(options, mode));
   } catch (error) {
     return { decision: unavailable(featureId, mode, error), hold: null };
   }
