@@ -181,7 +181,7 @@ Production versus staging:
 
   | Flag | Production | Staging |
   |---|---|---|
-  | `LLM_GLOBAL_DAILY_CALL_CAP` | 500 | 3000 |
+  | `LLM_GLOBAL_DAILY_CALL_CAP` | 2000 | 3000 |
   | Maximum instances | 3 | 2 |
 
 - **Same in both:** `ADDON_GATE_MODE` shadow (production since 2026-11-15), `EMAIL_TRIAGE_MODE` off, `FREE_MONTHLY_CENTS` 40, model gemini-2.5-flash in europe-west1.

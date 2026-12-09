@@ -32,8 +32,8 @@ SERVICE="${SERVICE:-maybesitter-api}"
 PRODUCTION_SERVICE="maybesitter-api"
 # Production's global cap (MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP in
 # infra/cloudrun/flags.sh) and the alert at 80% of it.
-PRODUCTION_GLOBAL_DAILY_CALL_CAP=500
-PRODUCTION_LLM_CALLS_ALERT=400
+PRODUCTION_GLOBAL_DAILY_CALL_CAP=2000
+PRODUCTION_LLM_CALLS_ALERT=1600
 
 if [ "${MODE}" != "print" ] && [ "${MODE}" != "apply" ]; then
   echo "usage: ai-cost-alerts.sh print|apply [notification-email]" >&2

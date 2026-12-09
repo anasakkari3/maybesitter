@@ -60,13 +60,13 @@ test('global quota metric excludes individual user cap events', () => {
 });
 
 test('production model calls alert at 80% of the production cap, on the production service only', () => {
-  // Owner decision 2026-09-29: the model is on in production with a 500/day
-  // global cap. The Vertex count is project-wide and staging alone may make
+  // Owner decisions 2026-09-29 and 2026-12-10: the model is on in production
+  // with a 2000/day global cap (500 until 2026-12-10). The Vertex count is project-wide and staging alone may make
   // 3000 calls a day, so production needs an alert of its own.
   const flags = readFileSync(fileURLToPath(new URL('../../infra/cloudrun/flags.sh', import.meta.url)), 'utf8');
   const cap = /production\)[\s\S]*?global_daily_call_cap="(\d+)"/.exec(flags);
   assert.ok(cap, 'flags.sh no longer sets a production global cap');
-  const c = condition('Production model calls above 400/day');
+  const c = condition('Production model calls above 1600/day');
   assert.equal(c.thresholdValue, Number(cap[1]) * 0.8, 'the alert is not at 80% of the production cap');
   assert.match(c.filter, /logging\.googleapis\.com\/user\/ai_production_llm_calls/);
   assert.equal(c.comparison, 'COMPARISON_GT');

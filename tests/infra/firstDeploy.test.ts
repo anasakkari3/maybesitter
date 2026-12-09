@@ -107,7 +107,7 @@ test('the hosted model is on in both environments, pinned to the EU, with a tigh
   assert.match(staging, /MAYBESITTER_LLM_PROVIDER=gemini/);
   assert.match(production, /MAYBESITTER_LLM_PROVIDER=gemini/);
   assert.match(production, /MAYBESITTER_AI_DISABLED=false/, 'the kill switch must be present, and off');
-  assert.match(production, /MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP=500(?:;|\s)/, 'production global cap is not 500/day');
+  assert.match(production, /MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP=2000(?:;|\s)/, 'production global cap is not 2000/day');
   assert.match(staging, /MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP=3000(?:;|\s)/);
 
   // A region, never `global`: capture text is processed where the consent
@@ -352,7 +352,7 @@ test('switching the env list to a custom delimiter dropped none of the existing 
     ['GOOGLE_CLOUD_PROJECT', 'maybesitter-app'],
     ['MAYBESITTER_LLM_PROVIDER', 'gemini'],
     ['MAYBESITTER_AI_DISABLED', 'false'],
-    ['MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP', '500'],
+    ['MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP', '2000'],
     ['MAYBESITTER_FEATURE_MEMORY', 'true'],
     ['MAYBESITTER_KILL_SWITCH_MEMORY', 'false'],
     ['MAYBESITTER_LLM_DAILY_CALL_CAP', '60'],

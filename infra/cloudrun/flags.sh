@@ -92,34 +92,36 @@ case "${TARGET}" in
     # features as staging — the hosted model and memory, football fixtures and
     # calendar links — and the owner approved the model spend below. The
     # brakes that remain: the
-    # per-user caps below, a production-only global cap of 500 calls/day (a
-    # sixth of staging's), and MAYBESITTER_AI_DISABLED /
+    # per-user caps below, a production-only global cap of 2000 calls/day
+    # (two thirds of staging's; it was 500 until the owner raised it on
+    # 2026-12-10), and MAYBESITTER_AI_DISABLED /
     # MAYBESITTER_KILL_SWITCH_MEMORY, which an operator flips on the service
     # without a code change.
     #
-    # Worst case at the cap: about $4-8/day (~$120-240/month). A call may
+    # Worst case at the cap: about $16-32/day (~$480-960/month). A call may
     # carry 20,000 characters (~7-10k input tokens) and up to 2,048 output
     # tokens, and withSingleRetry can bill a second request on a timeout;
-    # 500 such calls, retried, is the top of that range. Typical pilot use is
-    # far below it. The monthly budget alert (100 ILS, ~$27) alerts only; it
+    # 2000 such calls, retried, is the top of that range. Typical use is far
+    # below it (a usual call costs 0.2-0.5 cents, so about $4-10/day at the
+    # cap). The monthly budget alert (100 ILS, ~$27) alerts only; it
     # does not cap.
     #
     # The two prerequisites the spend decision named:
     #   - a production-scoped AI alert: "Vertex AI requests above 1500/day"
     #     counts the whole project, and staging alone may reach 3000, so it
     #     cannot see a production spike. infra/cloudrun/ai-cost-alerts.sh now
-    #     defines one on production's own `llm_call` log lines (above 400/day,
+    #     defines one on production's own `llm_call` log lines (above 1600/day,
     #     80% of the cap); an operator runs its `apply`;
     #   - MAYBESITTER_LLM_UID_SALT: mounted from Secret Manager on both
     #     services (--set-secrets below), so model log lines carry a salted
     #     hash of each uid.
-    # With 60 calls/user/day, about 8 heavy users exhaust 500/day; everyone
+    # With 60 calls/user/day, about 33 heavy users exhaust 2000/day; everyone
     # then falls back to the rule-based path until UTC midnight.
     llm_provider="gemini"
     ai_disabled="false"
     memory_feature="true"
     memory_kill_switch="false"
-    global_daily_call_cap="500"
+    global_daily_call_cap="2000"
     # Calendar links on, by the owner decision above. The KMS key that seals
     # each feed URL is already on this service. See the "Calendar links"
     # comment block below.

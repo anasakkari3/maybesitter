@@ -255,17 +255,18 @@ The settings:
   `MAYBESITTER_AI_DISABLED` and `MAYBESITTER_KILL_SWITCH_MEMORY`, are set to
   `false` rather than left unset, so turning either off in an incident is a
   one-value change on the service. Production's global cap,
-  `MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP`, is 500 calls/day (staging 3000).
-  Worst case at that cap is about $4–8/day (~$120–240/month): 20,000-character
+  `MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP`, is 2000 calls/day (staging 3000;
+  the owner raised it from 500 on 2026-12-10).
+  Worst case at that cap is about $16–32/day (~$480–960/month): 20,000-character
   inputs, 2,048-token outputs and one billed retry per call. The two
   prerequisites the spend decision named are in the repository: a
-  production-scoped alert, "Production model calls above 400/day" (80% of the
+  production-scoped alert, "Production model calls above 1600/day" (80% of the
   cap, counted from production's own `llm_call` log lines; the "Vertex AI
   requests above 1500/day" alert counts the whole project, which staging alone
   can exceed), which an operator creates with `ai-cost-alerts.sh apply`; and
   `MAYBESITTER_LLM_UID_SALT`, mounted from Secret Manager on both services, so
-  model logs carry a salted hash of each uid. About 8 heavy users exhaust
-  500/day, after which everyone falls back to the rule-based path until UTC
+  model logs carry a salted hash of each uid. About 33 heavy users exhaust
+  2000/day, after which everyone falls back to the rule-based path until UTC
   midnight.
 - `MAYBESITTER_KMS_KEY_NAME` (the `user-secrets` key) on both services. It
   seals Google refresh tokens and ICS feed URLs; without it Google connect
@@ -412,7 +413,7 @@ deletion, so a failed check is a financial gate rather than permission to apply.
 
 `bash infra/cloudrun/ai-cost-alerts.sh print` emits the notification-channel,
 Cloud Run 5xx-ratio, max-instance saturation, Vertex usage, global-refusal,
-production model calls (above 400/day on `maybesitter-api`), budget-threshold
+production model calls (above 1600/day on `maybesitter-api`), budget-threshold
 and TTL commands without changing cloud state. The generated
 policies are regression-tested by `tests/infra/aiCostAlerts.test.ts`. The
 `apply` form creates two user-defined log metrics and related monitoring resources;
