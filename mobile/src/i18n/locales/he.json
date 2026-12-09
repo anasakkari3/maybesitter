@@ -2316,7 +2316,7 @@
   "purchaseBusy": "מתבצעת הרשמה…",
   "purchasePending": "ממתינים לאישור החנות.",
   "purchaseFailed": "ההרשמה למינוי לא הושלמה. אפשר לנסות שוב.",
-  "purchaseNotUpdated": "המינוי בוצע, אבל התכונות שלך עדיין לא עודכנו.",
+  "purchaseNotUpdated": "המינוי בוצע, אבל התכונות שלך לא עודכנו.",
   "purchaseRestore": "שחזור רכישות",
   "purchaseRestoring": "משחזרים רכישות…",
   "purchaseRestored": "הרכישות שוחזרו.",

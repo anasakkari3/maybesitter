@@ -2313,7 +2313,7 @@
   "purchaseBusy": "Subscribing…",
   "purchasePending": "Waiting for the store to confirm.",
   "purchaseFailed": "The subscription didn't go through. Try again.",
-  "purchaseNotUpdated": "You're subscribed, but your features haven't updated yet.",
+  "purchaseNotUpdated": "You're subscribed, but your features didn't update.",
   "purchaseRestore": "Restore purchases",
   "purchaseRestoring": "Restoring purchases…",
   "purchaseRestored": "Purchases restored.",
