@@ -9,7 +9,8 @@
       "distribution": "internal",
       "env": {
         "APP_ENV": "development"
-      }
+      },
+      "node": "24.18.1"
     },
     "staging": {
       "distribution": "internal",
@@ -21,7 +22,8 @@
       },
       "buildArtifactPaths": [
         "build/sourcemaps/**/*"
-      ]
+      ],
+      "node": "24.18.1"
     },
     "production": {
       "autoIncrement": true,
@@ -32,7 +34,8 @@
       },
       "buildArtifactPaths": [
         "build/sourcemaps/**/*"
-      ]
+      ],
+      "node": "24.18.1"
     }
   },
   "submit": {
