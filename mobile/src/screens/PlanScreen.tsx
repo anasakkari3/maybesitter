@@ -288,10 +288,10 @@ function LoadedPlan({ plan, date, readOnly }: { plan: DailyPlan; date: string; r
     if (!accepting.enter()) return;
     if (action === 'accept' && onlineManager.isOnline()) {
       /*
-       * QA v3 V3-F14-05 (owner decision A): accepting offers «رجّعها» like
+       * QA v3 V3-F14-05 (owner decision A): accepting offers «استرجاع» like
        * every other change. The plan reads as accepted at once, from the
        * cache only; the accept is sent when the toast's window closes, and
-       * «رجّعها» puts the proposal back with nothing sent. A refusal after
+       * «استرجاع» puts the proposal back with nothing sent. A refusal after
        * the window puts it back too, and says why where it always did.
        */
       const key = queryKeys.plan(uid, date);

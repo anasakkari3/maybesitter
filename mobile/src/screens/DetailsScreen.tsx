@@ -126,7 +126,7 @@ export function DetailsScreen() {
     /*
      * CX3.1 (owner decision 2026-11-19): «تمّت» offers «رجّعها» for the
      * toast's few seconds. The completion is held in the undo window and sent
-     * once it closes; «رجّعها» takes it back before anything is sent, and a
+     * once it closes; «استرجاع» takes it back before anything is sent, and a
      * completion already sent is reopened on the server (QA v3 V3-F12-01).
      * The same hook serves every surface (owner decision A). With no signal it
      * is still tried now and fails now (CX3.5): back to the list on success,

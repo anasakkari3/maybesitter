@@ -77,7 +77,7 @@ function Probe() {
   return <>
     <Text testID="probe-screen">{s.screen}</Text>
     <Text testID="probe-toast">{s.toast?.text ?? ''}</Text>
-    {/* The toast's «رجّعها», pressed the way ToastHost presses it. */}
+    {/* The toast's «استرجاع», pressed the way ToastHost presses it. */}
     {s.toast?.undo ? <Text testID="probe-undo" onPress={() => s.toast?.undo?.()}>undo</Text> : null}
   </>;
 }
@@ -145,8 +145,8 @@ describe('the «ما اتصرّفت فيها» screen', () => {
     expect(commitmentEndpoints.dismissUnhandled).not.toHaveBeenCalled();
   });
 
-  // QA v3 V3-F12-01: done and drop offer «رجّعها», and it reopens on the server.
-  it.each<[string, string]>([['done', 'complete'], ['drop', 'cancel']])('%s offers «رجّعها», which reopens it', async (button, action) => {
+  // QA v3 V3-F12-01: done and drop offer «استرجاع», and it reopens on the server.
+  it.each<[string, string]>([['done', 'complete'], ['drop', 'cancel']])('%s offers «استرجاع», which reopens it', async (button, action) => {
     await show(<UnhandledScreen onBack={() => {}} />);
     await waitFor(() => expect(screen.queryByTestId(`unhandled-${button}-${MEETING_ID}`)).not.toBeNull());
     await fireEvent.press(screen.getByTestId(`unhandled-${button}-${MEETING_ID}`));
@@ -156,7 +156,7 @@ describe('the «ما اتصرّفت فيها» screen', () => {
     await waitFor(() => expect(commitmentEndpoints.actOnCommitment).toHaveBeenCalledWith(MEETING_ID, 'reopen', expect.anything()));
   });
 
-  it('«لا تسألني عنها» offers no «رجّعها»: it changes no status', async () => {
+  it('«لا تسألني عنها» offers no «استرجاع»: it changes no status', async () => {
     await show(<UnhandledScreen onBack={() => {}} />);
     await waitFor(() => expect(screen.queryByTestId(`unhandled-dont-ask-${MEETING_ID}`)).not.toBeNull());
     await fireEvent.press(screen.getByTestId(`unhandled-dont-ask-${MEETING_ID}`));

@@ -265,7 +265,7 @@ describe('not now', () => {
     await waitFor(() => expect(screen.queryByTestId('postpone-tomorrowMorning')).not.toBeNull());
     const before = new Date();
     await fireEvent.press(screen.getByTestId('postpone-tomorrowMorning'));
-    // Held for the toast's «رجّعها» window (QA v3 V3-F11-02), then sent.
+    // Held for the toast's «استرجاع» window (QA v3 V3-F11-02), then sent.
     expect(act).not.toHaveBeenCalled();
     await act_(async () => { await flushPendingCommits(); });
     await waitFor(() => expect(act).toHaveBeenCalled());
@@ -290,7 +290,7 @@ describe('drop and delete are not the same thing', () => {
     expect(act).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByTestId('confirm-drop'));
-    // Held for the toast's «رجّعها» window (QA v3 V3-F12-01), then sent.
+    // Held for the toast's «استرجاع» window (QA v3 V3-F12-01), then sent.
     await waitFor(() => expect(screen.getByTestId('toast-text').props.children).toBe(en.toastDrop));
     expect(screen.queryByTestId('toast-undo')).not.toBeNull();
     expect(act).not.toHaveBeenCalled();
@@ -299,7 +299,7 @@ describe('drop and delete are not the same thing', () => {
     expect(act.mock.calls[0]![1]).toBe('cancel');
   });
 
-  it('«رجّعها» after a drop sends nothing', async () => {
+  it('«استرجاع» after a drop sends nothing', async () => {
     const act = jest.spyOn(commitmentEndpoints, 'actOnCommitment')
       .mockResolvedValue({ data: { success: true, id: ID, commitment: commitment({ status: 'dropped' }) }, etag: 'W/"v2"' } as never);
     await show();

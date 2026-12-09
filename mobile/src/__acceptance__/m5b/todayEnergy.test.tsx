@@ -104,7 +104,7 @@ describe('M5b Today energy states', () => {
   it('R4.3 a refused changed card keeps the energy context and shows the existing stale state', async () => {
     await showEnergy({ source: 'check_in', level: 2, band: 'low', changedPick: true });
     await fireEvent.press(screen.getByTestId('next-step-accept'));
-    // «بلّش فيها» is held for the toast's «رجّعها» window (QA v3 V3-F09-01).
+    // «البدء بها» is held for the toast's «استرجاع» window (QA v3 V3-F09-01).
     await act(async () => { await flushPendingCommits(); });
 
     await waitFor(() => expect(screen.queryByTestId('next-step-stale')).not.toBeNull());

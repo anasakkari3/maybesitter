@@ -103,7 +103,7 @@ function PostponeSheet() {
         // The sheet closes, the details screen pops, and the line at the
         // bottom of the list says it moved (Round 2).
         // The sheet closes and the details screen pops at the press; the line
-        // at the bottom says the new time and offers «رجّعها» (QA v3 V3-F11-02).
+        // at the bottom says the new time and offers «استرجاع» (QA v3 V3-F11-02).
         onMoved={() => { actions.closeSheet(); actions.back(); }}
       />
     </View>
@@ -715,7 +715,7 @@ const LEVEL_LABEL = (t: Strings): Record<PriorityLevel, string> => ({
  * unambiguous.
  *
  * The details screen pops and the line at the bottom of the list says what
- * happened. A drop offers «رجّعها» like «تمّت» (QA v3 V3-F12-01): it is held
+ * happened. A drop offers «استرجاع» like «تمّت» (QA v3 V3-F12-01): it is held
  * for the toast's five seconds, and reopened on the server if it was already
  * sent. A deletion has no undelete, so its line says only what happened.
  */

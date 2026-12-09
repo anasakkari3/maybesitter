@@ -28,8 +28,8 @@ export interface UndoableOptions {
  *
  * Done, drop and postpone from any surface: the lists show the change at
  * once, the toast says what happened — a postpone says the new time
- * (V3-F11-02) — and offers «رجّعها» for its five seconds, and the request is
- * sent only when the window closes. «رجّعها» inside the window sends nothing.
+ * (V3-F11-02) — and offers «استرجاع» for its five seconds, and the request is
+ * sent only when the window closes. «استرجاع» inside the window sends nothing.
  * After it — the app went to the background and the held press was sent — a
  * done or a drop is reopened on the server (V3-F12-01); a postpone that was
  * already sent has nothing to go back to, so the button only closes.
@@ -81,7 +81,7 @@ export function useUndoableAction() {
 }
 
 /**
- * «رجّعها» for a done or a drop already sent (QA v3 V3-F12-01): the server
+ * «استرجاع» for a done or a drop already sent (QA v3 V3-F12-01): the server
  * reopens it. For the surfaces that send at once because they own the answer
  * to a 409 (the unhandled list, the chat's follow-up). `after` runs once the
  * reopen landed, to read those lists again.

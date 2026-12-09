@@ -157,7 +157,7 @@ export function MemoryScreen({ onBack, focusId = null }: {
     if (!job) return;
     clearTimeout(job.timer);
     scheduled.current = null;
-    // Sent now: its «رجّعها» has nothing left to take back.
+    // Sent now: its «استرجاع» has nothing left to take back.
     actionsRef.current.dismissToast(job.toast);
     send(job.id, job.keepHabits);
   }, [send]);
@@ -198,7 +198,7 @@ export function MemoryScreen({ onBack, focusId = null }: {
       setUndoable(null);
       send(id, keepHabits);
     }, UNDO_WINDOW_MS);
-    // The app's own toast, where every «رجّعها» is (QA v3 V3-F26-06): the
+    // The app's own toast, where every «استرجاع» is (QA v3 V3-F26-06): the
     // line used to sit inside the scroller and was drawn far above the
     // screen (y = -924) once the list was scrolled.
     const toast = actionsRef.current.toast(goal ? t.toastGoalDeleted : t.memoryDeletedNotice, undo);

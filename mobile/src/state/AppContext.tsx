@@ -256,7 +256,7 @@ function useAppModel() {
      * taken back. It replaces Round 1's blocking OK sheet.
      */
     toast: (message: string, undo?: () => void): number => {
-      // The id is returned so a screen that leaves can take its own «رجّعها»
+      // The id is returned so a screen that leaves can take its own «استرجاع»
       // away once the held write is sent (V3-F26-06).
       const id = Date.now();
       set({ toast: { id, text: message, undo } });

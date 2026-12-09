@@ -26,7 +26,7 @@ import * as commitmentEndpoints from '../../../api/endpoints/commitments';
 import { ToastHost } from '../../../ui/toast';
 import { flushPendingCommits, pendingCommitCount } from '../../../state/undoWindow';
 
-/** Sends what the toast's «رجّعها» window holds (QA v3, owner decision A). */
+/** Sends what the toast's «استرجاع» window holds (QA v3, owner decision A). */
 async function releaseHeld(): Promise<void> {
   await act(async () => { await flushPendingCommits(); });
 }
@@ -530,11 +530,11 @@ describe('later, and when', () => {
 });
 
 /*
- * QA v3 V3-F09-01 and V3-F12-01 (owner decision A): «بلّش فيها» and «خلصتها»
- * on the card offer the same «رجّعها» toast as everywhere else.
+ * QA v3 V3-F09-01 and V3-F12-01 (owner decision A): «البدء بها» and «تمّت بالفعل»
+ * on the card offer the same «استرجاع» toast as everywhere else.
  */
 describe('undo on the card', () => {
-  it('«بلّش فيها» shows started at once, says so with «رجّعها», and sends accept only when the window closes', async () => {
+  it('«البدء بها» shows started at once, says so with «استرجاع», and sends accept only when the window closes', async () => {
     const decide = mockDecision();
     await show();
     await fireEvent.press(screen.getByTestId('next-step-accept'));
@@ -547,7 +547,7 @@ describe('undo on the card', () => {
     expect((decide.mock.calls[0]![0] as { decision: string }).decision).toBe('accept');
   });
 
-  it('«رجّعها» after «بلّش فيها» brings back every answer and sends nothing', async () => {
+  it('«استرجاع» after «البدء بها» brings back every answer and sends nothing', async () => {
     const decide = mockDecision();
     await show();
     await fireEvent.press(screen.getByTestId('next-step-accept'));
@@ -561,7 +561,7 @@ describe('undo on the card', () => {
     expect(decide).not.toHaveBeenCalled();
   });
 
-  it('«خلصتها» says it is done with «رجّعها», which reopens the commitment', async () => {
+  it('«تمّت بالفعل» says it is done with «استرجاع», which reopens the commitment', async () => {
     mockDecision();
     const reopen = jest.spyOn(commitmentEndpoints, 'actOnCommitment')
       .mockResolvedValue({ data: { success: true, id: 'c-1', commitment: {} }, etag: 'W/"v3"' } as never);

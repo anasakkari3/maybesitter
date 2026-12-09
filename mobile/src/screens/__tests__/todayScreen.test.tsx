@@ -47,7 +47,7 @@ import quietHoursFixture from '../../api/__fixtures__/nextStep.quietHours.json';
 import profileFixture from '../../api/__fixtures__/profile.one.json';
 import consentsFixture from '../../api/__fixtures__/consents.answered.json';
 
-/** Sends what the toast's «رجّعها» window holds (QA v3, owner decision A). */
+/** Sends what the toast's «استرجاع» window holds (QA v3, owner decision A). */
 async function releaseHeld(): Promise<void> {
   await act(async () => { await flushPendingCommits(); });
 }

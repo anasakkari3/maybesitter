@@ -2,7 +2,7 @@
  * One undo pattern everywhere (QA v3, owner decision A).
  *
  * Done, drop and postpone from any surface take the same path as Details'
- * «تمّت»: the change shows at once, the toast offers «رجّعها» for its five
+ * «تمّت»: the change shows at once, the toast offers «استرجاع» for its five
  * seconds, and the request is sent only when the window closes. When the
  * window has already sent a done or a drop (the app went to the background),
  * the same button asks the server to reopen it (V3-F12-01).
@@ -87,7 +87,7 @@ describe.each<['complete' | 'cancel', string, string]>([
   ['complete', 'do-complete', en.toastDone],
   ['cancel', 'do-cancel', en.toastDrop],
 ])('%s', (action, button, message) => {
-  it('says it with «رجّعها» and sends only when the window closes', async () => {
+  it('says it with «استرجاع» and sends only when the window closes', async () => {
     const act_ = sent();
     await show();
     await fireEvent.press(screen.getByTestId(button));
@@ -99,7 +99,7 @@ describe.each<['complete' | 'cancel', string, string]>([
     expect(act_.mock.calls[0]![1]).toBe(action);
   });
 
-  it('«رجّعها» inside the window sends nothing at all', async () => {
+  it('«استرجاع» inside the window sends nothing at all', async () => {
     const act_ = sent();
     await show();
     await fireEvent.press(screen.getByTestId(button));
@@ -110,7 +110,7 @@ describe.each<['complete' | 'cancel', string, string]>([
     expect(act_).not.toHaveBeenCalled();
   });
 
-  it('«رجّعها» after the window already sent it asks the server to reopen it', async () => {
+  it('«استرجاع» after the window already sent it asks the server to reopen it', async () => {
     const act_ = sent();
     await show();
     await fireEvent.press(screen.getByTestId(button));
@@ -125,7 +125,7 @@ describe.each<['complete' | 'cancel', string, string]>([
 });
 
 describe('postpone', () => {
-  it('says the new time, with «رجّعها», and sends only when the window closes', async () => {
+  it('says the new time, with «استرجاع», and sends only when the window closes', async () => {
     const act_ = sent();
     await show();
     await fireEvent.press(screen.getByTestId('do-postpone'));
@@ -139,7 +139,7 @@ describe('postpone', () => {
     expect(act_.mock.calls[0]![2]).toMatchObject({ postponedUntil: UNTIL });
   });
 
-  it('«رجّعها» keeps it where it was: nothing is sent', async () => {
+  it('«استرجاع» keeps it where it was: nothing is sent', async () => {
     const act_ = sent();
     await show();
     await fireEvent.press(screen.getByTestId('do-postpone'));
@@ -152,7 +152,7 @@ describe('postpone', () => {
 
 describe('with no signal', () => {
   // As in Details (CX3.5): a press that cannot be sent is not held out of sight.
-  it('is not held in the window and offers no «رجّعها»', async () => {
+  it('is not held in the window and offers no «استرجاع»', async () => {
     onlineManager.setOnline(false);
     sent();
     await show();

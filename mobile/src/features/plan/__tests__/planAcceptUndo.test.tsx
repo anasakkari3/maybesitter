@@ -1,9 +1,9 @@
 /**
- * Accepting the day's plan offers «رجّعها» (QA v3 V3-F14-05, owner decision A).
+ * Accepting the day's plan offers «استرجاع» (QA v3 V3-F14-05, owner decision A).
  *
  * Before this, «اقبل الخطة» left only «خطة جديدة» behind. Now the accept is
  * held for the toast's five seconds like every other change: the plan reads
- * as accepted at once, and «رجّعها» puts the proposal back with nothing sent.
+ * as accepted at once, and «استرجاع» puts the proposal back with nothing sent.
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
@@ -77,7 +77,7 @@ async function loaded() {
 }
 
 describe('accepting the plan (V3-F14-05)', () => {
-  it('reads as accepted at once, offers «رجّعها», and sends accept only when the window closes', async () => {
+  it('reads as accepted at once, offers «استرجاع», and sends accept only when the window closes', async () => {
     await loaded();
     await fireEvent.press(screen.getByTestId('plan-accept'));
     await waitFor(() => expect(screen.queryByTestId('toast-undo')).not.toBeNull());
@@ -89,7 +89,7 @@ describe('accepting the plan (V3-F14-05)', () => {
     expect(planEndpoints.actOnPlan).toHaveBeenCalledWith(DATE, { action: 'accept' }, { asUid: USER.uid });
   });
 
-  it('«رجّعها» puts the proposal back and nothing is sent', async () => {
+  it('«استرجاع» puts the proposal back and nothing is sent', async () => {
     await loaded();
     await fireEvent.press(screen.getByTestId('plan-accept'));
     await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());

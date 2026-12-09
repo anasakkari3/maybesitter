@@ -37,7 +37,7 @@ import he from '../../i18n/locales/he.json';
 
 import * as commitmentEndpoints from '../../api/endpoints/commitments';
 
-/** Sends what the toast's «رجّعها» window holds (QA v3, owner decision A). */
+/** Sends what the toast's «استرجاع» window holds (QA v3, owner decision A). */
 async function releaseHeld(): Promise<void> {
   await act(async () => { await flushPendingCommits(); });
 }

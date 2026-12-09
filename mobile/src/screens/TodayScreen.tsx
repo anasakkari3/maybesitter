@@ -626,7 +626,7 @@ function FallbackCard({ item, strings, timezone, lang, busy, onPostpone }: {
 }) {
   const { t, actions } = useApp();
   const p = useReferencePalette();
-  // Done offers «رجّعها» like everywhere else (QA v3 V3-F12-01).
+  // Done offers «استرجاع» like everywhere else (QA v3 V3-F12-01).
   const run = useUndoableAction();
   const stacked = useLayoutMode() !== 'normal';
   const why = whyFirstLine(item.reasonCodes, strings);
@@ -783,7 +783,7 @@ function Row({ item, timezone, lang, busy, football }: {
 }) {
   const { t, actions } = useApp();
   const p = useReferencePalette();
-  // Done and the one-hour «مش هلّق» offer «رجّعها» (QA v3 V3-F12-01, V3-F11-02).
+  // Done and the one-hour «مش هلّق» offer «استرجاع» (QA v3 V3-F12-01, V3-F11-02).
   const run = useUndoableAction();
   const compact = useLayoutMode() !== 'normal';
 

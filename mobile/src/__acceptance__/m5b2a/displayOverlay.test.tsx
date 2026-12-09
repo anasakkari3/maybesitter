@@ -33,7 +33,7 @@ import {
 } from './harness';
 
 /*
- * The accept's «رجّعها» window is sent at once here: these cases are about
+ * The accept's «استرجاع» window is sent at once here: these cases are about
  * what the plan screen does with the server's answer. The window itself is
  * planAcceptUndo.test.tsx's (QA v3 V3-F14-05).
  */

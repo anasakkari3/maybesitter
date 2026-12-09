@@ -101,7 +101,7 @@ function UnhandledCard({ item, onNewDate }: { item: UnhandledItem; onNewDate: ()
   const busy = act.isPending || dismiss.isPending;
 
   const reopen = useReopen();
-  // Done and drop offer «رجّعها» (QA v3 V3-F12-01): sent at once, as before,
+  // Done and drop offer «استرجاع» (QA v3 V3-F12-01): sent at once, as before,
   // and reopened on the server when taken back.
   const run = (work: () => Promise<unknown>, toast: string, undoable = false) => {
     if (inFlight.current) return;

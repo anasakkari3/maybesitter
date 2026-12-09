@@ -58,7 +58,7 @@ import { canPrepareFor } from '../meetings/prepTargets';
  * if the server offers it. The memory of "started" is this card's, keyed to
  * the proposal id; a new proposal starts fresh. The decision itself is in
  * the account's history either way. Since QA v3 (V3-F09-01) the start is
- * held in the undo window like every other change: the toast offers «رجّعها»
+ * held in the undo window like every other change: the toast offers «استرجاع»
  * for five seconds, and taken back, the card offers every answer again.
  *
  * ── One tap is one decision ──────────────────────────────────────
@@ -88,7 +88,7 @@ export function NextStepCard({ lookup }: {
   const query = useNextStep();
   const decide = useNextStepDecision();
   const reopen = useReopen();
-  // «بلّش فيها» held in the undo window (QA v3 V3-F09-01): its «رجّعها».
+  // «البدء بها» held in the undo window (QA v3 V3-F09-01): its «استرجاع».
   const heldAccept = useRef<(() => boolean) | null>(null);
   const m5bOn = useM5bOn();
   const [showWhy, setShowWhy] = useState(false);
@@ -123,7 +123,7 @@ export function NextStepCard({ lookup }: {
     if (decision === 'accept' && onlineManager.isOnline()) {
       /*
        * One undo pattern (owner decision A): the card shows started at once,
-       * the toast offers «رجّعها» for its five seconds, and accept is sent
+       * the toast offers «استرجاع» for its five seconds, and accept is sent
        * only when the window closes. Taken back, the card offers every
        * answer again and nothing reached the server.
        */
@@ -151,7 +151,7 @@ export function NextStepCard({ lookup }: {
       {
         onSuccess: () => {
           if (decision === 'accept') setStartedProposal(recommendation.proposalId);
-          // «خلصتها» says it is done, with «رجّعها» (QA v3 V3-F12-01): the
+          // «تمّت بالفعل» says it is done, with «استرجاع» (QA v3 V3-F12-01): the
           // decision already completed the commitment, so taking it back
           // reopens it on the server.
           if (decision === 'done' && stepId) actions.toast(t.toastDone, reopen(stepId));

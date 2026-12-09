@@ -45,7 +45,7 @@ it('in Arabic the deadline line reads with Latin digits', async () => {
   await show('ar', '2027-04-01');
   await waitFor(() => expect(screen.queryByTestId('capture-goal-deadline-point-1')).not.toBeNull());
   const line = stripIsolates(String(screen.getByTestId('capture-goal-deadline-point-1').props.children));
-  expect(line.startsWith('الموعد النهائي: ')).toBe(true);
+  expect(line.startsWith('موعد التسليم: ')).toBe(true);
   expect(line).toContain('2027');
 });
 
