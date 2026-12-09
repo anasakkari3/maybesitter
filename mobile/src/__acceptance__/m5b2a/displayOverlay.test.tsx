@@ -32,6 +32,17 @@ import {
   type RouteReply,
 } from './harness';
 
+/*
+ * The accept's «استرجاع» window is sent at once here: these cases are about
+ * what the plan screen does with the server's answer. The window itself is
+ * planAcceptUndo.test.tsx's (QA v3 V3-F14-05).
+ */
+jest.mock('../../state/undoWindow', () => {
+  const actual = jest.requireActual('../../state/undoWindow') as typeof import('../../state/undoWindow');
+  return { ...actual, deferWithUndo: (commit: () => unknown) => { void commit(); return () => false; } };
+});
+
+
 jest.mock('expo-localization', () => ({
   getCalendars: jest.fn(() => [{ timeZone: 'Asia/Jerusalem' }]),
   getLocales: jest.fn(() => [{ languageCode: 'en', languageTag: 'en-US', textDirection: 'ltr' }]),

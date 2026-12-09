@@ -100,6 +100,33 @@ export async function putObservations(
 }
 
 /**
+ * Takes back outcomes the person took back themselves (review of #904): a
+ * «Completed» or «Dropped» whose event a `commitment_reopened` cancelled.
+ * Dismissed, not deleted, so the record of the scan stays and the same event
+ * is never learned again; dismissed evidence reaches neither the model's
+ * context nor the re-add matcher. Only confirmed behaviour outcomes move.
+ */
+export async function retractOutcomeObservations(
+  uid: string,
+  ids: readonly string[],
+  at: string,
+  storage: StorageAdapter = getStorage(),
+): Promise<void> {
+  requireUserId(uid);
+  for (const id of ids) {
+    await storage.runTransaction(async tx => {
+      const [account, current] = await Promise.all([
+        tx.get(userDoc(uid)),
+        tx.get<StoredObservation>(observationPath(uid, id)),
+      ]);
+      if (!liveAccount(account) || !current) return;
+      if (current.source !== 'behavior' || current.kind !== 'outcome' || current.review !== 'confirmed') return;
+      tx.set(observationPath(uid, id), { ...current, review: 'dismissed', reviewedAt: at });
+    });
+  }
+}
+
+/**
  * Writes the one content-free marker for a re-added commitment. The account
  * fence, the exact matched outcome and create-if-absent decision are one
  * transaction so a purge, dismissal or concurrent scan cannot leave a stale

@@ -351,6 +351,18 @@ export type Delete = {
   now: string;
 };
 
+/**
+ * «تراجع» after done or drop (QA v3 V3-F12-01): the reverse of Complete and
+ * Drop. A completed or dropped-on-purpose commitment becomes active again.
+ * Never the reverse of Delete: a deletion leaves every list and history entry
+ * (CA2.3), and the undo of a done must not be a way to bring one back.
+ */
+export type Reopen = {
+  type: 'Reopen';
+  commitmentId: string;
+  now: string;
+};
+
 export type Deprioritize = {
   type: 'Deprioritize';
   commitmentId: string;
@@ -415,6 +427,7 @@ export type Command =
   | Postpone
   | Drop
   | Delete
+  | Reopen
   | Deprioritize
   | UpdateCommitment
   | ReminderTriggered
@@ -958,6 +971,48 @@ export function applyCommand(state: DomainState, command: Command): StateTransit
       sideEffects.push({ type: 'cancel_reminders', commitmentId: commitment.id });
       sideEffects.push({ type: 'cancel_escalation', commitmentId: commitment.id });
       events.push(makeEvent('commitment_deleted', command.now, commitment.id));
+      didChange = true;
+      break;
+    }
+
+    case 'Reopen': {
+      const commitment = requireCommitment(newState, command.commitmentId);
+      ensureCommitmentStatus(commitment, ['completed', 'dropped'], command.type);
+      // Drop is allowed on a draft, so a dropped item may never have been
+      // confirmed. Reopen gives back what the person had: only an item that
+      // was confirmed (ConfirmCommitment is the one way into `active`, and it
+      // stamps confirmedAt) comes back as active. Anything else would skip
+      // the confirm the product promises.
+      if (!commitment.confirmedAt) {
+        throw new InvalidStateTransitionError(
+          `${command.type} is not allowed for commitment ${commitment.id}: it was never confirmed`
+        );
+      }
+      // Said on the event, so a counter can take back exactly the done or
+      // drop this reopen cancels (review of #904): its kind, and its instant,
+      // which is the `at` of the event that closed it. Matching on the
+      // instant, not on order, holds when a second done lands in the same
+      // millisecond as the reopen.
+      const reopenedFrom = commitment.status;
+      const closedAt = reopenedFrom === 'completed' ? commitment.completedAt : commitment.droppedAt;
+      commitment.status = 'active';
+      // Known about, not new: it was the person's own done or drop.
+      commitment.currentAckState = 'aware';
+      commitment.completedAt = null;
+      commitment.droppedAt = null;
+      commitment.postponedUntil = null;
+      commitment.updatedAt = command.now;
+      // Complete and Drop cancelled every open reminder. The one still ahead
+      // is scheduled again, under its own id for this reopen; one whose time
+      // went by while the item was closed is not fired late.
+      const remindAt = commitment.timeSpec.remindAt;
+      if (remindAt && Date.parse(remindAt) > Date.parse(command.now)) {
+        const reminderId = `rem_${commitment.id}_reopened_${Date.parse(command.now)}`;
+        addReminder(newState, commitment.id, { id: reminderId, reminderType: 'check_in', scheduledFor: remindAt, requiresAction: true }, command.now);
+        sideEffects.push({ type: 'schedule_reminder', reminderId, runAt: remindAt });
+      }
+      ensureEscalationState(newState, commitment.id).status = 'none';
+      events.push(makeEvent('commitment_reopened', command.now, commitment.id, { from: reopenedFrom, closedAt }));
       didChange = true;
       break;
     }

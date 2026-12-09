@@ -21,6 +21,7 @@ import {
 } from '../../lib/services/activity/weeklySummary.ts';
 import { advanceActivityStats, emptyActivityStats } from '../../lib/services/activity/activityStats.ts';
 import type { DomainEventRecord } from '../../lib/services/mobile/eventLog.ts';
+import { applyCommand, type Command, type DomainEvent, type DomainState } from '../../src/domain/stateMachine.ts';
 
 const ZONE = 'Asia/Jerusalem';
 
@@ -256,4 +257,104 @@ test('the counter only ever moves forward, and a first date never moves later', 
     { id: 'c', type: 'escalation_delivered', at: '2026-09-15T09:00:00.000Z', aggregateId: 'c1', payload: {} },
   ]);
   assert.equal(unchanged, stats);
+});
+
+/**
+ * Review of #904: «استرجاع» after a done that was already sent reopens the
+ * commitment. Without netting it out, done → reopen → done counted two
+ * completions toward the Moments and the week.
+ */
+function domainEvents(commands: Command[]): DomainEvent[] {
+  let state: DomainState = { commitments: {}, reminders: {}, escalationStates: {} };
+  const events: DomainEvent[] = [];
+  for (const command of commands) {
+    const result = applyCommand(state, command);
+    state = result.newState;
+    events.push(...result.events);
+  }
+  return events;
+}
+
+function created(id: string, at: string): Command[] {
+  return [
+    { type: 'CreateDraft', now: at, commitment: { id, kind: 'task', title: id, timeSpec: { kind: 'due_by', dueAt: '2026-09-20T09:00:00.000Z', timezone: 'UTC' } } },
+    { type: 'ConfirmCommitment', commitmentId: id, now: at },
+  ];
+}
+
+test('a done taken back and done again is one completion, not two', () => {
+  const events = domainEvents([
+    ...created('c1', '2026-09-14T08:00:00.000Z'),
+    { type: 'Complete', commitmentId: 'c1', now: '2026-09-14T09:00:00.000Z' },
+    { type: 'Reopen', commitmentId: 'c1', now: '2026-09-14T09:00:10.000Z' },
+    { type: 'Complete', commitmentId: 'c1', now: '2026-09-14T10:00:00.000Z' },
+  ]);
+  assert.equal(advanceActivityStats(emptyActivityStats(), events).doneTotal, 1);
+  // Across two transactions, as the routes write them.
+  const split = events.findIndex((event) => event.type === 'commitment_reopened');
+  const first = advanceActivityStats(emptyActivityStats(), events.slice(0, split));
+  assert.equal(advanceActivityStats(advanceActivityStats(first, [events[split]!]), events.slice(split + 1)).doneTotal, 1);
+});
+
+test('a drop taken back takes no completion away', () => {
+  const events = domainEvents([
+    ...created('c1', '2026-09-14T08:00:00.000Z'),
+    ...created('c2', '2026-09-14T08:00:00.000Z'),
+    { type: 'Complete', commitmentId: 'c1', now: '2026-09-14T09:00:00.000Z' },
+    { type: 'Drop', commitmentId: 'c2', now: '2026-09-14T09:10:00.000Z' },
+    { type: 'Reopen', commitmentId: 'c2', now: '2026-09-14T09:10:10.000Z' },
+  ]);
+  assert.equal(advanceActivityStats(emptyActivityStats(), events).doneTotal, 1);
+});
+
+test('the week counts a done taken back and done again once, and keeps it once', () => {
+  const window = weekWindow('2026-09-13', ZONE);
+  const events = domainEvents([
+    ...created('c1', '2026-09-14T06:00:00.000Z'),
+    { type: 'Complete', commitmentId: 'c1', now: '2026-09-14T07:00:00.000Z' },
+    { type: 'Reopen', commitmentId: 'c1', now: '2026-09-14T07:00:10.000Z' },
+    { type: 'Complete', commitmentId: 'c1', now: '2026-09-14T08:00:00.000Z' },
+  ]);
+  const summary = summariseWeek({
+    window,
+    timezone: ZONE,
+    commitmentsById: new Map([['c1', commitment('high', '2026-09-14T09:00:00.000Z')]]),
+    stats: NO_STATS,
+    // Newest first, as the activity service hands them over.
+    events: [...events].reverse(),
+  });
+  assert.deepEqual([summary.completedCount, summary.keptCount], [1, 1]);
+});
+
+test('a reopen at the very instant of its done still takes that done back', () => {
+  const window = weekWindow('2026-09-13', ZONE);
+  const events = domainEvents([
+    ...created('c1', '2026-09-14T06:00:00.000Z'),
+    { type: 'Complete', commitmentId: 'c1', now: '2026-09-14T07:00:00.000Z' },
+    { type: 'Reopen', commitmentId: 'c1', now: '2026-09-14T07:00:00.000Z' },
+  ]);
+  const summary = summariseWeek({
+    window, timezone: ZONE, stats: NO_STATS,
+    commitmentsById: new Map([['c1', commitment('high', '2026-09-14T09:00:00.000Z')]]),
+    events: [...events].reverse(),
+  });
+  assert.equal(summary.completedCount, 0);
+});
+
+test('done, taken back and done again in one instant is one completion', () => {
+  const window = weekWindow('2026-09-13', ZONE);
+  const at = '2026-09-14T07:00:00.000Z';
+  const events = domainEvents([
+    ...created('c1', '2026-09-14T06:00:00.000Z'),
+    { type: 'Complete', commitmentId: 'c1', now: at },
+    { type: 'Reopen', commitmentId: 'c1', now: at },
+    { type: 'Complete', commitmentId: 'c1', now: at },
+  ]);
+  assert.equal(advanceActivityStats(emptyActivityStats(), events).doneTotal, 1);
+  const summary = summariseWeek({
+    window, timezone: ZONE, stats: NO_STATS,
+    commitmentsById: new Map([['c1', commitment('high', '2026-09-14T09:00:00.000Z')]]),
+    events: [...events].reverse(),
+  });
+  assert.equal(summary.completedCount, 1);
 });

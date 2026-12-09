@@ -17,6 +17,17 @@ import { IntelligencePanel } from '../../goals/IntelligencePanel';
 import { Root } from '../../../Root';
 import { useApp } from '../../../state/AppContext';
 
+/*
+ * The accept's «استرجاع» window is sent at once here: these cases are about
+ * what the plan screen does with the server's answer. The window itself is
+ * planAcceptUndo.test.tsx's (QA v3 V3-F14-05).
+ */
+jest.mock('../../../state/undoWindow', () => {
+  const actual = jest.requireActual('../../../state/undoWindow') as typeof import('../../../state/undoWindow');
+  return { ...actual, deferWithUndo: (commit: () => unknown) => { void commit(); return () => false; } };
+});
+
+
 jest.mock('expo-localization', () => ({
   getCalendars: jest.fn(() => [{ timeZone: 'Asia/Jerusalem' }]),
   getLocales: jest.fn(() => [{ languageCode: 'en', languageTag: 'en-US', textDirection: 'ltr' }]),
@@ -302,7 +313,7 @@ describe('M5b-2a inspection fixes', () => {
     await waitFor(() => expect(screen.queryByTestId(`memory-screen-focused-${BASIS_ID}`)).not.toBeNull());
     await fireEvent.press(screen.getByText('Cancel'));
     await fireEvent.press(screen.getByTestId(`memory-screen-delete-${BASIS_ID}`));
-    expect(screen.queryByTestId('memory-undo-bar')).not.toBeNull();
+    expect(screen.queryByTestId('toast-undo-button')).not.toBeNull();
     leaving = true;
     await fireEvent.press(screen.getByTestId('header-back'));
     await waitFor(() => expect(screen.queryByTestId('plan-why')).not.toBeNull());
@@ -411,7 +422,7 @@ describe('M5b-2a inspection fixes', () => {
     await waitFor(() => expect(screen.queryByTestId(`memory-screen-focused-${BASIS_ID}`)).not.toBeNull());
     await fireEvent.press(screen.getByText('Cancel'));
     await fireEvent.press(screen.getByTestId(`memory-screen-delete-${BASIS_ID}`));
-    await fireEvent.press(screen.getByTestId('memory-undo'));
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
     await fireEvent.press(screen.getByTestId('header-back'));
     await waitFor(() => expect(screen.queryByTestId('m5b-plan-memory-basis')).not.toBeNull());
     expect(harness.server.matching('DELETE', new RegExp(`^/api/mobile/memory/${BASIS_ID}$`)).length).toBe(0);

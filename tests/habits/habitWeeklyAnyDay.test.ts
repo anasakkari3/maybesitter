@@ -27,6 +27,7 @@ import {
   type HabitServices,
 } from '../../lib/services/habits/habitService.ts';
 import { materializeHabitOccurrences } from '../../lib/habits/materialize.ts';
+import { planAnyDay } from '../../lib/habits/weeklyAnyDay.ts';
 import { buildHabitPlanningRequest } from '../../lib/services/habits/habitPlanningAdapter.ts';
 import { habitInput } from './habitSupport.ts';
 import { seedLiveAccount } from '../support/liveAccount.ts';
@@ -396,6 +397,23 @@ test('V3-F23-02 undoing an off-day «تمّت» that took no day (none left open
     assert.equal(await stateOf(id(habitId, SUN)), undefined, 'a Sunday the cadence never asked for stayed stored');
     assert.equal(await stateOf(id(habitId, MON)), 'completed');
     assert.equal(await stateOf(id(habitId, SAT)), 'pending');
+  } finally {
+    restore();
+  }
+});
+
+// Review of #904 (V3-F22-09): a goal plan's habit that begins next week must
+// not offer an off-day «تمّت» this week, nor count a week it is not in yet.
+test('a habit that begins next week offers no off day before it begins, and does from its first day', async () => {
+  const restore = await setup();
+  try {
+    const { habit } = await createHabitWithOccurrences(services, habitInput({ scopeId: USER, recoveryPolicy: 'skip' }), '2026-11-16T06:00:00.000Z', MON);
+    const later = { ...habit, startsOn: NEXT_MON };
+    assert.equal(planAnyDay(later, [], TUE).kind, 'not_applicable');
+    assert.equal(planAnyDay(later, [], SUN).kind, 'not_applicable');
+    assert.notEqual(planAnyDay(later, [], NEXT_MON).kind, 'not_applicable');
+    // The same habit with no start date does offer Tuesday: the guard is what refuses it.
+    assert.notEqual(planAnyDay(habit, [], TUE).kind, 'not_applicable');
   } finally {
     restore();
   }

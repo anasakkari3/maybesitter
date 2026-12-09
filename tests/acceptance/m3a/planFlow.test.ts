@@ -11,9 +11,10 @@ import assert from 'node:assert/strict';
 import { COMMITMENTS, GOAL_GRAPH_LINKS, GOAL_PLAN_OUTCOMES, HABITS, HABIT_OCCURRENCES } from '../../../lib/storage/paths.ts';
 import {
   OTHER, TODAY, TZ, USER, addBusy, addDays, approve, approved, at, call, choose, commitments, confirm, draftOf,
-  edit, generate, key, loadCalendar, overlaps, rows, setup, stepByTitle, stepTimes, weeksPlan,
+  edit, generate, key, loadCalendar, overlaps, route, rows, setup, stepByTitle, stepTimes, weeksPlan,
   type Plan, type Slot, type Times, type Weekly,
 } from './support.ts';
+import { tokenFor } from '../../support/fakeAuth.ts';
 
 const WALK = 'امشي نص ساعة'; // walk half an hour
 const SPORT = 'رياضة خفيفة'; // light exercise
@@ -543,6 +544,75 @@ test('RB-4 a replay keeps the phase-scoped habit occurrence rows unchanged', asy
     assert.equal(replay.body.receipt.replayed, true);
     const after = (await rows(HABIT_OCCURRENCES)).filter((row) => row.habitId === habitId);
     assert.deepEqual(after, before);
+  }, h);
+});
+
+/**
+ * What Today's habits block reads (GET /habits `today`) on a given local day.
+ * QA v3 V3-F22-06/09: a saved plan's habits belong on Today from the week the
+ * plan gives them, and not a day earlier.
+ */
+async function habitsOn(date: string, h: { setTime(iso: string): void }): Promise<{ today: string[]; items: Array<Record<string, any>> }> {
+  h.setTime(at(date, '06:00'));
+  const handler = await route('habits', 'GET');
+  const response = await handler(
+    new Request(`http://127.0.0.1:4321/api/mobile/habits?timezone=${encodeURIComponent(TZ)}`, { headers: new Headers({ authorization: `Bearer ${tokenFor(USER)}` }) }),
+    { params: Promise.resolve({}) },
+  );
+  const body = await response.json() as Record<string, any>;
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.today.localDate, date);
+  return { today: (body.today.occurrences as Array<Record<string, any>>).map((row) => row.habitId as string), items: body.items };
+}
+
+test('V3-F22-09 a habit planned from next week asks nothing on Today before its week, and does from it', async () => {
+  const h = await setup();
+  await within(async () => {
+    const { plan, times } = await approved(h.goalId);
+    const sportId = stepByTitle(plan, SPORT).stepId;
+    const weekly = stepTimes(times, sportId).weekly!;
+    const confirmed = await confirm(h.goalId, times);
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
+    const habitId = (confirmed.body.saved as Array<Record<string, any>>).find((saved) => saved.stepId === sportId)!.id as string;
+
+    // The same weekdays in the first week: nothing to mark done yet.
+    for (const date of weeklyDates(weekly, 1).filter((date) => date >= TODAY)) {
+      const { today } = await habitsOn(date, h);
+      assert.ok(!today.includes(habitId), `the week-2 habit asks for ${date}, a week early`);
+    }
+    // The habit says when it begins.
+    const { items } = await habitsOn(TODAY, h);
+    assert.equal(items.find((item) => item.habitId === habitId)?.startsOn, addDays(TODAY, 7));
+    // From its own week it is on Today.
+    const { today } = await habitsOn(weeklyDates(weekly, 2)[0]!, h);
+    assert.ok(today.includes(habitId), 'the week-2 habit is missing from its own week');
+  }, h);
+});
+
+// A guard, not a red-first test: this passes on main without the startsOn
+// change. The server already wrote a week-1 plan habit on its weekdays; the
+// device report (habit only under «My things») did not reproduce at the API.
+// It keeps the startsOn change from pushing a week-1 habit later or giving it
+// a start date. The week-2 case, which did fail first, is V3-F22-09 above.
+test('V3-F22-06 a habit planned for this week is on Today on each of its weekdays and on no other day', async () => {
+  const h = await setup();
+  await within(async () => {
+    const answer = weeksPlan();
+    answer.steps[0] = { ...answer.steps[0]!, kind: 'habit', rhythm: { timesPerWeek: 3, timeOfDay: 'morning' } };
+    h.answer(answer);
+    const { plan, times } = await approved(h.goalId);
+    const habitStepId = stepByTitle(plan, WALK).stepId;
+    const weekly = stepTimes(times, habitStepId).weekly!;
+    const confirmed = await confirm(h.goalId, times);
+    assert.equal(confirmed.status, 200, JSON.stringify(confirmed.body));
+    const habitId = (confirmed.body.saved as Array<Record<string, any>>).find((saved) => saved.stepId === habitStepId)!.id as string;
+    const planned = weeklyDates(weekly, 1);
+    for (const date of weekDates(1)) {
+      const { today } = await habitsOn(date, h);
+      assert.equal(today.includes(habitId), planned.includes(date), `the week-1 habit on ${date}`);
+    }
+    const { items } = await habitsOn(TODAY, h);
+    assert.equal(items.find((item) => item.habitId === habitId)?.startsOn, undefined);
   }, h);
 });
 

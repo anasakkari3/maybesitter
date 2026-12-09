@@ -21,6 +21,7 @@ import type { Commitment } from '../../api/schemas/common';
 import { SearchServerLine } from './SearchServerLine';
 import { isAwayUntilRevisit } from '../seeds/seedDisplay';
 import { useCommitmentMatches } from './useSearch';
+import { useHiddenGoals } from '../goals/goalDelete';
 
 /** Seeds that are still something the person is weighing up. */
 const LIVE_SEED = new Set(['open', 'snoozed', 'waiting']);
@@ -53,7 +54,9 @@ export function ThingsScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: 
   const timed = active.filter(({ view }) => view.shownAt !== null).length;
   const commitmentsLoaded = today.data !== undefined && upcoming.data !== undefined;
 
-  const goals = memory.data?.items.filter(item => item.kind === 'goal') ?? [];
+  // A goal whose delete is in its undo window is already gone (V3-F22-12).
+  const hiddenGoals = useHiddenGoals();
+  const goals = memory.data?.items.filter(item => item.kind === 'goal' && !hiddenGoals.has(item.id)) ?? [];
   const habitItems = (habits.data ?? []).filter(habit => habit.status !== 'archived');
   // An idea snoozed to a later time is away until then, as on its own list (CA5.6).
   const seedItems = (seeds.data?.items ?? [])

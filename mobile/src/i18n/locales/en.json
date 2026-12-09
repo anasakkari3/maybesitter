@@ -2336,5 +2336,19 @@
   "rsUndoHint": "You can put it back as it was for 24 hours.",
   "rsUndone": "Back as it was.",
   "rsLineOtherTimeMixed": "Missed more than once, so we're trying a different time: the {to}.",
-  "rsDecline": "No, thanks"
+  "rsDecline": "No, thanks",
+  "toastPostponedTo": "Moved to {when}.",
+  "toastStarted": "We'll mark it as started.",
+  "toastGoalDeleted": "Goal deleted.",
+  "goalEdit": "Edit",
+  "goalStop": "Stop this goal",
+  "goalDeleteTitle": "Delete this goal?",
+  "goalDeleteGoes": "These go with it:",
+  "goalDeleteNothing": "Nothing else is linked to it.",
+  "goalDeleteDoneStays": "Steps you finished stay in your history.",
+  "goalDeleteConfirm": "Delete goal",
+  "goalDeleteKeepHabits": "Delete, keep the habits",
+  "goalDeadline": "Deadline: {date}",
+  "goalDeleteLoading": "Checking what goes with this goal…",
+  "goalDeleteLoadFailed": "We couldn't check what goes with this goal. Nothing was deleted."
 }

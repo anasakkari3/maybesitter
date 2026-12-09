@@ -146,13 +146,13 @@ name: What MaybeSitter remembers, added, edited and forgotten
       - tapOn:
           id: 'memory-screen-delete-mem_.*'
       - assertVisible:
-          id: 'memory-undo-bar'
+          id: 'toast-undo-button'
       - assertNotVisible: 'يوم الأربعا'
       - tapOn:
-          id: 'memory-undo'
+          id: 'toast-undo-button'
       - assertVisible: 'يوم الأربعا'
       - assertNotVisible:
-          id: 'memory-undo-bar'
+          id: 'toast-undo-button'
 
       - tapOn: 'رجوع'
       - assertVisible: 'ما يعرفه MaybeSitter'

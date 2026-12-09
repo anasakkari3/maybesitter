@@ -103,6 +103,9 @@ export function demandDates(habit: HabitDefinition, horizon: HabitHorizon): read
   if (habit.status !== 'active') return Object.freeze([]);
 
   const offsets = canonicalWeekOffsets(habit);
+  // Nothing before the habit begins (V3-F22-09): a week-2 habit of a goal
+  // plan is not asked for in week 1, whatever its weekdays.
+  const startsDays = habit.startsOn ? toCivilDays(habit.startsOn) : fromDays;
   const dates: string[] = [];
   // Walk whole weeks and filter, rather than walking days and testing each:
   // the week is the unit the offsets are defined against, so a horizon that
@@ -111,7 +114,7 @@ export function demandDates(habit: HabitDefinition, horizon: HabitHorizon): read
   for (let weekStart: CivilDays = periodStartOf(fromDays); weekStart <= toDays; weekStart += 7) {
     for (const offset of offsets) {
       const day = weekStart + offset;
-      if (day >= fromDays && day <= toDays) dates.push(fromCivilDays(day));
+      if (day >= fromDays && day >= startsDays && day <= toDays) dates.push(fromCivilDays(day));
     }
   }
   dates.sort();

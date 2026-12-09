@@ -869,12 +869,28 @@ export async function deleteCommitment(
   return commitment;
 }
 
+/**
+ * «تراجع» after a done or a drop that was already sent (QA v3 V3-F12-01): the
+ * commitment is active again. A deleted one is refused (409), never revived.
+ */
+export async function reopenCommitment(
+  id: string,
+  now: Date = new Date(),
+  options: CommitmentMutationOptions = {},
+): Promise<Commitment> {
+  const command: Command = { type: 'Reopen', commitmentId: id, now: now.toISOString() };
+  await applyCommitmentCommand(id, command, options, 'Could not reopen commitment');
+  const commitment = await getCommitment(id, options);
+  if (!commitment) throw new Error('Commitment not found');
+  return commitment;
+}
+
 /** Deleted (`archived`): no screen reads it again, Details included. */
 export function isDeletedCommitment(commitment: Pick<Commitment, 'status'>): boolean {
   return commitment.status === 'archived';
 }
 
-export type CommitmentActionName = 'complete' | 'postpone' | 'cancel' | 'aware';
+export type CommitmentActionName = 'complete' | 'postpone' | 'cancel' | 'aware' | 'reopen';
 
 /** The notification's Later default (mobile `DEFAULT_DEFER_MS`), applied to a late-arriving tap. */
 export const LATE_TAP_DEFER_MS = 60 * 60 * 1000;
@@ -913,7 +929,9 @@ export async function applyCommitmentAction(
         ? await postponeCommitment(id, input.postponedUntil, now, scope)
         : action === 'cancel'
           ? await dropCommitment(id, now, scope)
-          : await acknowledgeReminder(id, now, scope);
+          : action === 'reopen'
+            ? await reopenCommitment(id, now, scope)
+            : await acknowledgeReminder(id, now, scope);
     return { commitment, replayed: false };
   }
 
@@ -954,6 +972,7 @@ function commandFor(
   if (action === 'complete') return { type: 'Complete', commitmentId: id, now: now.toISOString() };
   if (action === 'cancel') return { type: 'Drop', commitmentId: id, now: now.toISOString() };
   if (action === 'aware') return { type: 'MarkAware', commitmentId: id, now: now.toISOString(), source: 'reminder' };
+  if (action === 'reopen') return { type: 'Reopen', commitmentId: id, now: now.toISOString() };
   let parsed = parseIsoInstant(postponedUntil, 'postponedUntil');
   if (isPastOrNow(parsed, now)) {
     // A Later pressed offline and delivered after its own instant (#200). The

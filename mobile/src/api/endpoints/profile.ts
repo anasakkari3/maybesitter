@@ -96,9 +96,13 @@ export function patchMemory(id: string, content: string, options: { asUid?: stri
   });
 }
 
-/** Removes the fact and every record in its supersession chain. Irreversible. */
-export function deleteMemory(id: string, options: { asUid?: string } = {}) {
-  return apiRequest('DELETE', `/api/mobile/memory/${encodeURIComponent(id)}`, {
+/**
+ * Removes the fact and every record in its supersession chain. Irreversible.
+ * A goal takes its plan's open steps and habits with it; `keepHabits` keeps
+ * the habits (QA v3 V3-F22-12).
+ */
+export function deleteMemory(id: string, options: { asUid?: string; keepHabits?: boolean } = {}) {
+  return apiRequest('DELETE', `/api/mobile/memory/${encodeURIComponent(id)}${options.keepHabits ? '?keepHabits=true' : ''}`, {
     schema: memoryDeletedSchema,
     ...(options.asUid !== undefined ? { asUid: options.asUid } : {}),
   });

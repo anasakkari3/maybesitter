@@ -17,6 +17,7 @@ import { LiveRegion } from '../ui/liveRegion';
 import { useAnnounceOnIos } from '../ui/announce';
 import { POSTPONE_PRESETS, isPostponable, postponePresetLabels, postponeTo, type PostponePreset } from '../features/commitments/postpone';
 import { buildTimePatch } from '../features/commitments/timePatch';
+import { useUndoableAction, whenLine } from '../features/commitments/useUndoableAction';
 import { instantForLocalDateTime, localDateTimeFor } from '../features/capture/localInstant';
 import type { CommitmentPatch } from '../api/endpoints/commitments';
 import type { Strings } from '../i18n/strings';
@@ -101,7 +102,9 @@ function PostponeSheet() {
         commitmentId={s.detailId}
         // The sheet closes, the details screen pops, and the line at the
         // bottom of the list says it moved (Round 2).
-        onMoved={() => { actions.closeSheet(); actions.back(); actions.toast(t.toastPostponed); }}
+        // The sheet closes and the details screen pops at the press; the line
+        // at the bottom says the new time and offers «استرجاع» (QA v3 V3-F11-02).
+        onMoved={() => { actions.closeSheet(); actions.back(); }}
       />
     </View>
   );
@@ -117,11 +120,11 @@ export function PostponeSheetFor({ commitmentId, title, onClose, onMoved }: {
   /** After the move landed, before the sheet closes (lane E3: the question's item is answered). */
   onMoved?: (() => void) | undefined;
 }) {
-  const { t, actions } = useApp();
+  const { t } = useApp();
   return (
     <BottomSheet visible={commitmentId !== null} onClose={onClose} testID="postpone-sheet">
       <SheetHeader title={t.postponeTitle} icon="clock" onClose={onClose} closeTestID="postpone-sheet-close" />
-      <PostponeChoices commitmentId={commitmentId} knownTitle={title} onMoved={() => { onMoved?.(); onClose(); actions.toast(t.toastPostponed); }} />
+      <PostponeChoices commitmentId={commitmentId} knownTitle={title} onMoved={() => { onMoved?.(); onClose(); }} />
     </BottomSheet>
   );
 }
@@ -132,9 +135,14 @@ function PostponeChoices({ commitmentId, knownTitle, onMoved }: {
   knownTitle?: string | undefined;
   onMoved: () => void;
 }) {
-  const { t, p, lang, scheme } = useApp();
+  const { t, p, lang, scheme, actions } = useApp();
   const timezone = useTimeZone();
   const act = useCommitmentAction();
+  // A preset or a custom time is held in the undo window like every other
+  // change (QA v3 V3-F11-02); with no signal it is sent now and a failure is
+  // said here, on the sheet.
+  const run = useUndoableAction();
+  const [sendError, setSendError] = useState<unknown>(null);
   const now = new Date();
   const smart = useSmartPostpone(commitmentId);
   const fetchedTitle = useCommitment(commitmentId).data?.title;
@@ -162,12 +170,17 @@ function PostponeChoices({ commitmentId, knownTitle, onMoved }: {
   // The client's own refusal wins: it is about the time still on the wheel,
   // while `act.error` is about a request that has already gone. Derived rather
   // than stored, so switching language re-reads both in the new one.
-  const problem = pastTime ? t.editItemPast : act.error ? userFacingMessage(act.error, t) : null;
+  const failure = act.error ?? sendError;
+  const problem = pastTime ? t.editItemPast : failure ? userFacingMessage(failure, t) : null;
 
   const send = (until: string) => {
     if (!commitmentId) return;
     // The sheet says a failure itself (`problem` / `pickFailure`), marked at once.
-    act.mutate({ id: commitmentId, action: 'postpone', postponedUntil: until }, { onSuccess: onMoved, onError: markErrorShown });
+    setSendError(null);
+    run({ id: commitmentId, action: 'postpone', postponedUntil: until }, {
+      before: onMoved,
+      onOfflineError: (error) => { markErrorShown(error); setSendError(error); },
+    });
   };
 
   // A picked free time (M4b R3.2): the only write, re-checked by the server.
@@ -178,7 +191,9 @@ function PostponeChoices({ commitmentId, knownTitle, onMoved }: {
     smart.clearProblem();
     act.mutate(
       { id: commitmentId, action: 'postpone', postponedUntil: slot.startsAt, slotToken: slot.slotToken },
-      { onSuccess: onMoved, onError: (error) => { markErrorShown(error); if (error instanceof SlotRefusedError) smart.refused(error); } },
+      // Sent at once, not held: the server re-checks the free time at the tap
+      // and a refusal redraws fresh times here. The line says the new time.
+      { onSuccess: () => { onMoved(); actions.toast(fill(t.toastPostponedTo, { when: whenLine(slot.startsAt, lang, timezone) })); }, onError: (error) => { markErrorShown(error); if (error instanceof SlotRefusedError) smart.refused(error); } },
     );
   };
   const slotProblem = smart.problem === null ? null
@@ -187,7 +202,7 @@ function PostponeChoices({ commitmentId, knownTitle, onMoved }: {
         : title ? fill(t.zPostponeStale, { title: isolateAuto(title) }) : t.zPostponeTaken;
   // Any other failure of a picked time (network, timeout, server) is said too
   // (M4B-A-R2-016); a slot refusal's own line wins.
-  const pickFailure = !custom && slotProblem === null && act.error && !(act.error instanceof SlotRefusedError) ? userFacingMessage(act.error, t) : null;
+  const pickFailure = !custom && slotProblem === null && failure && !(failure instanceof SlotRefusedError) ? userFacingMessage(failure, t) : null;
   useAnnounceOnIos(slotProblem ?? pickFailure ?? (custom ? problem : null));
 
   const choose = (preset: PostponePreset) => {
@@ -699,26 +714,35 @@ const LEVEL_LABEL = (t: Strings): Record<PriorityLevel, string> => ({
  * confirmation. Deleting names the commitment so the irreversible action is
  * unambiguous.
  *
- * On success the details screen pops and the line at the bottom of the list
- * says what happened. Neither can be undone from here — the actions route has
- * no reopen and no undelete — so the line says only what happened.
+ * The details screen pops and the line at the bottom of the list says what
+ * happened. A drop offers «استرجاع» like «تمّت» (QA v3 V3-F12-01): it is held
+ * for the toast's five seconds, and reopened on the server if it was already
+ * sent. A deletion has no undelete, so its line says only what happened.
  */
 function ConfirmSheet({ intent }: { intent: 'drop' | 'delete' }) {
   const { s, t, p, actions } = useApp();
   const query = useCommitment(s.detailId);
-  const act = useCommitmentAction();
   const remove = useDeleteCommitment();
+  // A drop is held in the undo window like «تمّت» (QA v3 V3-F12-01).
+  const run = useUndoableAction();
+  const [dropError, setDropError] = useState<unknown>(null);
   const id = query.data?.id;
-  const pending = act.isPending || remove.isPending;
+  const pending = remove.isPending;
   // Said, and the dialog stays (A3 review): offline the press fails at once.
-  const failure = intent === 'drop' ? act.error : remove.error;
+  const failure = intent === 'drop' ? dropError : remove.error;
   const failed = failure && !pending ? userFacingMessage(failure, t) : null;
   useAnnounceOnIos(failed);
 
   const after = (message: string) => { actions.closeSheet(); actions.back(); actions.toast(message); };
   const confirm = () => {
     if (!id) return;
-    if (intent === 'drop') act.mutate({ id, action: 'cancel' }, { onSuccess: () => after(t.toastDrop), onError: markErrorShown });
+    if (intent === 'drop') {
+      setDropError(null);
+      run({ id, action: 'cancel' }, {
+        before: () => { actions.closeSheet(); actions.back(); },
+        onOfflineError: (error) => { markErrorShown(error); setDropError(error); },
+      });
+    }
     else remove.mutate(id, { onSuccess: () => after(t.toastDeleted), onError: markErrorShown });
   };
 

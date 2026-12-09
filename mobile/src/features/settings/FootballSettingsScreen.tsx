@@ -102,10 +102,16 @@ export function FootballSettingsScreen({ onBack }: { onBack: () => void }) {
       return next;
     });
     setSettingAside((current) => new Set(current).add(commitmentId));
-    const undo = deferWithUndo(() => dismiss.mutateAsync(commitmentId).catch((error: unknown) => {
-      if (!(error instanceof AccountChangedError)) restore();
-    }));
-    actions.toast(t.footballDismissedToast, () => { if (undo()) restore(); });
+    let toastId: number | null = null;
+    const undo = deferWithUndo(() => {
+      // Sent (the window closed, or the app went to the background): there
+      // is nothing left to take back, so its «استرجاع» goes (review of #904).
+      if (toastId !== null) actions.dismissToast(toastId);
+      return dismiss.mutateAsync(commitmentId).catch((error: unknown) => {
+        if (!(error instanceof AccountChangedError)) restore();
+      });
+    });
+    toastId = actions.toast(t.footballDismissedToast, () => { if (undo()) restore(); });
   }, [actions, dismiss, t.footballDismissedToast]);
   // 409: the match was completed elsewhere, or is gone (CXA11.3).
   const dismissFailure = dismiss.error instanceof ConflictError ? t.footballDismissGone

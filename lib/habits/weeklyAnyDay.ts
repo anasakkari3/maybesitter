@@ -120,6 +120,8 @@ function weekTarget(habit: HabitDefinition, today: string): number {
 
 export function planAnyDay(habit: HabitDefinition, stored: readonly HabitOccurrence[], today: string): AnyDayPlan {
   if (!countsOnAnyDay(habit)) return { kind: 'not_applicable' };
+  // A habit that has not begun counts no day yet (V3-F22-09).
+  if (habit.startsOn && today < habit.startsOn) return { kind: 'not_applicable' };
   const rows = weekRows(habit, stored, today);
   const tally: WeekTally = {
     habitId: habit.habitId,

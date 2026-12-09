@@ -83,8 +83,10 @@ export async function DELETE(request: Request, context: RouteContext) {
   if (disabled && resolveModuleRuntime('goalPlan').mode !== 'enabled') return disabled;
 
   const { id } = await context.params;
+  // «حذف مع إبقاء العادات» (V3-F22-12): a goal's habits stay when asked.
+  const keepHabits = new URL(request.url).searchParams.get('keepHabits') === 'true';
   try {
-    const deleted = await deleteMemory(user.uid, id, new Date().toISOString());
+    const deleted = await deleteMemory(user.uid, id, new Date().toISOString(), { keepHabits });
     return Response.json({ success: true, deleted });
   } catch (error) {
     if (error instanceof MemoryNotFoundError) return notFound();
