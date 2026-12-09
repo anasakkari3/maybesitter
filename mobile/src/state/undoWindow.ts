@@ -1,11 +1,19 @@
 /**
  * The undo window (CA11.2, CX3.1; owner decision 2026-11-19).
  *
- * An action offered with «رجّعها» is held here for the toast's few seconds and
- * only then sent. «رجّعها» cancels it before anything reaches the server, so
- * there is no server-side reversal to make safe: no new transition, no second
- * write to race, and the account isolation and replay guards of the route the
- * action finally calls are the ones that already hold.
+ * An action offered with «استرجاع» is held here for the toast's few seconds
+ * and only then sent. «استرجاع» inside the window cancels it before anything
+ * reaches the server: nothing to reverse, and the account isolation and
+ * replay guards of the route the action finally calls are the ones that hold.
+ *
+ * Once the window has let it go (the app went to the background), there is a
+ * server-side reversal for a done or a drop only: the `reopen` action (QA v3
+ * V3-F12-01), sent after the first send has landed, never beside it
+ * (`useUndoableAction`). Every other held action — a postpone, a start, a
+ * plan accepted, a goal deleted, a football match dismissed — takes its
+ * «استرجاع» off the toast when it is sent, since there is nothing left to
+ * take back. The memory screen holds its row deletes with its own timer and
+ * does the same when it sends one.
  *
  * Bounded both ways. The window is the toast's own length, and when the app
  * goes to the background everything pending is sent at once, so a person who

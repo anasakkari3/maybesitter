@@ -685,12 +685,16 @@ export async function applyCaptureKindsToProposal(
       const title = 'summary' in candidate ? candidate.summary : candidate.title;
       if (captureKindTitleFits(title)) {
         const candidateId = 'seedItemId' in candidate ? candidate.seedItemId : candidate.itemId;
+        // The day a dated point said is the goal's deadline (QA v3 V3-F22-08):
+        // the card shows it, and a goal never asks for an hour.
+        const deadline = 'itemId' in candidate && candidate.resolvedDate ? candidate.resolvedDate : undefined;
         contract = {
           ...contract,
           items: contract.items.filter((item) => item.itemId !== candidateId),
           seeds: contract.seeds.filter((seed) => seed.seedItemId !== candidateId),
           goals: [...(contract.goals ?? []), {
             goalItemId: randomUUID(), pointId: capturePointId(candidate), title,
+            ...(deadline ? { deadline } : {}),
           }],
         };
         const commands = new Map(stored.commandsByItemId);
@@ -963,7 +967,29 @@ function buildCaptureHabit(
   return { habit, occurrences: materialized.created };
 }
 
-function buildCaptureGoalMemory(uid: string, proposalId: string, key: string, point: { pointId: string; title: string }, now: string, language: CaptureAppLocale): RuntimeMemoryRecord {
+/** «… by April 1, 2027»: a goal's words with the day it is due by (V3-F22-08). */
+const GOAL_DEADLINE: Readonly<Record<CaptureAppLocale, { locale: string; template: string }>> = {
+  ar: { locale: 'ar-u-nu-latn', template: '{title} بحلول {date}' },
+  en: { locale: 'en', template: '{title}, by {date}' },
+  he: { locale: 'he', template: '{title}, עד {date}' },
+};
+
+/**
+ * The goal as it is saved: its words, and the deadline the card showed. A
+ * goal is kept as one sentence, and the plan is read from that sentence, so
+ * the day goes into it rather than beside it — shown on the card and then
+ * lost is the failure this prevents.
+ */
+function goalContent(point: { title: string; deadline?: string }, language: CaptureAppLocale): string {
+  if (!point.deadline || !/^\d{4}-\d{2}-\d{2}$/.test(point.deadline)) return point.title;
+  const day = new Date(`${point.deadline}T12:00:00.000Z`);
+  if (Number.isNaN(day.getTime())) return point.title;
+  const style = GOAL_DEADLINE[language] ?? GOAL_DEADLINE.en;
+  const date = new Intl.DateTimeFormat(style.locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(day);
+  return style.template.replace('{title}', point.title).replace('{date}', date);
+}
+
+function buildCaptureGoalMemory(uid: string, proposalId: string, key: string, point: { pointId: string; title: string; deadline?: string }, now: string, language: CaptureAppLocale): RuntimeMemoryRecord {
   if (!captureKindTitleFits(point.title)) throw new Error('goal_invalid');
   const id = `mem_${createHash('sha256').update(`${uid}\0${key}\0${point.pointId}`).digest('hex')}`;
   return {
@@ -971,7 +997,7 @@ function buildCaptureGoalMemory(uid: string, proposalId: string, key: string, po
     id,
     scopeId: uid,
     kind: 'goal',
-    content: point.title,
+    content: goalContent(point, language),
     language,
     source: 'user_stated',
     confidence: 1,

@@ -11,6 +11,7 @@ import {
   useHabits,
   useIntelligenceDecided,
   useMemory,
+  usePatchMemory,
   useRegenerateGoalExecution,
   useUnlinkGoalNode,
 } from '../../api/queries';
@@ -37,6 +38,7 @@ import { currentGoalProgressPeriod } from './progressPeriod';
 import { IntelligencePanel } from './IntelligencePanel';
 import { ChatEntryButton, ChatEntryPlaceholder } from '../capture/ChatEntryButton';
 import { useCaptureKinds } from '../capture/useCaptureKinds';
+import { GoalDeleteSheet, useDeleteGoalWithUndo, useHiddenGoals } from './goalDelete';
 
 /** The refusals a purchase lifts. */
 const LOCKED_REASONS: ReadonlySet<string> = new Set(['not_entitled', 'budget_spent', 'free_cap_spent']);
@@ -65,7 +67,9 @@ export function GoalExecutionScreen() {
   const create = useCreateMemory();
   const kinds = useCaptureKinds();
   const [draft, setDraft] = React.useState('');
-  const goals = memory.data?.items.filter(item => item.kind === 'goal') ?? [];
+  // A goal whose delete is in its undo window is already gone from the list (V3-F22-12).
+  const hiddenGoals = useHiddenGoals();
+  const goals = memory.data?.items.filter(item => item.kind === 'goal' && !hiddenGoals.has(item.id)) ?? [];
   // The open goal is a step in the navigation history, not local state, so the
   // header back, the in-page back and Android's back all close it first (L6).
   const openGoal = s.goalId ? { id: s.goalId, title: goals.find(goal => goal.id === s.goalId)?.content ?? '' } : null;
@@ -124,7 +128,7 @@ export function GoalExecutionScreen() {
 }
 
 function GoalDetail({ goalId, title, onBack }: { goalId: string; title: string; onBack: () => void }) {
-  const { t, p, lang, actions, s } = useApp();
+  const { t, p, rtl, lang, actions, s } = useApp();
   const zone = useTimeZone();
   const period = React.useMemo(() => currentGoalProgressPeriod(new Date(), zone, lang), [lang, zone]);
   const replayEvent = useReplayEvent();
@@ -142,6 +146,11 @@ function GoalDetail({ goalId, title, onBack }: { goalId: string; title: string; 
   const planView = useGoalPlan(goalId);
   const pathOn = usePlanPathAvailable();
   const flow = useGoalPlanFlow();
+  // V3-F22-11: the goal's own page edits its words and stops it.
+  const patch = usePatchMemory();
+  const deleteGoal = useDeleteGoalWithUndo();
+  const [editing, setEditing] = React.useState<string | null>(null);
+  const [asking, setAsking] = React.useState(false);
   useClarityStage(flow.state.stage.kind === 'result' ? 'goal_saved'
     : flow.state.busy ? 'goal_generating'
       : flow.state.goalId ? 'goal_review' : 'goal_detail');
@@ -258,7 +267,52 @@ function GoalDetail({ goalId, title, onBack }: { goalId: string; title: string; 
 
   return <View style={{ gap: 16 }}>
     <Pill testID="goal-back-list" label={t.xGoalBackToGoals} kind="ghost" onPress={onBack} />
-    <Card style={{ gap: 8 }}><Txt role="section">{isolateAuto(title)}</Txt></Card>
+    <Card style={{ gap: 12 }}>
+      {editing === null ? <>
+        <Txt role="section">{isolateAuto(title)}</Txt>
+        <ProductActions>
+          <Pill testID="goal-edit" label={t.goalEdit} kind="outline" onPress={() => setEditing(title)} />
+          <Pill testID="goal-stop" label={t.goalStop} kind="warm" onPress={() => setAsking(true)} />
+        </ProductActions>
+      </> : <>
+        <TextInput
+          testID="goal-edit-input"
+          accessibilityLabel={t.goalEdit}
+          value={editing}
+          onChangeText={setEditing}
+          maxLength={200}
+          multiline
+          autoFocus
+          style={{ color: p.tx, backgroundColor: p.bg, padding: 14, minHeight: 60, borderRadius: 14, fontSize: 17, textAlign: rtl ? 'right' : 'left' }}
+        />
+        {patch.error ? <Txt role="supporting" color={p.wm}>{userFacingMessage(patch.error, t)}</Txt> : null}
+        <ProductActions>
+          <Pill testID="goal-edit-save" label={t.memorySave} disabled={patch.isPending || !editing.trim() || editing.trim() === title} onPress={() => {
+            patch.mutate({ id: goalId, content: editing.trim() }, {
+              onError: markErrorShown,
+              onSuccess: result => {
+                setEditing(null);
+                // An edit is stored as a new record with a new id; the page follows it.
+                const next = (result as { memory?: { id?: string } } | undefined)?.memory?.id;
+                if (next && next !== goalId) { actions.backToGoals(); actions.openGoal(next); }
+              },
+            });
+          }} />
+          <Pill testID="goal-edit-cancel" label={t.cancel} kind="ghost" onPress={() => setEditing(null)} />
+        </ProductActions>
+      </>}
+    </Card>
+    <GoalDeleteSheet
+      goalId={goalId}
+      title={title}
+      visible={asking}
+      onClose={() => setAsking(false)}
+      onConfirm={keepHabits => {
+        setAsking(false);
+        onBack();
+        deleteGoal(goalId, keepHabits);
+      }}
+    />
     <QueryBoundary isPending={query.isPending} error={query.error} onRetry={() => void query.refetch()}>
       {query.data ? <>
         {notice ? <NoticeCard notice={notice} /> : null}

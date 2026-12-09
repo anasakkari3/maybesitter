@@ -30,6 +30,17 @@ import * as planEndpoints from '../../../api/endpoints/plans';
 import * as trustEndpoints from '../../../api/endpoints/trust';
 import * as analyticsEndpoints from '../../../api/endpoints/analytics';
 
+/*
+ * The accept's «استرجاع» window is sent at once here: these cases are about
+ * what the plan screen does with the server's answer. The window itself is
+ * planAcceptUndo.test.tsx's (QA v3 V3-F14-05).
+ */
+jest.mock('../../../state/undoWindow', () => {
+  const actual = jest.requireActual('../../../state/undoWindow') as typeof import('../../../state/undoWindow');
+  return { ...actual, deferWithUndo: (commit: () => unknown) => { void commit(); return () => false; } };
+});
+
+
 /**
  * Today's plan on a device (UC-3.10b, #195).
  *

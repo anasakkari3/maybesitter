@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { screen } from '@testing-library/react-native';
+import { screen, waitFor } from '@testing-library/react-native';
 import * as habitEndpoints from '../../api/endpoints/habits';
 import * as profileEndpoints from '../../api/endpoints/profile';
 import * as seedEndpoints from '../../api/endpoints/seeds';
@@ -288,6 +288,12 @@ describe('M3b A5 confirm, receipt and recovery', () => {
 
     await screen.findByTestId(`memory-screen-item-${GOAL_ID}`);
     await press(`memory-screen-delete-${GOAL_ID}`);
+    // A goal's delete asks once first (QA v3 V3-F22-12).
+    await screen.findByTestId('goal-delete-confirm');
+    // Delete is pressable once the sheet has read what goes with the goal.
+    await waitFor(() => expect(screen.queryByTestId('goal-delete-loading')).toBeNull());
+    expect(screen.queryByTestId('goal-delete-load-failed')).toBeNull();
+    await press('goal-delete-confirm');
     expect(screen.queryByTestId(`memory-screen-item-${GOAL_ID}`)).toBeNull();
   });
 

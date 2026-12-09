@@ -136,6 +136,8 @@ export const captureGoalProposalSchema = z.object({
   goalItemId: z.string().min(1),
   pointId: z.string().min(1),
   title: kindTitleSchema,
+  /** The local day it is due by, `YYYY-MM-DD` (QA v3 V3-F22-08). A goal has no hour. */
+  deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 });
 export type CaptureGoalProposal = z.infer<typeof captureGoalProposalSchema>;
 

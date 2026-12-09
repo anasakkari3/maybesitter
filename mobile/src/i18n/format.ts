@@ -10,7 +10,7 @@ import { intlLocale, isRtl, type Locale } from './locale';
  */
 export type FormatOptions = { locale: Locale; timeZone: string };
 
-export type DateStyle = 'short' | 'weekday' | 'weekdayShort' | 'weekdayName' | 'dayNumber' | 'full';
+export type DateStyle = 'short' | 'weekday' | 'weekdayShort' | 'weekdayName' | 'dayNumber' | 'full' | 'dayMonthYear';
 
 const DATE_STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   short: { month: 'short', day: 'numeric' }, // MMM d
@@ -19,6 +19,7 @@ const DATE_STYLES: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   weekdayName: { weekday: 'long' }, // EEEE, for "the Sunday after"
   dayNumber: { day: 'numeric' }, // d, for the day circle
   full: { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }, // EEEE, MMMM d, yyyy
+  dayMonthYear: { month: 'long', day: 'numeric', year: 'numeric' }, // MMMM d, yyyy, for a goal's deadline
 };
 
 /**

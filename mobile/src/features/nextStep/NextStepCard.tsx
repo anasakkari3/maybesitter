@@ -6,7 +6,10 @@ import { useNextStep, useNextStepDecision } from '../../api/queries';
 import { useM5bOn } from '../m5b/capabilities';
 import { TodayEnergy } from '../m5b/energy';
 import { QueryBoundary } from '../../api/ui/QueryBoundary';
-import { ConflictError } from '../../api/errors';
+import { AccountChangedError, ConflictError } from '../../api/errors';
+import { onlineManager } from '@tanstack/react-query';
+import { deferWithUndo } from '../../state/undoWindow';
+import { useReopen } from '../commitments/useUndoableAction';
 import { markErrorShown, userFacingMessage } from '../../api/ui/userFacingMessage';
 import { LiveRegion } from '../../ui/liveRegion';
 import { useAnnounceOnIos } from '../../ui/announce';
@@ -54,7 +57,9 @@ import { canPrepareFor } from '../meetings/prepTargets';
  * card shows a «بلّشت فيها» tag and one button — done —
  * if the server offers it. The memory of "started" is this card's, keyed to
  * the proposal id; a new proposal starts fresh. The decision itself is in
- * the account's history either way.
+ * the account's history either way. Since QA v3 (V3-F09-01) the start is
+ * held in the undo window like every other change: the toast offers «استرجاع»
+ * for five seconds, and taken back, the card offers every answer again.
  *
  * ── One tap is one decision ──────────────────────────────────────
  *
@@ -77,11 +82,14 @@ export function NextStepCard({ lookup }: {
   /** Today's items by id, so the card can show the time and importance of the thing it names. */
   lookup?: ReadonlyMap<string, CommitmentView> | undefined;
 }) {
-  const { t, tr } = useApp();
+  const { t, tr, actions } = useApp();
   const p = useReferencePalette();
   const compact = useLayoutMode() !== 'normal';
   const query = useNextStep();
   const decide = useNextStepDecision();
+  const reopen = useReopen();
+  // «البدء بها» held in the undo window (QA v3 V3-F09-01): its «استرجاع».
+  const heldAccept = useRef<(() => boolean) | null>(null);
   const m5bOn = useM5bOn();
   const [showWhy, setShowWhy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -105,14 +113,59 @@ export function NextStepCard({ lookup }: {
     extra: { editedTitle?: string; deferUntil?: string } = {},
   ) => {
     if (!recommendation || inFlight.current) return;
-    inFlight.current = true;
     setStale(false);
     setFailed(null);
     const close = () => { setEditing(false); setDeferring(false); setMore(false); };
+    // Another answer inside a held start's window replaces it: started and
+    // then done, or put off, within seconds is the second answer only.
+    if (heldAccept.current?.()) setStartedProposal(null);
+    heldAccept.current = null;
+    if (decision === 'accept' && onlineManager.isOnline()) {
+      /*
+       * One undo pattern (owner decision A): the card shows started at once,
+       * the toast offers «استرجاع» for its five seconds, and accept is sent
+       * only when the window closes. Taken back, the card offers every
+       * answer again and nothing reached the server.
+       */
+      const proposal = recommendation;
+      setStartedProposal(proposal.proposalId);
+      close();
+      // Sent early — the app went to the background — the start has nothing
+      // left to take back: its «استرجاع» goes with the toast (review of #904).
+      let toastId: number | null = null;
+      const undo = deferWithUndo(() => {
+        if (toastId !== null) actions.dismissToast(toastId);
+        return decide.mutateAsync({ decision: 'accept', proposal }).catch((error: unknown) => {
+          if (error instanceof AccountChangedError) return;
+          setStartedProposal((current) => (current === proposal.proposalId ? null : current));
+          if (error instanceof ConflictError) { setStale(true); return; }
+          markErrorShown(error);
+          setFailed(error);
+        }).finally(() => { if (heldAccept.current === undo) heldAccept.current = null; });
+      });
+      heldAccept.current = undo;
+      toastId = actions.toast(t.toastStarted, () => {
+        if (undo()) setStartedProposal((current) => (current === proposal.proposalId ? null : current));
+        if (heldAccept.current === undo) heldAccept.current = null;
+      });
+      return;
+    }
+    inFlight.current = true;
+    const stepId = recommendation.primaryStep?.commitmentId;
+    // A preparation's done is about the preparation: the server never
+    // completes the event (`pilotService`), so there is nothing to reopen.
+    const preparing = recommendation.primaryStep?.purpose === 'prepare';
     decide.mutate(
       { decision, proposal: recommendation, ...extra },
       {
-        onSuccess: () => { if (decision === 'accept') setStartedProposal(recommendation.proposalId); close(); },
+        onSuccess: () => {
+          if (decision === 'accept') setStartedProposal(recommendation.proposalId);
+          // «تمّت بالفعل» says it is done, with «استرجاع» (QA v3 V3-F12-01): the
+          // decision already completed the commitment, so taking it back
+          // reopens it on the server.
+          if (decision === 'done' && stepId) actions.toast(t.toastDone, preparing ? undefined : reopen(stepId));
+          close();
+        },
         // A stale proposal is replaced by the refetched one, so its editor
         // goes. Any other failure (no signal) keeps the editor and the typed
         // words, and says why (A3 review).

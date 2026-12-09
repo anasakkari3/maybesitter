@@ -644,6 +644,12 @@ export interface CaptureGoalProposalContract {
   goalItemId: string;
   pointId: string;
   title: string;
+  /**
+   * The local day the goal is due by, `YYYY-MM-DD` (QA v3 V3-F22-08): the
+   * day a dated point said before it became a goal. A goal has no hour, so
+   * nothing asks for one. Absent when the person named no day.
+   */
+  deadline?: string;
 }
 
 export interface CaptureHabitPersistedContract {

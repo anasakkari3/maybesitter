@@ -63,6 +63,7 @@ import {
 } from '../../storage';
 import type { UserDocument } from '../../storage/userDocument';
 import { liveAccount, requireLiveAccount } from '../../account/accountLiveness';
+import { createHabitServices, removeHabitWithOccurrences } from '../habits/habitService';
 
 /**
  * The account deletion fence (#772), read first in every transaction here that
@@ -1041,14 +1042,18 @@ function commitmentCommands(step: InternalStep, entry: GoalPlanTimesStep, id: st
   return [{ ...draft, commitment: { ...draft.commitment, id, timeSpec } }, { type: 'ConfirmCommitment', commitmentId: id, now }];
 }
 
-function habitFor(uid: string, goalId: string, step: InternalStep, entry: GoalPlanTimesStep, id: string, now: string): HabitDefinition {
+function habitFor(uid: string, goalId: string, step: InternalStep, entry: GoalPlanTimesStep, id: string, now: string, anchor: { localDate: string }, weekIndex?: number): HabitDefinition {
   const weekly = 'weekly' in entry ? entry.weekly : null;
-  return buildHabitDefinition(id, parseHabitDefinitionInput({ scopeId: uid, title: step.title,
+  const habit = buildHabitDefinition(id, parseHabitDefinitionInput({ scopeId: uid, title: step.title,
     cadence: weekly ? { kind: 'weekdays', weekdays: weekly.weekdays }
       : { kind: 'weekly_count', count: step.rhythm?.timesPerWeek ?? 1 }, durationMinutes: step.durationMinutes,
     preferredWindows: weekly ? [{ start: weekly.start, end: weekly.end }] : [], flexibility: weekly ? 'protected_flexible' : 'flexible',
     recoveryPolicy: 'recover_within_period', source: 'goal_confirmed',
     confirmation: { confirmedByUserAt: now, sourceRef: goalId, acceptedSuggestedValues: true } }), now);
+  // A habit whose week is later begins then (QA v3 V3-F22-09): the same
+  // offset its occurrences are written from, so nothing earlier is asked for.
+  const offset = weekIndex === undefined ? phaseWeekOffset(step) : (weekIndex - 1) * 7;
+  return offset > 0 ? Object.freeze({ ...habit, startsOn: addCivilDays(anchor.localDate, offset) }) : habit;
 }
 
 function habitOccurrences(habit: HabitDefinition, step: InternalStep, entry: GoalPlanTimesStep, anchor: { localDate: string; timezone: string }, weekIndex?: number): Array<HabitOccurrence & { placement?: { startsAt: string; endsAt: string; origin: 'accepted' } }> {
@@ -1155,7 +1160,7 @@ export async function confirmGoalPlan(uid: string, goalId: string, planId: strin
         if (when.kind === 'slot') affectedDates.add(localDateOf(when.startsAt, times.anchor.timezone));
         plannedWrites += 1;
       } else {
-        const habit = habitFor(uid, goalId, step, entry, entityId, new Date().toISOString());
+        const habit = habitFor(uid, goalId, step, entry, entityId, new Date().toISOString(), times.anchor, times.weekIndex);
         const occurrences = habitOccurrences(habit, step, entry, times.anchor, times.weekIndex);
         tx.set(path(uid, HABITS, habit.habitId), habit);
         for (const occurrence of occurrences) { tx.set(path(uid, HABIT_OCCURRENCES, occurrence.occurrenceId), occurrence); affectedDates.add(occurrence.localDate); }
@@ -1460,6 +1465,48 @@ export async function markGoalLineageDeleting(uid: string, goalId: string, stora
     for (const row of aliases.filter((row) => row.data.lineageId === lineage.lineageId)) tx.set(path(uid, GOAL_LINEAGES, row.id), { ...row.data, state: 'deleting', updatedAt: now });
     tx.set(linePath(uid, goalId), { ...lineage, state: 'deleting', updatedAt: now });
   });
+}
+
+/** Statuses a goal's step can still be asked about; anything else is history. */
+const OPEN_STEP_STATUSES: ReadonlySet<string> = new Set(['draft', 'active', 'deferred', 'missed']);
+
+/**
+ * Deleting a goal takes the work its plan saved (QA v3 V3-F22-12): open steps
+ * leave Today through the Delete command, habits go with their occurrences
+ * unless the user chose to keep them. A step already done or dropped stays in
+ * history. Runs before the lineage delete, which takes the links with it.
+ */
+export async function retireGoalWork(
+  uid: string,
+  goalIds: readonly string[],
+  options: { keepHabits?: boolean },
+  storage = getStorage(),
+): Promise<void> {
+  const links = (await storage.list<GoalNodeLink>(userCol(uid, GOAL_GRAPH_LINKS))).map((row) => row.data)
+    .filter((link) => goalIds.includes(link.goalMemoryId) && link.state === 'linked' && Boolean(link.entityId));
+  const stepIds = links.filter((link) => link.entityKind === 'commitment').map((link) => link.entityId!);
+  if (stepIds.length > 0) {
+    const now = new Date().toISOString();
+    await storage.runTransaction(async (tx) => {
+      const [user, before] = await Promise.all([tx.get<UserDocument>(userDoc(uid)), loadDomainState(tx, uid)]);
+      if (!liveAccount(user)) return;
+      let candidate = before;
+      const events: DomainEvent[] = [];
+      for (const id of stepIds) {
+        const step = candidate.commitments[id];
+        if (!step || !OPEN_STEP_STATUSES.has(step.status)) continue;
+        const transition = applyCommand(candidate, { type: 'Delete', commitmentId: id, now });
+        candidate = transition.newState;
+        events.push(...transition.events);
+      }
+      if (events.length > 0) writeDomainDiff(tx, uid, before, candidate, events, user, now);
+    });
+  }
+  if (options.keepHabits) return;
+  const services = createHabitServices(storage);
+  for (const link of links.filter((entry) => entry.entityKind === 'habit')) {
+    await removeHabitWithOccurrences(services, uid, link.entityId!);
+  }
 }
 
 export async function deleteGoalPlanLineage(uid: string, goalIds: readonly string[], storage = getStorage()): Promise<void> {

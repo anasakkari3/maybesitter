@@ -1,7 +1,7 @@
 import type { DomainEvent } from '../../src/domain/stateMachine';
 import { getStorage, EVENTS, INTELLIGENCE_OBSERVATIONS, userCol, type StorageAdapter } from '../storage';
 import { loadDomainState } from '../services/mobile/participantState';
-import { putObservations, type StoredObservation } from './observationStore';
+import { putObservations, retractOutcomeObservations, type StoredObservation } from './observationStore';
 import { personalizationGrowthAllowed } from '../consents/personalizationConsentService';
 import { intelligenceEnabled } from './gate';
 import { COMMITMENT_OUTCOME_EVENT_TYPES, learnReadds } from './readd';
@@ -26,19 +26,25 @@ export async function learnFromCommitmentEvents(
 ): Promise<StoredObservation[]> {
   if (!(await personalizationGrowthAllowed(uid, { storage }))) return [];
   const rows = await storage.list<DomainEvent>(userCol(uid, EVENTS), { orderBy: { field: 'at', direction: 'desc' }, limit: 100 });
-  const outcomes = rows.map(row => row.data)
-    .filter(event => OUTCOME_TYPES.has(event.type) && event.id && Number.isFinite(Date.parse(event.at)));
-  if (outcomes.length === 0) return [];
+  const scanned = rows.map(row => row.data).filter(event => event.id && Number.isFinite(Date.parse(event.at)));
+  const considered = scanned.filter(event => OUTCOME_TYPES.has(event.type));
+  if (considered.length === 0) return [];
   // What is already recorded, read only as far back as the oldest outcome in
   // this scan: an outcome observation is stamped with its event's time, so
   // nothing older can be one of these. One field, so no composite index, and
   // the read stays the size of the scan window rather than of the account.
-  const oldest = outcomes.reduce((min, event) => event.at < min ? event.at : min, outcomes[0]!.at);
+  const oldest = considered.reduce((min, event) => event.at < min ? event.at : min, considered[0]!.at);
   const [state, recorded] = await Promise.all([
     loadDomainState(storage, uid),
     storage.list<StoredObservation>(userCol(uid, INTELLIGENCE_OBSERVATIONS), { where: [['observedAt', '>=', oldest]] }),
   ]);
   const seen = new Set(recorded.filter(row => row.data.source === 'behavior').map(row => row.data.sourceRef));
+  const cancelled = cancelledByReopen(scanned, seen);
+  const outcomes = considered.filter(event => !cancelled.has(event.id));
+  const retract = recorded.map(row => row.data)
+    .filter(row => row.source === 'behavior' && row.kind === 'outcome' && row.review === 'confirmed' && cancelled.has(row.sourceRef))
+    .map(row => row.id);
+  if (retract.length > 0) await retractOutcomeObservations(uid, retract, new Date().toISOString(), storage);
   const learned: StoredObservation[] = [];
   for (const event of outcomes) {
     if (seen.has(event.id)) continue;
@@ -53,6 +59,38 @@ export async function learnFromCommitmentEvents(
     }], storage));
   }
   return learned;
+}
+
+/**
+ * The completions and drops a `commitment_reopened` took back (review of
+ * #904): the one of its kind, on its commitment, at the instant it names
+ * (`closedAt`). «استرجاع» on a done says the done did not happen; the loop must
+ * not keep learning it, and done again is a new outcome of its own.
+ */
+function cancelledByReopen(events: readonly DomainEvent[], recorded: ReadonlySet<string>): Set<string> {
+  // One reopen takes back one event, even if two share its instant; then the
+  // one already recorded goes first, so a done again in that same instant is
+  // still learned and the one taken back is the one that was.
+  const reopened = new Map<string, number>();
+  for (const event of events) {
+    if (event.type !== 'commitment_reopened') continue;
+    const from = event.payload?.from;
+    const closedAt = event.payload?.closedAt;
+    const type = from === 'completed' ? 'commitment_completed' : from === 'dropped' ? 'commitment_dropped' : null;
+    if (!type || typeof closedAt !== 'string') continue;
+    const key = `${event.aggregateId}\0${type}\0${closedAt}`;
+    reopened.set(key, (reopened.get(key) ?? 0) + 1);
+  }
+  const cancelled = new Set<string>();
+  const candidates = [...events].sort((a, b) => Number(recorded.has(b.id)) - Number(recorded.has(a.id)));
+  for (const event of candidates) {
+    const key = `${event.aggregateId}\0${event.type}\0${event.at}`;
+    const left = reopened.get(key) ?? 0;
+    if (left === 0) continue;
+    reopened.set(key, left - 1);
+    cancelled.add(event.id);
+  }
+  return cancelled;
 }
 
 /**

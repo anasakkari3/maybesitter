@@ -3,7 +3,7 @@ import { AccessibilityInfo, View } from 'react-native';
 import type { CaptureGoalProposal, CaptureHabitProposal, CaptureSeedProposal, HabitCadence } from '../../api/schemas/capture';
 import { fill } from '../../i18n/strings';
 import { isolateAuto, ltr } from '../../i18n/bidi';
-import { formatRelativeDay, formatTime } from '../../i18n/format';
+import { formatDate, formatRelativeDay, formatTime } from '../../i18n/format';
 import { useTimeZone } from '../../i18n/timezone';
 import { useApp } from '../../state/AppContext';
 import { Btn, Pill, Txt } from '../../ui/primitives';
@@ -20,10 +20,12 @@ const REASK_FREQUENCY: HabitQuestion = { field: 'frequency', options: [1, 2, 3, 
  * and the words read as one unit; the selection is a checkbox on the card.
  * Nothing here writes: «احفظ» saves what is ticked, in one confirm.
  */
-function PointCard({ testID, kind, title, selected, disabled, disabledNote, onToggle, children }: {
+function PointCard({ testID, kind, title, detail, selected, disabled, disabledNote, onToggle, children }: {
   testID: string;
   kind: string;
   title: string;
+  /** One line under the words, said with them (a goal's deadline: V3-F22-08). */
+  detail?: { text: string; testID: string } | undefined;
   selected: boolean;
   disabled: boolean;
   /** Said and shown when the card cannot be saved yet (R4-002). */
@@ -38,7 +40,7 @@ function PointCard({ testID, kind, title, selected, disabled, disabledNote, onTo
         testID={testID}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: selected && !disabled, disabled }}
-        label={`${kind}: ${title}${disabledNote ? `. ${disabledNote}` : ''}`}
+        label={`${kind}: ${title}${detail ? `. ${detail.text}` : ''}${disabledNote ? `. ${disabledNote}` : ''}`}
         disabled={disabled}
         onPress={onToggle}
         scaleTo={0.98}
@@ -54,6 +56,7 @@ function PointCard({ testID, kind, title, selected, disabled, disabledNote, onTo
         <View style={{ flex: 1, gap: 4, alignItems: 'flex-start' }}>
           <Txt size={12} color={p.mu}>{kind}</Txt>
           <Txt size={15} lh={1.45}>{isolateAuto(title)}</Txt>
+          {detail ? <Txt size={13} color={p.mu} testID={detail.testID}>{detail.text}</Txt> : null}
         </View>
       </Btn>
       {children}
@@ -137,8 +140,14 @@ export function HabitProposalCard({ habit, selected, onToggle, onAnswer, busy, r
 
 /** «هدف»: saved by the confirm, then the plan is one tap away (M3b, 11). */
 export function GoalProposalCard({ goal, selected, onToggle }: { goal: CaptureGoalProposal; selected: boolean; onToggle(): void }) {
-  const { t } = useApp();
-  return <PointCard testID={`capture-goal-${goal.pointId}`} kind={t.xKindGoal} title={goal.title} selected={selected} disabled={false} onToggle={onToggle} />;
+  const { t, lang } = useApp();
+  // The day it is due by, in words (V3-F22-08). A goal has no hour: noon UTC
+  // names the same calendar day in every zone.
+  const deadline = goal.deadline
+    ? fill(t.goalDeadline, { date: isolateAuto(formatDate(new Date(`${goal.deadline}T12:00:00.000Z`), 'dayMonthYear', { locale: lang, timeZone: 'UTC' })) })
+    : null;
+  return <PointCard testID={`capture-goal-${goal.pointId}`} kind={t.xKindGoal} title={goal.title} selected={selected} disabled={false} onToggle={onToggle}
+    detail={deadline ? { text: deadline, testID: `capture-goal-deadline-${goal.pointId}` } : undefined} />;
 }
 
 /** «حطّها التزام {بكرا 18:00}» on a thought that carried a time (D3): one structured edit, nothing saved. */

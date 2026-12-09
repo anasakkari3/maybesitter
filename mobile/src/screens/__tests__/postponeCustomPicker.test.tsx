@@ -15,7 +15,8 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+import { act, render, screen, waitFor, fireEvent } from '@testing-library/react-native';
+import { flushPendingCommits } from '../../state/undoWindow';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
@@ -35,6 +36,12 @@ import en from '../../i18n/locales/en.json';
 import he from '../../i18n/locales/he.json';
 
 import * as commitmentEndpoints from '../../api/endpoints/commitments';
+
+/** Sends what the toast's «استرجاع» window holds (QA v3, owner decision A). */
+async function releaseHeld(): Promise<void> {
+  await act(async () => { await flushPendingCommits(); });
+}
+
 
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -231,6 +238,7 @@ describe('a custom time the user picked', () => {
     expect(String(screen.getByTestId('postpone-custom-time').props.children)).toContain('17:45');
 
     await fireEvent.press(screen.getByTestId('postpone-custom-confirm'));
+    await releaseHeld();
     await waitFor(() => expect(act).toHaveBeenCalled());
 
     expect(act.mock.calls[0]![1]).toBe('postpone');
@@ -269,6 +277,7 @@ describe('a custom time that has already gone', () => {
     await pickTime(new Date(SOON.getTime() + 2 * 3600_000));
     expect(screen.queryByTestId('postpone-problem')).toBeNull();
     await fireEvent.press(screen.getByTestId('postpone-custom-confirm'));
+    await releaseHeld();
     await waitFor(() => expect(act).toHaveBeenCalled());
   });
 });

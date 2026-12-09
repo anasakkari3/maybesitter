@@ -15,6 +15,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { flushPendingCommits } from '../../state/undoWindow';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { AppProvider, useApp } from '../../state/AppContext';
@@ -45,6 +46,12 @@ import { userFacingMessage } from '../../api/ui/userFacingMessage';
 import quietHoursFixture from '../../api/__fixtures__/nextStep.quietHours.json';
 import profileFixture from '../../api/__fixtures__/profile.one.json';
 import consentsFixture from '../../api/__fixtures__/consents.answered.json';
+
+/** Sends what the toast's «استرجاع» window holds (QA v3, owner decision A). */
+async function releaseHeld(): Promise<void> {
+  await act(async () => { await flushPendingCommits(); });
+}
+
 
 /** The phone's zone, when a case needs one other than the suite's. */
 let mockDeviceZone: string | null = null;
@@ -426,6 +433,7 @@ describe('done and not-now, from the row (#173 steps 3, 8)', () => {
     const act = actOn();
     await show(rowAndPrimary());
     await fireEvent.press(screen.getByTestId('today-swipe-m-complete'));
+    await releaseHeld();
     await waitFor(() => expect(act).toHaveBeenCalled());
     expect(act.mock.calls[0]![1]).toBe('complete');
   });
@@ -435,6 +443,7 @@ describe('done and not-now, from the row (#173 steps 3, 8)', () => {
     const before = Date.now();
     await show(rowAndPrimary());
     await fireEvent.press(screen.getByTestId('today-swipe-m-postpone'));
+    await releaseHeld();
     await waitFor(() => expect(act).toHaveBeenCalled());
 
     expect(act.mock.calls[0]![1]).toBe('postpone');
@@ -454,6 +463,7 @@ describe('done and not-now, from the row (#173 steps 3, 8)', () => {
       .toEqual(['complete', 'postpone']);
 
     await fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'complete' } });
+    await releaseHeld();
     await waitFor(() => expect(act).toHaveBeenCalled());
     expect(act.mock.calls[0]![1]).toBe('complete');
   });
@@ -471,6 +481,7 @@ describe('done and not-now, from the row (#173 steps 3, 8)', () => {
     await show([withPriority('m', 'high')]);
     expect(screen.queryByTestId('today-swipe-m-complete')).toBeNull();
     await fireEvent.press(screen.getByTestId('today-primary-complete'));
+    await releaseHeld();
     await waitFor(() => expect(act).toHaveBeenCalled());
     expect(act.mock.calls[0]![1]).toBe('complete');
   });
@@ -966,6 +977,7 @@ describe('Stitch Today', () => {
 
     const before = Date.now();
     await fireEvent.press(screen.getByTestId('postpone-oneHour'));
+    await releaseHeld();
     await waitFor(() => expect(act).toHaveBeenCalled());
     expect(act.mock.calls[0]![0]).toBe('top');
     expect(act.mock.calls[0]![1]).toBe('postpone');
@@ -979,6 +991,7 @@ describe('Stitch Today', () => {
     await show([withPriority('top', 'high')]);
     expect(screen.getByTestId('today-primary-complete').props.accessibilityLabel).toBe(en.nextStepDone);
     await fireEvent.press(screen.getByTestId('today-primary-complete'));
+    await releaseHeld();
     await waitFor(() => expect(act).toHaveBeenCalled());
     expect(act.mock.calls[0]![1]).toBe('complete');
   });

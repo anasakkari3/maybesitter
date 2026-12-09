@@ -40,7 +40,12 @@ export const DONE_MILESTONES = [10, 25, 50, 100] as const;
 export type DoneMilestone = (typeof DONE_MILESTONES)[number];
 
 export interface ActivityStats {
-  /** Every completion this account has ever recorded. Never decreases. */
+  /**
+   * Every completion this account has ever recorded. Deleting the item never
+   * takes one back; only «استرجاع» on the done itself does (a
+   * `commitment_reopened` from `completed`), since that completion was taken
+   * back by the person, not tidied away. The Moments already reached stay.
+   */
   doneTotal: number;
   firstCaptureAt: string | null;
   firstDoneAt: string | null;
@@ -102,6 +107,10 @@ export function advanceActivityStats(current: ActivityStats, events: readonly Do
     if (event.type === 'plan_accepted') {
       const first = earliest(next.firstPlanAcceptedAt, event.at);
       if (first !== next.firstPlanAcceptedAt) bump({ firstPlanAcceptedAt: first });
+      continue;
+    }
+    if (event.type === 'commitment_reopened') {
+      if (event.payload?.from === 'completed' && next.doneTotal > 0) bump({ doneTotal: next.doneTotal - 1 });
       continue;
     }
     if (event.type !== 'commitment_completed') continue;
