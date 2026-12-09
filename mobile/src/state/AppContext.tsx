@@ -91,6 +91,9 @@ const initial: AppState = {
   selDate: null, detailId: null, planDate: null, goalId: null, startPlan: false, memoryFocusId: null, taskResumed: false,
 };
 
+/** The last toast's id; ids only ever grow, so no two toasts share one. */
+let nextToastId = 0;
+
 function useAppModel() {
   const [s, setS] = useState<AppState>(initial);
   // The stored choice (System / English / العربية / עברית) and the language it resolves
@@ -257,8 +260,11 @@ function useAppModel() {
      */
     toast: (message: string, undo?: () => void): number => {
       // The id is returned so a screen that leaves can take its own «استرجاع»
-      // away once the held write is sent (V3-F26-06).
-      const id = Date.now();
+      // away once the held write is sent (V3-F26-06). A count, not the clock:
+      // two toasts in one millisecond shared `Date.now()`, so closing the
+      // first closed the second (review of #904).
+      nextToastId += 1;
+      const id = nextToastId;
       set({ toast: { id, text: message, undo } });
       return id;
     },
