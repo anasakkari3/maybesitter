@@ -16,7 +16,8 @@ import { modelFirstAnswer, modelItem } from '../acceptance/m2b/support.ts';
 import { beginModel, confirm, end, goalsOf, savedGoals, say, show } from '../acceptance/m3b/support.ts';
 
 const DEADLINE = '2027-04-01';
-const TIME_QUESTION = /what time|which day|أي ساعة|באיזו שעה/i;
+// The MSA ask (#909) is «متى تريد «…»؟ حدّد اليوم والساعة.»; the older one said «أي ساعة».
+const TIME_QUESTION = /what time|which day|when|أي ساعة|(?<![\p{L}\p{M}])متى(?![\p{L}\p{M}])|اليوم والساعة|באיזו שעה/iu;
 
 function race(language: 'en' | 'ar') {
   const text = language === 'en' ? 'I have to run a 10k race by April 1' : 'لازم أركض سباق 10 كيلو قبل 1 نيسان';
