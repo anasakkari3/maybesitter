@@ -988,6 +988,13 @@ export function applyCommand(state: DomainState, command: Command): StateTransit
           `${command.type} is not allowed for commitment ${commitment.id}: it was never confirmed`
         );
       }
+      // Said on the event, so a counter can take back exactly the done or
+      // drop this reopen cancels (review of #904): its kind, and its instant,
+      // which is the `at` of the event that closed it. Matching on the
+      // instant, not on order, holds when a second done lands in the same
+      // millisecond as the reopen.
+      const reopenedFrom = commitment.status;
+      const closedAt = reopenedFrom === 'completed' ? commitment.completedAt : commitment.droppedAt;
       commitment.status = 'active';
       // Known about, not new: it was the person's own done or drop.
       commitment.currentAckState = 'aware';
@@ -1005,7 +1012,7 @@ export function applyCommand(state: DomainState, command: Command): StateTransit
         sideEffects.push({ type: 'schedule_reminder', reminderId, runAt: remindAt });
       }
       ensureEscalationState(newState, commitment.id).status = 'none';
-      events.push(makeEvent('commitment_reopened', command.now, commitment.id));
+      events.push(makeEvent('commitment_reopened', command.now, commitment.id, { from: reopenedFrom, closedAt }));
       didChange = true;
       break;
     }

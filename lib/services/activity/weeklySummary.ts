@@ -169,10 +169,20 @@ export function summariseWeek(input: SummaryInput): WeeklySummary {
   const from = toEpochMs(window.fromInclusive);
   const to = toEpochMs(window.toExclusive);
 
+  const planDays = new Set<string>();
+  // A `commitment_reopened` from `completed` is «استرجاع» on the done itself
+  // and takes back the one done at the instant it names (review of #904).
+  // One reopen takes back one done, even if two share its instant.
+  const takenBack = new Map<string, number>();
+  for (const event of events) {
+    if (event.type === 'commitment_reopened' && event.payload?.from === 'completed' && typeof event.payload?.closedAt === 'string') {
+      const key = `${event.aggregateId}\0${event.payload.closedAt}`;
+      takenBack.set(key, (takenBack.get(key) ?? 0) + 1);
+    }
+  }
+
   let completedCount = 0;
   let keptCount = 0;
-  const planDays = new Set<string>();
-
   for (const event of events) {
     const at = Date.parse(event.at);
     if (!Number.isFinite(at) || at < from || at >= to) continue;
@@ -182,6 +192,9 @@ export function summariseWeek(input: SummaryInput): WeeklySummary {
       continue;
     }
     if (event.type !== 'commitment_completed') continue;
+    const key = `${event.aggregateId}\0${event.at}`;
+    const left = takenBack.get(key) ?? 0;
+    if (left > 0) { takenBack.set(key, left - 1); continue; }
 
     completedCount += 1;
     if (wasKept(event, commitmentsById, from, to, at)) keptCount += 1;
