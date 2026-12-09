@@ -92,7 +92,7 @@ describe('a paste the guard refused (QA v3, V3-F26-03)', () => {
   it('a refusal with no single line to name says so without a number (PR 902 review)', async () => {
     await render(importStep({ ...IMPORT, degraded: false, refused: true } as never));
     expect(screen.getByTestId('ai-import-rejected')).toBeTruthy();
-    expect(screen.getByText(ar.aiImportReviewRefused)).toBeTruthy();
+    expect(screen.getByText(en.aiImportReviewRefused)).toBeTruthy();
     expect(screen.queryByTestId('ai-import-nothing')).toBeNull();
   });
 
