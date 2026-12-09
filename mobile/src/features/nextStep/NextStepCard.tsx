@@ -130,15 +130,21 @@ export function NextStepCard({ lookup }: {
       const proposal = recommendation;
       setStartedProposal(proposal.proposalId);
       close();
-      const undo = deferWithUndo(() => decide.mutateAsync({ decision: 'accept', proposal }).catch((error: unknown) => {
-        if (error instanceof AccountChangedError) return;
-        setStartedProposal((current) => (current === proposal.proposalId ? null : current));
-        if (error instanceof ConflictError) { setStale(true); return; }
-        markErrorShown(error);
-        setFailed(error);
-      }).finally(() => { if (heldAccept.current === undo) heldAccept.current = null; }));
+      // Sent early — the app went to the background — the start has nothing
+      // left to take back: its «استرجاع» goes with the toast (review of #904).
+      let toastId: number | null = null;
+      const undo = deferWithUndo(() => {
+        if (toastId !== null) actions.dismissToast(toastId);
+        return decide.mutateAsync({ decision: 'accept', proposal }).catch((error: unknown) => {
+          if (error instanceof AccountChangedError) return;
+          setStartedProposal((current) => (current === proposal.proposalId ? null : current));
+          if (error instanceof ConflictError) { setStale(true); return; }
+          markErrorShown(error);
+          setFailed(error);
+        }).finally(() => { if (heldAccept.current === undo) heldAccept.current = null; });
+      });
       heldAccept.current = undo;
-      actions.toast(t.toastStarted, () => {
+      toastId = actions.toast(t.toastStarted, () => {
         if (undo()) setStartedProposal((current) => (current === proposal.proposalId ? null : current));
         if (heldAccept.current === undo) heldAccept.current = null;
       });
@@ -146,6 +152,9 @@ export function NextStepCard({ lookup }: {
     }
     inFlight.current = true;
     const stepId = recommendation.primaryStep?.commitmentId;
+    // A preparation's done is about the preparation: the server never
+    // completes the event (`pilotService`), so there is nothing to reopen.
+    const preparing = recommendation.primaryStep?.purpose === 'prepare';
     decide.mutate(
       { decision, proposal: recommendation, ...extra },
       {
@@ -154,7 +163,7 @@ export function NextStepCard({ lookup }: {
           // «تمّت بالفعل» says it is done, with «استرجاع» (QA v3 V3-F12-01): the
           // decision already completed the commitment, so taking it back
           // reopens it on the server.
-          if (decision === 'done' && stepId) actions.toast(t.toastDone, reopen(stepId));
+          if (decision === 'done' && stepId) actions.toast(t.toastDone, preparing ? undefined : reopen(stepId));
           close();
         },
         // A stale proposal is replaced by the refetched one, so its editor

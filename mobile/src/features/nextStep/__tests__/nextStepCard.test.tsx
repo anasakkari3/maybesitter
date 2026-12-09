@@ -25,6 +25,7 @@ import { deviceTimeZone } from '../../../i18n/timezone';
 import * as commitmentEndpoints from '../../../api/endpoints/commitments';
 import { ToastHost } from '../../../ui/toast';
 import { flushPendingCommits, pendingCommitCount } from '../../../state/undoWindow';
+import { forgetValidators, rememberValidator } from '../../../api/queries';
 
 /** Sends what the toast's «استرجاع» window holds (QA v3, owner decision A). */
 async function releaseHeld(): Promise<void> {
@@ -573,6 +574,48 @@ describe('undo on the card', () => {
     await waitFor(() => expect(reopen).toHaveBeenCalled());
     expect(reopen.mock.calls[0]![0]).toBe('c-1');
     expect(reopen.mock.calls[0]![1]).toBe('reopen');
+  });
+
+  // Review of #904: a preparation's done never completes the event
+  // (pilotService), so a reopen would be refused 409. It offers no undo.
+  it('a preparation step done offers no «استرجاع»: nothing was completed to reopen', async () => {
+    mockDecision();
+    const acted = jest.spyOn(commitmentEndpoints, 'actOnCommitment');
+    await show(response({ primaryStep: { commitmentId: 'c-1', title: 'Prepare for the exam', purpose: 'prepare' } }));
+    await fireEvent.press(screen.getByTestId('next-step-done'));
+    await waitFor(() => expect(screen.queryByTestId('toast-text')).not.toBeNull());
+    expect(screen.queryByTestId('toast-undo-button')).toBeNull();
+    expect(acted).not.toHaveBeenCalled();
+  });
+
+  // Review of #904: the done went through the next-step route, which moves
+  // the commitment's updatedAt and returns no validator. The one held from
+  // an earlier read is known stale, so the reopen must not carry it.
+  it('the reopen after a done does not send the validator the done made stale', async () => {
+    forgetValidators();
+    rememberValidator('c-1', 'W/"before-done"');
+    mockDecision();
+    const reopen = jest.spyOn(commitmentEndpoints, 'actOnCommitment')
+      .mockResolvedValue({ data: { success: true, id: 'c-1', commitment: {} }, etag: 'W/"v3"' } as never);
+    await show();
+    await fireEvent.press(screen.getByTestId('next-step-done'));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('toast-undo-button'));
+    await waitFor(() => expect(reopen).toHaveBeenCalled());
+    expect((reopen.mock.calls[0]![2] as { ifMatch?: string }).ifMatch).toBeUndefined();
+    forgetValidators();
+  });
+
+  // Review of #904: the app went to the background and the held start was
+  // sent; its «استرجاع» had nothing left to take back and stayed as a dead button.
+  it('a start the background already sent takes its «استرجاع» away', async () => {
+    const decide = mockDecision();
+    await show();
+    await fireEvent.press(screen.getByTestId('next-step-accept'));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+    await releaseHeld();
+    await waitFor(() => expect(decide).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).toBeNull());
   });
 });
 

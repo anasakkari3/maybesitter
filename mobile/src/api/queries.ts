@@ -1206,7 +1206,14 @@ export function useNextStepDecision() {
     },
     onSettled: (_result, _error, input) => {
       if (input.decision === 'done' || input.decision === 'edit') {
-        invalidateCommitments(client, uid, input.proposal.primaryStep?.commitmentId);
+        const id = input.proposal.primaryStep?.commitmentId;
+        // This route moves the commitment's updatedAt and answers with no
+        // validator, so the one held from an earlier read is known stale
+        // (review of #904): the reopen offered after a done would be refused
+        // with it. Gone, the next write is unconditional, as a first write
+        // is (`preconditions.ts`), and the next read remembers a fresh one.
+        if (id) validators.delete(id);
+        invalidateCommitments(client, uid, id);
       } else {
         void client.invalidateQueries({ queryKey: ['user', uid, 'nextStep'] });
       }
