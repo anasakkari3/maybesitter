@@ -1,0 +1,254 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "5A1E57C0",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storeKitErrors": [],
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21500001",
+      "localizations": [],
+      "name": "MaybeSitter",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6750000001",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "A larger monthly allowance for the assistant.",
+              "displayName": "MaybeSitter Base",
+              "locale": "en_US"
+            },
+            {
+              "description": "حصة شهرية أكبر للمساعد.",
+              "displayName": "MaybeSitter الأساسي",
+              "locale": "ar"
+            },
+            {
+              "description": "מכסה חודשית גדולה יותר לעוזר.",
+              "displayName": "MaybeSitter בסיס",
+              "locale": "he"
+            }
+          ],
+          "productID": "com.maybesitter.app.sub.base.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "base monthly",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    },
+    {
+      "id": "21500002",
+      "localizations": [],
+      "name": "Gmail reading",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "4.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6750000002",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "The largest monthly allowance for reading your email.",
+              "displayName": "Gmail reading: Full",
+              "locale": "en_US"
+            },
+            {
+              "description": "أكبر حصة شهرية لقراءة بريدك.",
+              "displayName": "قراءة البريد: الكاملة",
+              "locale": "ar"
+            },
+            {
+              "description": "המכסה החודשית הגדולה ביותר לקריאת המיילים שלך.",
+              "displayName": "קריאת מיילים: מלאה",
+              "locale": "he"
+            }
+          ],
+          "productID": "com.maybesitter.app.sub.gmail_full.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "gmail_full monthly",
+          "subscriptionGroupID": "21500002",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "3.99",
+          "familyShareable": false,
+          "groupNumber": 2,
+          "internalID": "6750000003",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "A monthly allowance for reading your email.",
+              "displayName": "Gmail reading: Light",
+              "locale": "en_US"
+            },
+            {
+              "description": "حصة شهرية لقراءة بريدك.",
+              "displayName": "قراءة البريد: الأساسية",
+              "locale": "ar"
+            },
+            {
+              "description": "מכסה חודשית לקריאת המיילים שלך.",
+              "displayName": "קריאת מיילים: בסיסית",
+              "locale": "he"
+            }
+          ],
+          "productID": "com.maybesitter.app.sub.gmail_light.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "gmail_light monthly",
+          "subscriptionGroupID": "21500002",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    },
+    {
+      "id": "21500003",
+      "localizations": [],
+      "name": "Meeting prep",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "0.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6750000004",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "A larger monthly allowance for meeting prep.",
+              "displayName": "Meeting prep",
+              "locale": "en_US"
+            },
+            {
+              "description": "حصة شهرية أكبر للتحضير للاجتماعات.",
+              "displayName": "التحضير للاجتماعات",
+              "locale": "ar"
+            },
+            {
+              "description": "מכסה חודשית גדולה יותר להכנה לפגישות.",
+              "displayName": "הכנה לפגישות",
+              "locale": "he"
+            }
+          ],
+          "productID": "com.maybesitter.app.sub.meeting_prep.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "meeting_prep monthly",
+          "subscriptionGroupID": "21500003",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    },
+    {
+      "id": "21500004",
+      "localizations": [],
+      "name": "Goal plans",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "0.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6750000005",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "A larger monthly allowance for goal plans.",
+              "displayName": "Goal plans",
+              "locale": "en_US"
+            },
+            {
+              "description": "حصة شهرية أكبر لخطط الأهداف.",
+              "displayName": "خطط الأهداف",
+              "locale": "ar"
+            },
+            {
+              "description": "מכסה חודשית גדולה יותר לתוכניות למטרות.",
+              "displayName": "תוכניות למטרות",
+              "locale": "he"
+            }
+          ],
+          "productID": "com.maybesitter.app.sub.goal_plans.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "goal_plans monthly",
+          "subscriptionGroupID": "21500004",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    },
+    {
+      "id": "21500005",
+      "localizations": [],
+      "name": "Learning and translation",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "0.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6750000006",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "A larger monthly allowance for learning from you and translating what it remembers.",
+              "displayName": "Learning and translation",
+              "locale": "en_US"
+            },
+            {
+              "description": "حصة شهرية أكبر للتعلّم منك ولترجمة ما يتذكّره.",
+              "displayName": "التعلّم منك والترجمة",
+              "locale": "ar"
+            },
+            {
+              "description": "מכסה חודשית גדולה יותר ללמידה ממך ולתרגום מה שהוא זוכר.",
+              "displayName": "למידה ותרגום",
+              "locale": "he"
+            }
+          ],
+          "productID": "com.maybesitter.app.sub.memory_plus.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "memory_plus monthly",
+          "subscriptionGroupID": "21500005",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

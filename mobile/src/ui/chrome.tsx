@@ -218,10 +218,16 @@ export function Tag({ kind, label, testID, accessible }: {
 }
 
 /** The accent, underlined in its own lighter tint — Round 2's one link treatment. */
-export function TextLink({ label, onPress, testID, size = 14 }: { label: string; onPress: () => void; testID?: string | undefined; size?: number }) {
+/**
+ * Underlined text that acts. `role` defaults to `link` (it goes somewhere);
+ * pass `button` for one that does something in place, such as «استرجاع المشتريات».
+ */
+export function TextLink({ label, onPress, testID, size = 14, role = 'link' }: {
+  label: string; onPress: () => void; testID?: string | undefined; size?: number; role?: 'link' | 'button';
+}) {
   const { p } = useApp();
   return (
-    <Btn label={label} onPress={onPress} scaleTo={0.97} testID={testID} accessibilityRole="link" style={{ alignSelf: 'flex-start', paddingVertical: 6, minHeight: 44, justifyContent: 'center', flexShrink: 1 }}>
+    <Btn label={label} onPress={onPress} scaleTo={0.97} testID={testID} accessibilityRole={role} style={{ alignSelf: 'flex-start', paddingVertical: 6, minHeight: 44, justifyContent: 'center', flexShrink: 1 }}>
       <Txt size={size} weight={600} color={p.acd} style={{ textDecorationLine: 'underline', textDecorationColor: p.ul }}>{label}</Txt>
     </Btn>
   );

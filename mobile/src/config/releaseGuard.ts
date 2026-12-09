@@ -106,6 +106,13 @@ export interface ReleaseConfigInput {
    * demo flag above, for the same reason.
    */
   shareIntentDebug?: string | undefined;
+  /**
+   * `EXPO_PUBLIC_LOCAL_STOREKIT` (payments lane, 2026-12-09). Buys add-ons
+   * from the local StoreKit configuration on the simulator and reports them to
+   * the server's development grant path, which believes the app. Spelled
+   * `true` or `false` in development; never set in a build anybody installs.
+   */
+  localStoreKit?: string | undefined;
 }
 
 export const APP_ENVS: readonly AppEnv[] = ['development', 'staging', 'production'];
@@ -169,6 +176,11 @@ export function releaseConfigProblems(input: ReleaseConfigInput): string[] {
     problems.push(`EXPO_PUBLIC_FEATURE_CALENDAR_WRITE must be true or false (got ${calendarWrite})`);
   }
 
+  const localStoreKit = (input.localStoreKit ?? '').trim();
+  if (localStoreKit !== '' && localStoreKit !== 'true' && localStoreKit !== 'false') {
+    problems.push(`EXPO_PUBLIC_LOCAL_STOREKIT must be true or false (got ${localStoreKit})`);
+  }
+
   // A developer build is allowed to point at a laptop, and to run on fixtures.
   if (appEnv === 'development') return problems;
 
@@ -180,6 +192,12 @@ export function releaseConfigProblems(input: ReleaseConfigInput): string[] {
     problems.push(
       'EXPO_PUBLIC_ENABLE_GOOGLE_CALENDAR_DEMO must not be set in a staging or production build',
     );
+  }
+
+  // Local purchases are granted by a server that believes the app: never in a
+  // build somebody installs, whichever value it carries.
+  if (localStoreKit !== '') {
+    problems.push('EXPO_PUBLIC_LOCAL_STOREKIT must not be set in a staging or production build');
   }
 
   // The share payload in the device log. Never in a build somebody installs.

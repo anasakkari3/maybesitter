@@ -34,8 +34,17 @@ export interface NormalizedEntitlement {
   readonly willRenew: boolean;
 }
 
+/**
+ * Where a projection came from. `revenuecat` is the production source (the
+ * store, through RevenueCat). `local_store` is a purchase made against a local
+ * StoreKit configuration or the in-memory fake store, written only by the
+ * development/staging grant path (`lib/features/entitlementSource.ts`); the
+ * gate ignores it in production.
+ */
+export type EntitlementProvider = 'revenuecat' | 'local_store';
+
 export interface EntitlementProjection {
-  readonly provider: 'revenuecat';
+  readonly provider: EntitlementProvider;
   readonly scopeId: string;
   readonly fetchedAt: string;
   readonly entitlements: readonly NormalizedEntitlement[];

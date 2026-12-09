@@ -47,6 +47,15 @@ describe('releaseConfigProblems', () => {
     { name: 'auth emulator host in production', env: { appEnv: 'production', apiBaseUrl: 'https://api.example.com', firebaseAuthEmulatorHost: '127.0.0.1:9099' }, safe: false },
     { name: 'auth emulator host in staging', env: { appEnv: 'staging', apiBaseUrl: 'https://staging.example.com', firebaseAuthEmulatorHost: '127.0.0.1:9099' }, safe: false },
     { name: 'auth emulator host in development', env: { appEnv: 'development', apiBaseUrl: 'http://localhost:3000', firebaseAuthEmulatorHost: '127.0.0.1:9099' }, safe: true },
+    // Payments (2026-12-09): the local StoreKit store buys from a configuration
+    // file on the developer's Mac and reports it to a grant path the server
+    // refuses outside development and staging. A build somebody installs must
+    // not even carry the variable — set to false, it still says somebody tried.
+    { name: 'local StoreKit in production', env: { appEnv: 'production', apiBaseUrl: 'https://api.example.com', localStoreKit: 'true' }, safe: false },
+    { name: 'local StoreKit off, but set, in production', env: { appEnv: 'production', apiBaseUrl: 'https://api.example.com', localStoreKit: 'false' }, safe: false },
+    { name: 'local StoreKit in staging', env: { appEnv: 'staging', apiBaseUrl: 'https://staging.example.com', localStoreKit: 'true' }, safe: false },
+    { name: 'local StoreKit in development', env: { appEnv: 'development', apiBaseUrl: 'http://localhost:3000', localStoreKit: 'true' }, safe: true },
+    { name: 'local StoreKit spelled 1, even in development', env: { appEnv: 'development', apiBaseUrl: 'http://localhost:3000', localStoreKit: '1' }, safe: false },
   ];
 
   for (const { name, env, safe } of cases) {

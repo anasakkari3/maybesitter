@@ -11,7 +11,9 @@
  * on a loopback host, and it talks to the emulator's REST API with the
  * emulator-only `Bearer owner` token, which a real project rejects. In
  * production the projection is written by the server from the store, never
- * by a script.
+ * by a script. The app's own local purchases (StoreKit on the simulator, or
+ * the fake store in mock mode) reach the same document through
+ * `PUT /api/mobile/purchases/local-store`.
  */
 const HOST = process.env.FIRESTORE_EMULATOR_HOST ?? '';
 const PROJECT = process.env.GCLOUD_PROJECT ?? 'demo-maybesitter';
@@ -57,7 +59,10 @@ const document = { fields: {
   v: { integerValue: '1' },
   updatedAt: string(now.toISOString()),
   projection: { mapValue: { fields: {
-    provider: string('revenuecat'),
+    // `local_store`, the development source (lib/features/entitlementSource.ts):
+    // the app's local purchases then sync over it instead of being refused as
+    // a conflict with the real store, and production would ignore it anyway.
+    provider: string('local_store'),
     scopeId: string(uid),
     fetchedAt: string(now.toISOString()),
     entitlements: { arrayValue: { values: entitlements } },

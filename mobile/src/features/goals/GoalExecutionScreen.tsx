@@ -20,6 +20,7 @@ import type { GoalGraph } from '../../api/schemas/goals';
 import { QueryBoundary } from '../../api/ui/QueryBoundary';
 import { forbiddenReason, markErrorShown, userFacingMessage } from '../../api/ui/userFacingMessage';
 import { useFeatures } from '../settings/featureSettings';
+import { purchaseStore } from '../../purchases/purchases';
 import { isolateAuto } from '../../i18n/bidi';
 import { formatNumber } from '../../i18n/format';
 import { fill } from '../../i18n/strings';
@@ -36,6 +37,9 @@ import { currentGoalProgressPeriod } from './progressPeriod';
 import { IntelligencePanel } from './IntelligencePanel';
 import { ChatEntryButton, ChatEntryPlaceholder } from '../capture/ChatEntryButton';
 import { useCaptureKinds } from '../capture/useCaptureKinds';
+
+/** The refusals a purchase lifts. */
+const LOCKED_REASONS: ReadonlySet<string> = new Set(['not_entitled', 'budget_spent', 'free_cap_spent']);
 
 type LinkedNode = Extract<GoalGraph['nodes'][number], { kind: 'linked_commitment' | 'linked_habit' }>;
 type ProposalNode = Extract<GoalGraph['nodes'][number], { kind: 'milestone_proposal' | 'decomposition_step_proposal' }>;
@@ -373,7 +377,7 @@ function ProposalReview({ graph, proposals, checkpoints, selections, busy, error
   onUpdateHabit: (nodeId: string, update: Partial<Extract<DraftSelection, { as: 'habit' }>>) => void;
   onConfirm: () => void;
 }) {
-  const { t, tr, p, lang } = useApp();
+  const { t, tr, p, lang, actions } = useApp();
   // «اقترح غيرهم» is regenerate, behind the goal_plans add-on: for someone it
   // is not on for, it could only answer 404, so it is not offered. `enabled`
   // is false when the route refuses; an unknown or `off` list keeps it. Past
@@ -382,6 +386,11 @@ function ProposalReview({ graph, proposals, checkpoints, selections, busy, error
   const features = useFeatures();
   const goalPlans = features.data?.features.find(feature => feature.id === 'goal_plans');
   const canSuggestOthers = goalPlans?.enabled !== false || goalPlans.reason === 'daily_cap_reached';
+  // Refused because it is not bought or its month is spent: where this build
+  // can buy (mock mode, the simulator's local store), say so and lead to the
+  // offer in «الميزات» rather than leave the button silently missing.
+  const goalPlansLocked = !canSuggestOthers && goalPlans !== undefined
+    && LOCKED_REASONS.has(goalPlans.reason) && purchaseStore() !== null;
   return <ProductSection title={t.xGoalProposalTitle} body={t.xGoalProposalNotSaved} icon="spark">
     {proposals.length === 0 ? <Txt testID="goal-proposal-empty" role="supporting" color={p.mu}>{t.xGoalProposalEmpty}</Txt> : proposals.map(node => {
       const selected = selections[node.nodeId];
@@ -423,6 +432,10 @@ function ProposalReview({ graph, proposals, checkpoints, selections, busy, error
       <Pill testID="goal-confirm-selected" label={t.xGoalConfirmSelected} disabled={busy || Object.keys(selections).length === 0} onPress={onConfirm} />
       {canSuggestOthers ? <Pill testID="goal-review-regenerate" label={t.xGoalSuggestOthers} kind="outline" disabled={busy} onPress={onRegenerate} /> : null}
     </ProductActions>
+    {goalPlansLocked ? <View testID="goal-plans-locked" style={{ gap: 6, alignItems: 'flex-start' }}>
+      <Txt role="supporting" color={p.mu}>{t.purchaseGoalPlansLocked}</Txt>
+      <Pill testID="goal-plans-see-subscription" label={t.purchaseSeeSubscription} kind="outline" onPress={() => actions.go('featuresSettings')} />
+    </View> : null}
     <Txt role="metadata" color={p.mu}>{fill(t.xGoalGeneration, { count: formatNumber(graph.generation, { locale: lang }) })}</Txt>
   </ProductSection>;
 }

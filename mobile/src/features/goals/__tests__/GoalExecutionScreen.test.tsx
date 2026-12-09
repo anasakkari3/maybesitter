@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AppProvider } from '../../../state/AppContext';
+import { Text } from 'react-native';
+import { AppProvider, useApp } from '../../../state/AppContext';
+import { setPurchaseStoreForTests } from '../../../purchases/purchases';
+import { createFakeStore } from '../../../purchases/fakeStore';
 import { strings, type Lang } from '../../../i18n/strings';
 import { LANGUAGE_STORAGE_KEY } from '../../../i18n/language';
 import { GoalExecutionScreen } from '../GoalExecutionScreen';
@@ -232,6 +235,48 @@ describe('with the plan path off', () => {
     expect(screen.getByTestId('goal-proposal-g1.step.s1')).toBeTruthy();
     expect(screen.getByTestId('goal-confirm-selected')).toBeTruthy();
     expect(screen.queryByTestId('goal-review-regenerate')).toBeNull();
+  });
+
+  // Payments (2026-12-09): where a store exists, the locked goal plan says why
+  // and leads to «الميزات», where the subscription is; where none does
+  // (production today), the screen is as it was.
+  describe('the goal_plans subscription, where a store exists', () => {
+    const locked = { status: 'success', data: { success: true, mode: 'enforce', features: [
+      { id: 'goal_plans', tier: 'addon', enabled: false, reason: 'not_entitled', userCanDisable: true, usedPercent: null },
+    ] } };
+    function ScreenProbe() {
+      const { s } = useApp();
+      return <Text testID="probe-screen">{s.screen}</Text>;
+    }
+    afterEach(() => setPurchaseStoreForTests(undefined));
+
+    it('says suggesting other steps needs the subscription, and opens «الميزات»', async () => {
+      setPurchaseStoreForTests(createFakeStore());
+      mockFeatures = locked;
+      await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, 'en');
+      await render(wrap(<><GoalExecutionScreen /><ScreenProbe /></>));
+      await waitFor(() => expect(screen.queryByText(strings.en.xGoals)).not.toBeNull());
+      await fireEvent.press(screen.getByTestId('goal-open-goal-1'));
+      await waitFor(() => expect(screen.queryByTestId('goal-back-list')).not.toBeNull());
+      expect(screen.getByTestId('goal-plans-locked')).toHaveTextContent(strings.en.purchaseGoalPlansLocked, { exact: false });
+      await fireEvent.press(screen.getByTestId('goal-plans-see-subscription'));
+      expect(screen.getByTestId('probe-screen')).toHaveTextContent('featuresSettings');
+    });
+
+    it('says nothing about a subscription when the plan is past its daily limit, or the build has no store', async () => {
+      setPurchaseStoreForTests(createFakeStore());
+      mockFeatures = { status: 'success', data: { success: true, mode: 'enforce', features: [
+        { id: 'goal_plans', tier: 'addon', enabled: false, reason: 'daily_cap_reached', userCanDisable: true, usedPercent: 40 },
+      ] } };
+      await openGoal();
+      expect(screen.queryByTestId('goal-plans-locked')).toBeNull();
+      await cleanup();
+      setPurchaseStoreForTests(null);
+      mockFeatures = locked;
+      await openGoal();
+      expect(screen.queryByTestId('goal-plans-locked')).toBeNull();
+      expect(screen.queryByTestId('goal-review-regenerate')).toBeNull();
+    });
   });
 
   it('QA v3 V3-F34-02: past the daily limit «suggest others» stays, so its press answers with the daily-limit words', async () => {

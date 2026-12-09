@@ -65,7 +65,18 @@ export function configProblems(): string[] {
     calendarWrite: process.env.EXPO_PUBLIC_FEATURE_CALENDAR_WRITE,
     calendarRead: process.env.EXPO_PUBLIC_FEATURE_CALENDAR_READ,
     icsFeeds: process.env.EXPO_PUBLIC_FEATURE_ICS_FEEDS,
+    localStoreKit: process.env.EXPO_PUBLIC_LOCAL_STOREKIT,
   });
+}
+
+/**
+ * `EXPO_PUBLIC_LOCAL_STOREKIT=true`: buy add-ons from the committed local
+ * StoreKit configuration on the iOS simulator (`src/purchases/storeKitStore.ts`).
+ * A development build only — `releaseConfigProblems` refuses to build a
+ * staging or production app with it set.
+ */
+export function localStoreKitEnabled(): boolean {
+  return isDevelopment() && (process.env.EXPO_PUBLIC_LOCAL_STOREKIT ?? '').trim() === 'true';
 }
 
 export function isDevelopment(): boolean {

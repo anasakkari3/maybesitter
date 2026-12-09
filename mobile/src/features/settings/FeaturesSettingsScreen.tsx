@@ -11,6 +11,7 @@ import { fill, ltr } from '../../i18n/strings';
 import { toggleFailureKey, userFacingMessage, type UserFacingKey } from '../../api/ui/userFacingMessage';
 import type { FeatureCapability } from '../../api/schemas/features';
 import { SettingsHeader } from './SettingsChrome';
+import { AddonOffers, PurchasesSection, offersByFeature } from './AddonPurchase';
 import {
   FEATURE_COPY, featureStatus, knownFeature, switchedOn, useFeatures, useSetFeatureEnabled,
 } from './featureSettings';
@@ -21,6 +22,10 @@ import {
  * a word, the person's own switch, and how much of this month's allowance is
  * used.
  *
+ * Where this build has a store (mock mode, the simulator's local StoreKit),
+ * each row also offers the products that raise it, and a Subscriptions section
+ * follows the add-ons (`AddonPurchase.tsx`).
+ *
  * Reached only while the server's gate is not `off` (`useFeaturesEntryShown`).
  * Ids this build has no words for are skipped rather than shown blank.
  */
@@ -30,6 +35,7 @@ export function FeaturesSettingsScreen({ onBack }: { onBack: () => void }) {
   const rows = (features.data?.features ?? []).filter(knownFeature);
   const core = rows.filter(feature => feature.tier === 'core');
   const addons = rows.filter(feature => feature.tier === 'addon');
+  const offers = offersByFeature([...core, ...addons]);
 
   return (
     <Screen testID="features-settings" pinned={<SettingsHeader title={t.featuresTitle} onBack={onBack} />}>
@@ -49,7 +55,7 @@ export function FeaturesSettingsScreen({ onBack }: { onBack: () => void }) {
               <>
                 <SectionLabel testID="features-core-label">{t.featuresCoreSection}</SectionLabel>
                 <Card pad={0} style={{ paddingHorizontal: 16 }} testID="features-core">
-                  {core.map((feature, index) => <FeatureRow key={feature.id} feature={feature} first={index === 0} />)}
+                  {core.map((feature, index) => <FeatureRow key={feature.id} feature={feature} first={index === 0} offers={offers.get(feature.id) ?? []} />)}
                 </Card>
               </>
             ) : null}
@@ -57,10 +63,12 @@ export function FeaturesSettingsScreen({ onBack }: { onBack: () => void }) {
               <>
                 <SectionLabel testID="features-addon-label">{t.featuresAddonSection}</SectionLabel>
                 <Card pad={0} style={{ paddingHorizontal: 16 }} testID="features-addons">
-                  {addons.map((feature, index) => <FeatureRow key={feature.id} feature={feature} first={index === 0} />)}
+                  {addons.map((feature, index) => <FeatureRow key={feature.id} feature={feature} first={index === 0} offers={offers.get(feature.id) ?? []} />)}
                 </Card>
               </>
             ) : null}
+            {/* Only where this build has a store; a production build shows nothing new. */}
+            <PurchasesSection />
           </>
         )}
       </ScreenScroll>
@@ -86,7 +94,7 @@ export function FeaturesSettingsScreen({ onBack }: { onBack: () => void }) {
  * spent) stays on, drawn in the warm attention colour, with the reason as its
  * hint — the same treatment `ServerToggle` gives a setting the phone blocks.
  */
-function FeatureRow({ feature, first }: { feature: FeatureCapability; first: boolean }) {
+function FeatureRow({ feature, first, offers }: { feature: FeatureCapability; first: boolean; offers: readonly string[] }) {
   const { t, p } = useApp();
   const stacked = useLayoutMode() === 'xl';
   const setEnabled = useSetFeatureEnabled();
@@ -146,6 +154,7 @@ function FeatureRow({ feature, first }: { feature: FeatureCapability; first: boo
       </View>
       <Tag kind={status.kind} label={statusText} testID={`${testID}-status`} />
       {feature.usedPercent !== null ? <UsageMeter percent={feature.usedPercent} testID={`${testID}-usage`} /> : null}
+      <AddonOffers featureId={feature.id} productIds={offers} />
       {/* Mounted before anything fails, so TalkBack hears the line arrive. */}
       <LiveRegion testID={`${testID}-failed-live`}>
         {failed ? <Txt size={13} color={p.wm} testID={`${testID}-failed`}>{t[failed]}</Txt> : null}

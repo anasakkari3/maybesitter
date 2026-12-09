@@ -4190,6 +4190,41 @@ test('exports the feature add-on fixtures from the real handlers', async () => {
   }
 });
 
+test('exports the local-store purchase fixture from the real handler', async () => {
+  const uid = await beginM6();
+  // Staging with the development grant path on (payments lane, 2026-12-09):
+  // the app reports a goal-plans purchase from its local store, and the answer
+  // is the whole feature list with that add-on bought.
+  const keys = ['MAYBESITTER_ADDON_GATE_MODE', 'MAYBESITTER_LOCAL_STORE_GRANTS', 'MAYBESITTER_FEATURE_MEMORY_TRANSLATION',
+    'MAYBESITTER_KILL_SWITCH_MEMORY_TRANSLATION', 'FOOTBALL_DATA_API_KEY'] as const;
+  const previous = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  Object.assign(process.env, {
+    MAYBESITTER_ADDON_GATE_MODE: 'enforce',
+    MAYBESITTER_LOCAL_STORE_GRANTS: 'on',
+    MAYBESITTER_FEATURE_MEMORY_TRANSLATION: 'true',
+    MAYBESITTER_KILL_SWITCH_MEMORY_TRANSLATION: 'false',
+    FOOTBALL_DATA_API_KEY: 'fixture-test-key',
+  });
+  const [info, warn, error] = [console.info, console.warn, console.error];
+  try {
+    console.info = () => {};
+    console.warn = () => {};
+    console.error = () => {};
+    await recordM4b('purchases.localStore.synced', 200, await callM6(uid, 'purchases/local-store', 'PUT', {
+      body: { productIds: ['com.maybesitter.app.sub.goal_plans.monthly'] },
+    }));
+  } finally {
+    console.info = info;
+    console.warn = warn;
+    console.error = error;
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    endM6();
+  }
+});
+
 test('exports the M5a fixtures from the real handlers', async () => {
   const scenario = async (run: (uid: string) => Promise<void>) => {
     const uid = await beginM5a();
