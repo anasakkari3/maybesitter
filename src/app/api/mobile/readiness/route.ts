@@ -1,6 +1,6 @@
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../lib/account/accountLiveness';
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../lib/auth/mobileAuth';
-import { mobileError } from '../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../lib/net/requestBody';
 import {
   composeCurrentUserState,
@@ -69,7 +69,7 @@ export async function GET(request: Request): Promise<Response> {
       } } : {}),
     });
   } catch (error) {
-    return mobileError(error instanceof Error ? error.message : 'could not read readiness', 500);
+    return mobileCaughtError(error, 'could not read readiness', 500);
   }
 }
 
@@ -96,7 +96,7 @@ export async function PUT(request: Request): Promise<Response> {
     if (error instanceof TypeError) {
       return Response.json({ success: false, error: error.message, reason: 'invalid_check_in' }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not save energy', 500);
+    return mobileCaughtError(error, 'could not save energy', 500);
   }
 }
 
@@ -131,6 +131,6 @@ export async function POST(request: Request): Promise<Response> {
     if (error instanceof TypeError) {
       return Response.json({ success: false, error: error.message, reason: 'invalid_snapshot' }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not save readiness', 500);
+    return mobileCaughtError(error, 'could not save readiness', 500);
   }
 }

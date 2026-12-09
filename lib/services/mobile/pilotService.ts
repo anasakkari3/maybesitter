@@ -1,6 +1,7 @@
 import { weeklyBlockCovering } from '../../weeklyBlocks/weeklyBlockService';
 import { randomUUID } from 'node:crypto';
 import { AccountUnavailableError, accountUnavailableResponse } from '../../account/accountLiveness';
+import { safeErrorMessage } from './response';
 import { analyticsContextFrom } from '../../analytics/analyticsContext';
 import { appendAnalyticsEvent } from '../../analytics/eventStore';
 import { isClientReportableEvent, recordClientEvent, recordFirstValueReached } from '../../analytics/loopAnalytics';
@@ -99,7 +100,9 @@ export function mobilePilotErrorResponse(error: unknown): Response {
   const status = /not admitted|wrong_instance|consent_required|quiet_mode|revoked|deleted|feature_disabled|kill_switch_active/.test(message)
     ? 403
     : 400;
-  return Response.json({ success: false, error: message }, { status });
+  // The status reads the raw message; the body carries only what
+  // `safeErrorMessage` lets through (a storage error must not reach the phone).
+  return Response.json({ success: false, error: safeErrorMessage(error, 'mobile pilot request failed') }, { status });
 }
 
 function stringValue(source: MobilePilotSource, key: string): string {

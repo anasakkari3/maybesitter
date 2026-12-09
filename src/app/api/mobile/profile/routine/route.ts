@@ -1,7 +1,7 @@
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../../lib/account/accountLiveness';
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
 import { moduleDisabledResponse } from '../../../../../../lib/services/mobile/moduleGate';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import { saveRoutineProfile } from '../../../../../../lib/services/mobile/routineProfileService';
 import {
   RoutineProfileValidationError,
@@ -51,6 +51,6 @@ export async function PUT(request: Request) {
         { status: 400 },
       );
     }
-    return mobileError(error instanceof Error ? error.message : 'could not save the profile', 500);
+    return mobileCaughtError(error, 'could not save the profile', 500);
   }
 }

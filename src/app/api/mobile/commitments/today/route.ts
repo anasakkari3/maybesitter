@@ -1,6 +1,6 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
 import { listTodayRanked } from '../../../../../../lib/services/mobile/commitmentService';
-import { commitmentListResponse, mobileError } from '../../../../../../lib/services/mobile/response';
+import { commitmentListResponse, mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import {
   listDeviceCalendarLinks,
   orphanedDeviceCalendarLinks,
@@ -24,7 +24,7 @@ export async function GET(request: Request) {
   try {
     now = dateFromOptionalIso(searchParams.get('referenceTime'), new Date(), 'referenceTime');
   } catch (error) {
-    return mobileError(error instanceof Error ? error.message : 'referenceTime must be a valid ISO date string');
+    return mobileCaughtError(error, 'referenceTime must be a valid ISO date string');
   }
   // «الكل» on the commitments screen asks for what was dropped today too
   // (sim-1120 D). One value is known; anything else is the client's to fix.

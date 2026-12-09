@@ -580,3 +580,20 @@ test('the tag step, run against a stand-in gcloud: adds when absent, no-op when 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('the production deployer is trusted only from deploy.yml, in the production environment, by repository id', () => {
+  // Security audit 2026-12-09: the condition was "this repository name, on
+  // main", so any workflow job on main that asked for an id token became the
+  // deployer without the protected environment's approval.
+  const bootstrap = read('infra/bootstrap.sh');
+  const condition = /WIF_CONDITION="([^"]+)"/.exec(bootstrap)?.[1] ?? '';
+  assert.match(condition, /assertion\.repository_id=='\$\{GITHUB_REPOSITORY_ID\}'/);
+  assert.match(condition, /assertion\.environment=='production'/);
+  assert.match(condition, /assertion\.job_workflow_ref=='\$\{GITHUB_REPOSITORY\}\/\.github\/workflows\/deploy\.yml@refs\/heads\/main'/);
+  assert.match(condition, /assertion\.ref=='refs\/heads\/main'/);
+  assert.doesNotMatch(condition, /assertion\.repository=='/, 'a repository name alone can be taken over');
+  // A rerun must converge an existing provider, not skip it.
+  assert.match(bootstrap, /providers update-oidc github-actions[\s\S]*--attribute-condition="\$\{WIF_CONDITION\}"/);
+  // And the one workflow the condition names really runs in that environment.
+  assert.match(workflow, /^\s+environment: production$/m);
+});

@@ -8,7 +8,7 @@ import {
   decideMemorySuggestion,
 } from '../../../../../../../lib/memoryGrowth/suggestionService';
 import { moduleDisabledResponse } from '../../../../../../../lib/services/mobile/moduleGate';
-import { mobileError } from '../../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../../lib/net/requestBody';
 
 export const dynamic = 'force-dynamic';
@@ -77,6 +77,6 @@ export async function POST(request: Request, context: RouteContext) {
     if (error instanceof MemorySuggestionStaleError) {
       return Response.json({ success: false, error: error.message, reason: 'memory_suggestion_stale' }, { status: 409 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not answer the suggestion', 500);
+    return mobileCaughtError(error, 'could not answer the suggestion', 500);
   }
 }

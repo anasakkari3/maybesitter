@@ -105,10 +105,20 @@ if gcloud iam workload-identity-pools providers describe github-actions \
   else
     bad "wif issuer is not GitHub"
   fi
-  if grep -q "assertion.repository=='${GITHUB_REPOSITORY}'" "${workdir}/wif.json"; then
-    ok "wif restricted to ${GITHUB_REPOSITORY}"
+  if grep -q "assertion.repository_id==" "${workdir}/wif.json"; then
+    ok "wif restricted to the repository id"
   else
-    bad "wif condition does not pin the repository"
+    bad "wif condition does not pin the repository id (a name can be taken over)"
+  fi
+  if grep -q "assertion.environment=='production'" "${workdir}/wif.json"; then
+    ok "wif restricted to the production environment"
+  else
+    bad "wif condition does not require the protected production environment"
+  fi
+  if grep -q "assertion.job_workflow_ref=='${GITHUB_REPOSITORY}/.github/workflows/deploy.yml@refs/heads/main'" "${workdir}/wif.json"; then
+    ok "wif restricted to deploy.yml"
+  else
+    bad "wif condition does not pin the deploy workflow"
   fi
   if grep -q "assertion.ref=='refs/heads/main'" "${workdir}/wif.json"; then
     ok "wif restricted to refs/heads/main"

@@ -1,6 +1,6 @@
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../../lib/account/accountLiveness';
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import { PlanSettingsValidationError, type PlanSettings } from '../../../../../../lib/services/dailyPlan/planSettings';
 import { readPlanSettings, savePlanSettings } from '../../../../../../lib/services/dailyPlan/dailyPlanService';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
@@ -79,7 +79,7 @@ export async function PUT(request: Request) {
     if (error instanceof PlanSettingsValidationError) {
       return Response.json({ success: false, error: error.message, reason: error.reason }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not save the plan settings', 500);
+    return mobileCaughtError(error, 'could not save the plan settings', 500);
   }
 }
 

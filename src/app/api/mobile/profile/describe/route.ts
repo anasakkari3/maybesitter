@@ -6,7 +6,7 @@ import {
   DescriptionTooLongError,
   describeProfile,
 } from '../../../../../../lib/services/mobile/profileDescribeService';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
 
 export const dynamic = 'force-dynamic';
@@ -74,6 +74,6 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    return mobileError(error instanceof Error ? error.message : 'could not read the description', 500);
+    return mobileCaughtError(error, 'could not read the description', 500);
   }
 }

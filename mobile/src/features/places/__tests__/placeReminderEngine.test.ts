@@ -28,7 +28,7 @@ import { endOfQuietWindow } from '../../reminders/quietHours';
 
 const HOME: Place = { id: 'place_home', kind: 'home', label: 'Home', latitude: 32.0853, longitude: 34.7818, updatedAt: '2026-09-20T08:00:00.000Z' };
 const GYM: Place = { id: 'place_gym1', kind: 'custom', label: 'Gym', latitude: 32.1, longitude: 34.8, updatedAt: '2026-09-20T08:00:00.000Z' };
-const COPY = { arrive: (place: string) => `Arrived: ${place}`, leave: (place: string) => `Left: ${place}` };
+const COPY = { title: 'A heads-up', arrive: (place: string) => `Arrived: ${place}`, leave: (place: string) => `Left: ${place}` };
 
 function commitment(id: string, extra: Partial<Commitment> = {}): Commitment {
   return {
@@ -46,11 +46,11 @@ function commitment(id: string, extra: Partial<Commitment> = {}): Commitment {
 const arriveHome = { kind: 'arrive' as const, placeId: HOME.id, label: 'Home' };
 
 describe('what this phone watches', () => {
-  it('a live commitment whose trigger names a place saved here, with its title and the line for its direction', () => {
+  it('a live commitment whose trigger names a place saved here, with the generic title and the line for its direction', () => {
     const armed = desiredArmed([commitment('c1', { locationTrigger: arriveHome })], [HOME], [], COPY);
     expect(armed).toEqual([{
       commitmentId: 'c1', kind: 'arrive', placeId: HOME.id, key: `arrive:${HOME.id}:${HOME.updatedAt}`,
-      title: 'Title c1', body: 'Arrived: Home', side: null, firedAt: null,
+      title: 'A heads-up', body: 'Arrived: Home', side: null, firedAt: null,
     }]);
   });
 
@@ -68,7 +68,7 @@ describe('what this phone watches', () => {
   it('keeps the side and the fired mark while nothing about the reminder changed', () => {
     const previous: ArmedReminder = { ...desiredArmed([commitment('c1', { locationTrigger: arriveHome })], [HOME], [], COPY)[0]!, side: 'outside', firedAt: '2026-09-20T09:00:00.000Z' };
     const again = desiredArmed([commitment('c1', { title: 'Renamed', locationTrigger: arriveHome })], [HOME], [previous], COPY);
-    expect(again[0]).toMatchObject({ side: 'outside', firedAt: '2026-09-20T09:00:00.000Z', title: 'Renamed' });
+    expect(again[0]).toMatchObject({ side: 'outside', firedAt: '2026-09-20T09:00:00.000Z', title: 'A heads-up' });
   });
 
   it('starts fresh when the direction changes or the pin moves', () => {
@@ -126,11 +126,11 @@ describe('one region event', () => {
     expect(current().entries[0]).toMatchObject({ side: 'inside', firedAt: null });
   });
 
-  it('arriving after being outside posts the commitment title, the line, and opens that commitment', async () => {
+  it('arriving after being outside posts the generic title, the line, and opens that commitment', async () => {
     const { deps, sent, current } = fakeStore([armedFor('arrive')]);
     await handleGeofenceEvent(event('c1', GEOFENCE_EXIT), deps);
     expect(await handleGeofenceEvent(event('c1', GEOFENCE_ENTER), deps)).toBe('fired');
-    expect(sent).toEqual([{ identifier: regionIdentifier('c1'), title: 'Title c1', body: 'Arrived: Home', commitmentId: 'c1', at: null }]);
+    expect(sent).toEqual([{ identifier: regionIdentifier('c1'), title: 'A heads-up', body: 'Arrived: Home', commitmentId: 'c1', at: null }]);
     expect(current().entries[0]!.firedAt).toBe('2026-09-20T12:00:00.000Z');
   });
 
@@ -193,5 +193,14 @@ describe('the request body', () => {
     const body = placeReminderBody('arrive', HOME);
     expect(body).toEqual({ kind: 'arrive', placeId: 'place_home', label: 'Home' });
     expect(JSON.stringify(body)).not.toMatch(/lat|lng|lon|coord|radius/i);
+  });
+});
+
+describe('the commitment title never leaves the app through a place reminder (audit 2026-12-09)', () => {
+  it('neither the armed entry kept in AsyncStorage nor the notification carries it', () => {
+    const secret = 'Pick up the test results from the clinic';
+    const armed = desiredArmed([commitment('c1', { title: secret, locationTrigger: arriveHome })], [HOME], [], COPY);
+    expect(JSON.stringify(armed)).not.toContain(secret);
+    expect(armed[0]!.title).toBe(COPY.title);
   });
 });

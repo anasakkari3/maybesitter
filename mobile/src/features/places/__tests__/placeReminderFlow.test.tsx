@@ -255,7 +255,7 @@ describe('on the commitment', () => {
     const trigger = { kind: 'arrive' as const, placeId: HOME_ID, label: 'Home' };
     const reconcile = (commitments: Commitment[]) => reconcilePlaceReminders({
       accountId: USER.uid, commitments, places: [HOME],
-      copy: { arrive: place => `Arrived: ${place}`, leave: place => `Left: ${place}` },
+      copy: { title: 'A heads-up', arrive: place => `Arrived: ${place}`, leave: place => `Left: ${place}` },
       quiet: null, timeZone: 'UTC',
     }, { applyRegions, isWatching: isWatchingPlaces, cancelScheduled: async () => undefined });
 

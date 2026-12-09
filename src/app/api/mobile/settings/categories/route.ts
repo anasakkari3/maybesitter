@@ -1,6 +1,6 @@
 import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../../lib/account/accountLiveness';
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../../lib/auth/mobileAuth';
-import { mobileError } from '../../../../../../lib/services/mobile/response';
+import { mobileCaughtError, mobileError } from '../../../../../../lib/services/mobile/response';
 import {
   CategoryPreferencesValidationError,
   readCategoryPreferences,
@@ -59,6 +59,6 @@ export async function PUT(request: Request) {
     if (error instanceof CategoryPreferencesValidationError) {
       return Response.json({ success: false, error: error.message, reason: error.reason }, { status: 400 });
     }
-    return mobileError(error instanceof Error ? error.message : 'could not save the categories', 500);
+    return mobileCaughtError(error, 'could not save the categories', 500);
   }
 }

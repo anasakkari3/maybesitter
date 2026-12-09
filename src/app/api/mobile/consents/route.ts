@@ -1,6 +1,6 @@
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../lib/auth/mobileAuth';
 import { allConsentsView } from '../../../../../lib/consents/consentService';
-import { mobileError } from '../../../../../lib/services/mobile/response';
+import { mobileCaughtError } from '../../../../../lib/services/mobile/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,6 +32,6 @@ export async function GET(request: Request) {
     const view = await allConsentsView(user.uid);
     return Response.json({ ...view, currentVersion: view.currentVersions.aiProcessing });
   } catch (error) {
-    return mobileError(error instanceof Error ? error.message : 'could not read consents', 500);
+    return mobileCaughtError(error, 'could not read consents', 500);
   }
 }

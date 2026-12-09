@@ -15,7 +15,7 @@ import {
   invalidTransitionResponse,
   staleCommitmentResponse,
 } from '../../../../../../lib/services/mobile/preconditions';
-import { commitmentToMobileDto, mobileError } from '../../../../../../lib/services/mobile/response';
+import { commitmentToMobileDto, mobileError, safeErrorMessage } from '../../../../../../lib/services/mobile/response';
 import { getDeviceCalendarLink } from '../../../../../../lib/services/calendar/deviceCalendarLinks';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../lib/net/requestBody';
 import { addedFromByCommitment } from '../../../../../../lib/intelligence/autoAdds';
@@ -92,7 +92,7 @@ export async function PATCH(
       return staleCommitmentResponse(error.current, addedFrom.get(error.current.id));
     }
     if (error instanceof InvalidTransitionError) return invalidTransitionResponse();
-    const message = error instanceof Error ? error.message : 'Patch failed';
+    const message = safeErrorMessage(error, 'Patch failed');
     return mobileError(message, message === 'Commitment not found' ? 404 : 400);
   }
 }
@@ -138,7 +138,7 @@ export async function DELETE(
       return staleCommitmentResponse(error.current, addedFrom.get(error.current.id));
     }
     if (error instanceof InvalidTransitionError) return invalidTransitionResponse();
-    const message = error instanceof Error ? error.message : 'Delete failed';
+    const message = safeErrorMessage(error, 'Delete failed');
     return mobileError(message, message === 'Commitment not found' ? 404 : 400);
   }
 }

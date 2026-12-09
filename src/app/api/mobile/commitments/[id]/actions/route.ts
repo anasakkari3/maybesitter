@@ -12,7 +12,7 @@ import {
   invalidTransitionResponse,
   staleCommitmentResponse,
 } from '../../../../../../../lib/services/mobile/preconditions';
-import { commitmentToMobileDto, mobileError } from '../../../../../../../lib/services/mobile/response';
+import { commitmentToMobileDto, mobileError, safeErrorMessage } from '../../../../../../../lib/services/mobile/response';
 import { getDeviceCalendarLink } from '../../../../../../../lib/services/calendar/deviceCalendarLinks';
 import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../../../lib/net/requestBody';
 import { learnOutcomesWithin } from '../../../../../../../lib/intelligence/outcomeLearning';
@@ -107,7 +107,7 @@ export async function POST(
     if (error instanceof ClientActionIdReusedError) {
       return Response.json({ success: false, reason: 'client_action_id_reused' }, { status: 409 });
     }
-    const message = error instanceof Error ? error.message : 'Action failed';
+    const message = safeErrorMessage(error, 'Action failed');
     return mobileError(message, message === 'Commitment not found' ? 404 : 400);
   }
 }

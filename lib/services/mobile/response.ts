@@ -94,3 +94,43 @@ export function commitmentListResponse(
 export function mobileError(message: string, status = 400): Response {
   return Response.json({ success: false, error: message }, { status });
 }
+
+/**
+ * The words a caught, untyped error may put in a response body.
+ *
+ * A route's last-resort catch used to answer `error.message` as it was. Most
+ * of those messages are this codebase's own validation sentences ("title is
+ * required"), but the same catch also receives what the storage and Google
+ * clients throw: a Firestore `FAILED_PRECONDITION` names the project, the
+ * database, the collection and a console link; a document error quotes a path
+ * keyed by uid. None of that is the caller's business.
+ *
+ * So a message passes only when it reads like one of ours: one short line, no
+ * URL, no resource path, no gRPC status prefix, and not from an error that
+ * carries a numeric `code` (the shape every Google client error has).
+ * Everything else becomes the route's own fixed fallback. The client never
+ * shows `error` to the person anyway (`userFacingMessage` switches on status
+ * and `reason`), so this costs nothing but the leak.
+ */
+const UNSAFE_MESSAGE = /:\/\/|\bprojects\/|\bdatabases\/|\bdocuments\/|\busers\/[^\s]|^\d+\s+[A-Z_]+:|[\r\n]/;
+const SAFE_MESSAGE_MAX = 200;
+
+export function safeErrorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  if (typeof (error as { code?: unknown }).code === 'number') return fallback;
+  const message = error.message;
+  if (!message || message.length > SAFE_MESSAGE_MAX || UNSAFE_MESSAGE.test(message)) return fallback;
+  return message;
+}
+
+/**
+ * The last-resort catch of a mobile route.
+ *
+ * A 5xx is by definition not something the caller did, so its body is always
+ * the fixed fallback. A 4xx keeps a message only when `safeErrorMessage` lets
+ * it through.
+ */
+export function mobileCaughtError(error: unknown, fallback: string, status = 400): Response {
+  const message = status >= 500 ? fallback : safeErrorMessage(error, fallback);
+  return mobileError(message, status);
+}
