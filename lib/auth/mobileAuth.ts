@@ -167,7 +167,11 @@ export async function requireMobileUser(
   // The first month runs from sign-up (owner, 2026-12-09). Only on the request
   // that created the trust record; it never throws and never refuses: a trial
   // that could not be written here is started later by the first feature read.
-  if (createdAt !== null) await startTrialAtSignUp(verified.uid, { trialEligibleEmail }, createdAt);
+  // The catch is a second guard: any error escaping here would become a 401
+  // in `mobileAuthErrorResponse` and sign the person out.
+  if (createdAt !== null) {
+    await startTrialAtSignUp(verified.uid, { trialEligibleEmail }, createdAt).catch(() => undefined);
+  }
 
   return { uid: verified.uid, authTime: verified.authTime, trialEligibleEmail };
 }
