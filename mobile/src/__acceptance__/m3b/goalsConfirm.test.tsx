@@ -288,6 +288,9 @@ describe('M3b A5 confirm, receipt and recovery', () => {
 
     await screen.findByTestId(`memory-screen-item-${GOAL_ID}`);
     await press(`memory-screen-delete-${GOAL_ID}`);
+    // A goal's delete asks once first (QA v3 V3-F22-12).
+    await screen.findByTestId('goal-delete-confirm');
+    await press('goal-delete-confirm');
     expect(screen.queryByTestId(`memory-screen-item-${GOAL_ID}`)).toBeNull();
   });
 
