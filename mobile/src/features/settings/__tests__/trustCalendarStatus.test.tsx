@@ -280,7 +280,7 @@ describe('the shared links have their own switch', () => {
   });
 
   it('the phone calendar\'s switch is named for the phone', () => {
-    expect(ar.trustCalendarPhone).toBe('تقويم التلفون');
+    expect(ar.trustCalendarPhone).toBe('تقويم الهاتف');
     expect(he.trustCalendarPhone).toBeTruthy();
   });
 });

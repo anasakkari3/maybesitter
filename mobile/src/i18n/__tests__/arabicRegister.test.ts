@@ -63,6 +63,8 @@ const DIALECT: readonly { name: string; re: RegExp }[] = [
   { name: '«هال-» demonstrative', re: new RegExp(`(?<![${L}])[وفبل]?هال(?!ة(?![${L}])|ك(?![${L}]))[${L}]{2,}`) },
   // «تشوفه», «نشوف», «شوف»: the spoken verb for "see"; MSA copy says «ترى»/«اعرض».
   { name: '«شاف» (see)', re: new RegExp(`(?<![${L}])[وف]?[تينأب]?شوف[${L}]{0,3}(?![${L}])`) },
+  // «التلفون», «إيميلك»: spoken loanwords; the glossary says «الهاتف», «البريد الإلكتروني».
+  { name: 'spoken loanword', re: new RegExp(`(?<![${L}])[وفبل]?(?:ال)?(?:تلفون|[إا]يميل|موبايل)[${L}]{0,3}(?![${L}])`) },
 ];
 
 /**
@@ -114,6 +116,8 @@ describe('Arabic register', () => {
       'منعمل خطة هالأسبوع.',
       'اللي بتكتبه بضل معك.',
       'افتح التطبيق تشوفه.',
+      'من هذا التلفون ومن حسابك.',
+      'وافقت عليه من إيميلك.',
     ];
     for (const text of refused) expect({ text, found: dialectIn({ k: text }).length > 0 }).toEqual({ text, found: true });
 
@@ -127,6 +131,7 @@ describe('Arabic register', () => {
       'نعدّ خطة هذا الأسبوع.',
       'ما تكتبه يبقى معك.',
       'افتح التطبيق لتراه.',
+      'من هذا الهاتف ومن بريدك الإلكتروني.',
       'وضع الهدوء مفعّل منذ منتصف الليل في المنزل.',
       'احكيها',
       'بيانات حسابك بتاريخ اليوم بين 9 و10.',
