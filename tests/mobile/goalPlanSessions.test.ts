@@ -5,7 +5,9 @@
  *
  *   - one session is at most two hours (`MAX_GOAL_SESSION_MINUTES`);
  *   - over a phase of several days each alternative is on its own day, never
- *     the chosen slot's day.
+ *     the chosen slot's day;
+ *   - on a one-day phase the alternatives overlap neither the chosen slot nor
+ *     each other (PR 902 review).
  *
  * A scripted model answers; no model is called.
  */
@@ -48,6 +50,35 @@ test('a week-phase session offers its alternatives on other days, one each', asy
     const days = alternatives.map((offer) => dayOf(offer.startsAt));
     assert.equal(new Set(days).size, days.length, `two alternatives share a day: ${days.join(', ')}`);
     assert.ok(!days.includes(dayOf(first.slot!.startsAt)), 'an alternative sits on the chosen day');
+  } finally {
+    h.restore();
+  }
+});
+
+test('a one-day session offers alternatives that overlap neither the chosen time nor each other', async () => {
+  const h = await setup();
+  try {
+    const answer = weeksPlan();
+    h.answer({ horizon: 'days', steps: [
+      { ...answer.steps[0]!, phase: { unit: 'day', index: 2 }, durationMinutes: 90 },
+      { ...answer.steps[1]!, phase: { unit: 'day', index: 3 } },
+      { ...answer.steps[2]!, phase: { unit: 'day', index: 4 } },
+    ] });
+    const plan = await draftOf(h.goalId);
+    const approved = await approve(h.goalId, plan);
+    const first = stepTimes(approved.times, approved.plan.steps[0]!.stepId);
+    assert.ok(first.slot, 'the session found no time');
+    const alternatives = (first.alternatives ?? []).flatMap((offer) => ('startsAt' in offer ? [offer] : []));
+    assert.ok(alternatives.length >= 2, `only ${alternatives.length} alternatives were offered`);
+    const all = [first.slot!, ...alternatives];
+    assert.ok(all.every((offer) => dayOf(offer.startsAt) === dayOf(first.slot!.startsAt)), 'a one-day step left its day');
+    const overlaps = (a: { startsAt: string; endsAt: string }, b: { startsAt: string; endsAt: string }) =>
+      Date.parse(a.startsAt) < Date.parse(b.endsAt) && Date.parse(b.startsAt) < Date.parse(a.endsAt);
+    all.forEach((a, i) => {
+      for (const b of all.slice(i + 1)) {
+        assert.ok(!overlaps(a, b), `${a.startsAt}–${a.endsAt} overlaps ${b.startsAt}–${b.endsAt}`);
+      }
+    });
   } finally {
     h.restore();
   }

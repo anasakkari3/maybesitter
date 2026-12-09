@@ -125,6 +125,22 @@ export function dayFree(
   return { state: intersect([evaluated], known).length > 0 ? 'partial' : 'unknown', gaps, totalMinutes: null };
 }
 
+/**
+ * Free minutes across the whole of day `key`'s usual window, counted from the
+ * window's start rather than from now: for the word under a day in the strip
+ * only. Counted from now, an evening with one item on it was «مليان» because
+ * little of today was left (PR 902 review), and a past day had none left.
+ */
+export function windowFreeMinutes(
+  occupied: readonly Interval[],
+  key: string,
+  timeZone: string,
+  sleep: { start: string; end: string } | null,
+): number {
+  const day = dayBounds(key, timeZone);
+  return freeMinutes(freeGaps(occupied, day, dayWindow(key, timeZone, sleep), day.start));
+}
+
 /** Whether Google's window covers the whole evaluated part of day `key`. */
 export function googleCovers(coverage: Interval | null, key: string, timeZone: string, now: number): boolean {
   const evaluated = evaluatedInterval(dayBounds(key, timeZone), now);

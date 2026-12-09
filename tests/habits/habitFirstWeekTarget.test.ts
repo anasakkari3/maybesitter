@@ -97,4 +97,5 @@ test('the first-week size: never zero, never above the count, full outside the c
   assert.equal(firstWeekTarget(habit('2026-11-16T10:00:00.000Z', 3), 3, MON), 3);
   assert.equal(firstWeekTarget(habit('2026-11-19T10:00:00.000Z', 3), 3, NEXT_MON), 3);
   assert.equal(firstWeekTarget(habit('not a date', 3), 3, THU), 3, 'an unreadable creation time keeps the full count');
+  assert.equal(firstWeekTarget(habit('2026-11-19T10:00:00.000Z', 0), 0, THU), 0, 'a minimum of zero stays zero');
 });

@@ -60,3 +60,18 @@ test('the capture proposal carries the clean title end to end (rules, no AI cons
   assert.equal(items[0]!.title, 'الاجتماع');
   assert.equal(localTimeSpecFor(new Date(items[0]!.resolvedTime!), TZ)?.time, '20:00');
 });
+
+test('«فعال» / «وعال» with no «الساعة» after them are title words, not a clock word (PR 902 review)', () => {
+  // The conjunction belongs only to a full clock word. Before the review fix,
+  // «فعال 3» / «وعال 2» were read as «ف + عال 3», cut from the title, and gave
+  // no time either: text lost for nothing.
+  const cases: ReadonlyArray<readonly [string, string]> = [
+    ['تمرين فعال 3 مرات بكرا', 'تمرين فعال 3 مرات'],
+    ['اشتري 5 فعال 3 بكرا', 'اشتري 5 فعال 3'],
+    ['شراء وعال 2 كيلو بكرا', 'شراء وعال 2 كيلو'],
+  ];
+  for (const [text, title] of cases) {
+    const result = extract(text, { now: NOW, timezone: TZ });
+    assert.equal(result.title, title, text);
+  }
+});

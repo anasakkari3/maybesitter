@@ -367,6 +367,8 @@ export function HabitDetailScreen() {
   const [deleting, setDeleting] = React.useState<string | null>(null);
   // One habit's days open for editing at a time (QA v3, V3-F23-10).
   const [editing, setEditing] = React.useState<{ habitId: string; draft: CadenceDraft } | null>(null);
+  // The card action taken last: its error is the one said (PR 902 review).
+  const [lastAction, setLastAction] = React.useState<'status' | 'remove' | 'days' | null>(null);
   const [adding, setAdding] = React.useState(false);
   const [title, setTitle] = React.useState('');
   const [cadence, setCadence] = React.useState<CadenceDraft>(DEFAULT_CADENCE_DRAFT);
@@ -376,12 +378,16 @@ export function HabitDetailScreen() {
   // The hub («أشيائي») counts habits that are not archived; the page lists the
   // same ones (CA5.9). An archived habit has no action left here.
   const items = (query.data ?? []).filter(habit => habit.status !== 'archived');
-  // A failed pause or delete is said under the habit it was for (CA5.8).
-  const failedHabitId = status.error ? status.variables?.id ?? null
-    : remove.error ? remove.variables ?? null
-    : editDays.error ? editDays.variables?.id ?? null : null;
+  // A failed pause, delete or days edit is said under the habit it was for
+  // (CA5.8), and only the action taken last: an older failure of another
+  // action no longer hides it (PR 902 review).
+  const failure = lastAction === 'status' && status.error ? { habitId: status.variables?.id ?? null, error: status.error }
+    : lastAction === 'remove' && remove.error ? { habitId: remove.variables ?? null, error: remove.error }
+    : lastAction === 'days' && editDays.error ? { habitId: editDays.variables?.id ?? null, error: editDays.error }
+    : null;
   const saveDays = () => {
     if (editing === null) return;
+    setLastAction('days');
     editDays.mutate({ id: editing.habitId, cadence: cadenceOf(editing.draft) }, { onSuccess: () => setEditing(null) });
   };
   const perWeek = perWeekOf(cadence);
@@ -403,7 +409,7 @@ export function HabitDetailScreen() {
     confirmLabel={t.memoryDelete}
     cancelLabel={t.confirmKeep}
     onCancel={() => setDeleting(null)}
-    onConfirm={() => { remove.mutate(deleting); setDeleting(null); }}
+    onConfirm={() => { setLastAction('remove'); remove.mutate(deleting); setDeleting(null); }}
   /> : null}>
     {/* Above the list, as on the goals and thoughts pages: below a few habits it left the screen (M3b design review). */}
     {!kinds.pending && chatHabits ? <ChatEntryButton entry="habit" testID="habits-add" /> : null}
@@ -423,7 +429,7 @@ export function HabitDetailScreen() {
         {(today.data?.occurrences ?? []).filter(occurrence => occurrence.habitId === habit.habitId).map(occurrence =>
           <HabitTodayRow key={occurrence.occurrenceId} habit={habit} occurrence={occurrence} anyDay={(today.data?.anyDay ?? []).includes(occurrence.occurrenceId)} />)}
         <HabitWeekLine week={today.data?.weeks?.find(week => week.habitId === habit.habitId)} habitId={habit.habitId} />
-        {failedHabitId === habit.habitId ? <Txt testID={`habit-error-${habit.habitId}`} role="supporting" color={p.wm}>{userFacingMessage(status.error ?? remove.error ?? editDays.error, t)}</Txt> : null}
+        {failure !== null && failure.habitId === habit.habitId ? <Txt testID={`habit-error-${habit.habitId}`} role="supporting" color={p.wm}>{userFacingMessage(failure.error, t)}</Txt> : null}
         {editing?.habitId === habit.habitId ? <>
           <HabitCadencePicker value={editing.draft} onChange={draft => setEditing({ habitId: habit.habitId, draft })} testIDPrefix={`habit-edit-${habit.habitId}`} />
           <ProductActions>
@@ -432,7 +438,7 @@ export function HabitDetailScreen() {
           </ProductActions>
         </> : null}
         <ProductActions>
-          <Pill testID={`habit-toggle-${habit.habitId}`} label={habit.status === 'paused' ? t.xResume : t.xPause} kind="outline" disabled={status.isPending || habit.status === 'archived'} onPress={() => status.mutate({ id: habit.habitId, status: habit.status === 'paused' ? 'active' : 'paused' })} />
+          <Pill testID={`habit-toggle-${habit.habitId}`} label={habit.status === 'paused' ? t.xResume : t.xPause} kind="outline" disabled={status.isPending || habit.status === 'archived'} onPress={() => { setLastAction('status'); status.mutate({ id: habit.habitId, status: habit.status === 'paused' ? 'active' : 'paused' }); }} />
           {editing?.habitId === habit.habitId ? null : <Pill testID={`habit-edit-days-${habit.habitId}`} label={t.xEditHabitDays} kind="outline" disabled={habit.status === 'archived'} onPress={() => { editDays.reset(); setEditing({ habitId: habit.habitId, draft: draftOf(habit.cadence) }); }} />}
           <Pill testID={`habit-delete-${habit.habitId}`} label={t.memoryDelete} kind="outline" disabled={remove.isPending} onPress={() => setDeleting(habit.habitId)} />
         </ProductActions>

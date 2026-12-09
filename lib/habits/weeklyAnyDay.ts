@@ -105,6 +105,7 @@ function weekRows(habit: HabitDefinition, stored: readonly HabitOccurrence[], to
  * the size by at most one, or treats the creation week as a full week.
  */
 export function firstWeekTarget(habit: Pick<HabitDefinition, 'createdAt'>, full: number, today: string): number {
+  if (full <= 0) return full;
   const created = /^(\d{4}-\d{2}-\d{2})T/.exec(habit.createdAt)?.[1];
   if (created === undefined || !Number.isFinite(Date.parse(habit.createdAt))) return full;
   const week = weekOf(today);
@@ -115,14 +116,6 @@ export function firstWeekTarget(habit: Pick<HabitDefinition, 'createdAt'>, full:
 
 function weekTarget(habit: HabitDefinition, today: string): number {
   return firstWeekTarget(habit, canonicalWeekOffsets(habit).length, today);
-}
-
-export function weekTally(habit: HabitDefinition, stored: readonly HabitOccurrence[], today: string): WeekTally {
-  return {
-    habitId: habit.habitId,
-    completed: weekRows(habit, stored, today).filter((row) => row.state === 'completed').length,
-    target: weekTarget(habit, today),
-  };
 }
 
 export function planAnyDay(habit: HabitDefinition, stored: readonly HabitOccurrence[], today: string): AnyDayPlan {

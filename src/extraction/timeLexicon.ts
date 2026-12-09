@@ -417,7 +417,11 @@ function normalizeSpokenArabicRange(value: string): string {
 // «و»/«ف» fused to the clock word go with it («الاجتماع بكرا وعالساعة 8
 // المسا», «وعلى الساعة 5»): left behind, they ate into the title as
 // «الاجتماع وعالساعة» (small decisions 2026-12-08, item 8).
-const AR_CLOCK_WORD = '(?<![\\u0600-\\u06FF])[وف]?(?:(?:(?:على|عند|ع)\\s*)?(?:الساعة|الساعه)|عند|على|عال)';
+// The conjunction goes only with a full clock word («وعالساعة», «وعلى الساعة»,
+// «وعند», «وعلى»), never with the bare «عال»: «تمرين فعال 3 مرات» and
+// «شراء وعال 2 كيلو» are title words, and reading them as «ف/و + عال» cut
+// them out with no time to show for it (PR 902 review).
+const AR_CLOCK_WORD = '(?<![\\u0600-\\u06FF])(?:[وف]?(?:(?:(?:على|عند|ع)\\s*)?(?:الساعة|الساعه)|عند|على)|عال)';
 const AR_CLOCK_WITH_PERIOD = `(?:${AR_CLOCK_WORD}|(?<![\\u0600-\\u06FF])(?:ع|حوالي|حوالى))?\\s*[0-9٠-٩۰-۹]{1,2}(?::[0-9٠-٩۰-۹]{2})?\\s*${AR_DAY_PART_AFTER_HOUR}(?=$|[\\s,.،])`;
 const HE_CLOCK_WITH_PERIOD = /(?:בשעה|שעה|בסביבות(?:\s+ה?שעה)?|סביב(?:\s+ה?שעה)?|לקראת(?:\s+ה?שעה)?|עד(?:\s+ה?שעה)?|[בס]-?)?\s*[0-9]{1,2}(?::[0-9]{2})?\s*(?:בבוקר|בוקר|בצהריים|בצהרים|צהריים|אחרי הצהריים|אחר הצהריים|אחרי הצהרים|אחר הצהרים|אחה["״]צ|בערב|ערב|בלילה|לילה)(?=$|[\s,.،])/.source;
 const EN_CLOCK_WITH_PERIOD = /\b(?:(?:at|by|around|about)\s+)?\d{1,2}(?::\d{2})?\s+(?:in\s+the\s+(?:morning|afternoon|evening)|at\s+night|tonight)\b/.source;

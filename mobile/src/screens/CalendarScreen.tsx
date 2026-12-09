@@ -7,7 +7,7 @@ import { useBusyBlocks, useDeviceBusy } from '../features/calendar/useBusyCalend
 import { useGoogleBusyRead } from '../features/google/useGoogle';
 import { putOfferAway, useOfferPutAway } from '../features/plan/laterOffers';
 import { busyDayKeys, dayBounds, dayWindow, freeMinutes, occupancyOf, type Interval } from '../features/calendar/freeTime';
-import { dayFree, googleCovers, googleWindowIsNormal, knownTime, type DayFree, type FreeSources } from '../features/calendar/freeReadiness';
+import { dayFree, googleCovers, googleWindowIsNormal, knownTime, windowFreeMinutes, type DayFree, type FreeSources } from '../features/calendar/freeReadiness';
 import { WIDER_DAYS, probeRange, useDaysFrom, useLocalToday, usePlanSnapshot, useServerBusy } from '../features/calendar/usePlanFreeTime';
 import { CalendarOffLine, FreeList, FreeStateLine, gapLength } from '../features/calendar/FreeTimeRows';
 import { WiderView, type WiderCell } from '../features/calendar/WiderView';
@@ -323,8 +323,9 @@ export function CalendarScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?
     (byDay.get(key)?.length ?? 0)
     + busyCountOn(key)
     + (weeklyByDay.get(key)?.length ?? 0),
-    // Free time left, when the whole day is known (QA v3, V3-F16-02).
-    free ? freeOn(key).totalMinutes : null,
+    // The day's free time, once the rest of it is known (QA v3, V3-F16-02),
+    // counted across its whole window, not from now (PR 902 review).
+    free && freeOn(key).totalMinutes !== null ? windowFreeMinutes(occupied, key, timezone, sleep) : null,
   );
   const loadWord = (load: DayLoad) => load === 'light' ? t.loadLight : load === 'normal' ? t.loadNormal : t.loadFull;
 

@@ -1728,6 +1728,7 @@
   "aiImportReview": "Look at them one by one",
   "aiImportReviewNothing": "We didn't find anything to bring over.",
   "aiImportReviewRejectedLine": "Line {line} reads like instructions to the app, so we stopped reading. Remove it and try again. This try doesn't count toward today's limit.",
+  "aiImportReviewRefused": "The text seems to contain instructions to the app, so we stopped reading. Remove them and try again. This try doesn't count toward today's limit.",
   "aiImportReviewBusy": "We're busy right now. Try again in a bit. This attempt didn't count toward today's.",
   "aiImportTruncated": "Compared against your {n} most recent notes.",
   "aiImportRelationNew": "New",

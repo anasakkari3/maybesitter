@@ -72,9 +72,15 @@ export function AiImportReviewStep({
         {/* A model that never read the paste is not "nothing found" (QA CXA1.4, CA8.1). */}
         {proposal.degraded
           ? <Notice text={t.aiImportReviewBusy} testID="ai-import-busy" />
-          // A refused line is named, so it can be taken out (QA v3, V3-F26-03).
-          : proposal.rejectedLine !== undefined
-            ? <Notice text={fill(t.aiImportReviewRejectedLine, { line: String(proposal.rejectedLine) })} testID="ai-import-rejected" />
+          // A refused paste says so, and names its line when one line alone
+          // was refused, so it can be taken out (QA v3, V3-F26-03).
+          : proposal.refused === true || proposal.rejectedLine !== undefined
+            ? <Notice
+                text={proposal.rejectedLine !== undefined
+                  ? fill(t.aiImportReviewRejectedLine, { line: String(proposal.rejectedLine) })
+                  : t.aiImportReviewRefused}
+                testID="ai-import-rejected"
+              />
             : <Notice text={t.aiImportReviewNothing} testID="ai-import-nothing" />}
         <Footer>
           <PrimaryButton label={t.done} onPress={onCancel} testID="ai-import-nothing-done" />

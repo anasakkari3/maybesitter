@@ -18,7 +18,9 @@ import { AuthProvider } from '../../../auth/AuthProvider';
 import { createFakeAuthRepository } from '../../../auth/fakeAuthRepository';
 import { resetAuthForTests, setAuthRepository } from '../../../api/auth';
 import { createAppQueryClient } from '../../../api/queryClient';
-import { NotFoundError } from '../../../api/errors';
+import { NetworkError, NotFoundError } from '../../../api/errors';
+import ar from '../../../i18n/locales/ar.json';
+import en from '../../../i18n/locales/en.json';
 import * as habitEndpoints from '../../../api/endpoints/habits';
 import { HabitDetailScreen } from '../ControlScreens';
 
@@ -102,4 +104,18 @@ it('says a failed days edit under that habit, in words, not the server\'s', asyn
   await waitFor(() => expect(screen.queryByTestId('habit-error-h1')).not.toBeNull());
   expect(screen.queryByText(/minimumOccurrences/)).toBeNull();
   expect(screen.queryByTestId('habit-error-h2')).toBeNull();
+});
+
+it('says the error of the action just taken, not an older one left from another (PR 902 review)', async () => {
+  jest.spyOn(habitEndpoints, 'setHabitCadence').mockRejectedValue(new NetworkError('offline'));
+  await renderPage();
+  // A pause on one habit fails first…
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-toggle-h1')); });
+  await waitFor(() => expect(screen.queryByTestId('habit-error-h1')).not.toBeNull());
+  // …then a days edit on another fails for its own reason.
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-edit-days-h2')); });
+  await act(async () => { await fireEvent.press(screen.getByTestId('habit-edit-days-save-h2')); });
+  await waitFor(() => expect(screen.queryByTestId('habit-error-h2')).not.toBeNull());
+  expect([ar.errorsNetwork, en.errorsNetwork]).toContain(screen.getByTestId('habit-error-h2').props.children);
+  expect(screen.queryByTestId('habit-error-h1')).toBeNull();
 });

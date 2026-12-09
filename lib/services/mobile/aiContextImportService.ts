@@ -132,6 +132,11 @@ export interface ImportOptions {
   onUnread?: (beforeProvider: boolean) => void;
   /** Told when the paste was refused before the model: empty, or an injection. Nothing was sent. */
   onRefused?: () => void;
+  /**
+   * Claims one of the day's refused imports, before anything is read. False
+   * means the allowance is spent: the import throws `RefusedImportsLimitError`.
+   */
+  reserveRefusal?: () => Promise<boolean>;
 }
 
 /**
@@ -258,6 +263,12 @@ export async function importAiContext(
   const paste = text.trim();
   if (Array.from(paste).length > MAX_IMPORT_LENGTH) throw new ImportTextTooLongError();
 
+  // A paste the guard refuses is decided here, before any read: refusals have
+  // their own daily allowance (PR 902 review), and one past it is turned away
+  // without touching storage.
+  const refused = paste === '' || detectPromptInjection(paste) !== null;
+  if (refused && options.reserveRefusal && !await options.reserveRefusal()) throw new RefusedImportsLimitError();
+
   // The fence as this import began (M5B2A-R33-001): its proposal is saved only
   // while personalization is still open at this same epoch, so an import that
   // spans a delete-all is refused rather than surviving the purge's sweep.
@@ -281,13 +292,15 @@ export async function importAiContext(
 
   // The guard first, before a single token is sent. An injection attempt is not
   // a profile of anybody, and paying for it would be paying to be attacked.
-  if (paste === '' || detectPromptInjection(paste)) {
+  if (refused) {
     await save(uid, proposal, options, fence.epoch);
     // Nothing was sent, so nothing was spent: the route gives the day's
-    // import back, and the person is told which line to take out (QA v3,
-    // V3-F26-03, small decisions 2026-12-08 item 18).
+    // import back, and the person is told which line to take out when one
+    // line alone was refused (QA v3, V3-F26-03, small decisions item 18).
     options.onRefused?.();
-    return paste === '' ? freeze(proposal) : Object.freeze({ ...freeze(proposal), rejectedLine: firstRefusedLine(paste) });
+    if (paste === '') return freeze(proposal);
+    const line = refusedLine(text);
+    return Object.freeze({ ...freeze(proposal), refused: true as const, ...(line === null ? {} : { rejectedLine: line }) });
   }
 
   const built = buildAiContextImportPrompt(
@@ -361,6 +374,14 @@ async function fenceOf(storage: StorageAdapter, uid: string): Promise<{ state: u
   return fenceFrom(await storage.get(userDoc(uid)));
 }
 
+/** The day's allowance of refused imports is spent (PR 902 review); nothing was read or saved. */
+export class RefusedImportsLimitError extends Error {
+  constructor() {
+    super('too many refused imports today');
+    this.name = 'RefusedImportsLimitError';
+  }
+}
+
 /** A delete-all or a consent change held the personalization fence; nothing was saved (M5B2A-R33-001). */
 export class PersonalizationBusyError extends Error {
   constructor() {
@@ -379,18 +400,19 @@ function summarise(candidates: readonly RawImportCandidate[]): ImportSummary {
   return { new: candidates.length - updates - conflicts, updates, conflicts };
 }
 
-/** The wire shape: indices resolved to ids, and no `existingIndex`. */
 /**
- * The first line the guard refuses on its own, counted from 1. A pattern that
- * only matches across lines names the first line of the paste: the person is
- * still pointed somewhere, and the line is a number, never its text.
+ * The first line the guard refuses on its own, counted from 1 in the text as
+ * the person pasted it (before any trim, so leading blank lines count as they
+ * do on the screen). Null when no single line is refused alone — an
+ * instruction split across lines — so the app names no line rather than a
+ * wrong one. The line is a number, never its text.
  */
-function firstRefusedLine(paste: string): number {
-  const lines = paste.split(/\r\n|\r|\n/);
-  const index = lines.findIndex((line) => detectPromptInjection(line) !== null);
-  return index === -1 ? 1 : index + 1;
+function refusedLine(text: string): number | null {
+  const index = text.split(/\r\n|\r|\n/).findIndex((line) => detectPromptInjection(line) !== null);
+  return index === -1 ? null : index + 1;
 }
 
+/** The wire shape: indices resolved to ids, and no `existingIndex`. */
 function freeze(proposal: StoredImportProposal, degraded = false): AiContextImportProposal {
   const candidates: ImportCandidate[] = proposal.candidates.map(({ relatesTo, ...rest }) => Object.freeze({
     ...rest,
