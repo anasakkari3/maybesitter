@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { Platform } from 'react-native';
 import { purchaseStore, setPurchaseStoreForTests } from '../purchases';
 
 /**
@@ -22,6 +23,7 @@ afterEach(() => {
     else process.env[key] = saved[key];
   }
   setPurchaseStoreForTests(undefined);
+  jest.restoreAllMocks();
 });
 
 describe('the store this build buys from', () => {
@@ -32,6 +34,13 @@ describe('the store this build buys from', () => {
   it('is StoreKit in a development iOS build that asks for the local configuration', () => {
     const store = build({ EXPO_PUBLIC_APP_ENV: 'development', EXPO_PUBLIC_LOCAL_STOREKIT: 'true' });
     expect([store?.kind, store?.grantsVia]).toEqual(['storekit', 'local_report']);
+  });
+
+  it('is none on Android, even in a development build asking for StoreKit (expo-iap is not linked there)', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    expect(build({ EXPO_PUBLIC_APP_ENV: 'development', EXPO_PUBLIC_LOCAL_STOREKIT: 'true' })).toBeNull();
+    // Mock mode's fake store needs no native module, so Android has it too.
+    expect(build({ EXPO_PUBLIC_APP_ENV: 'development', EXPO_PUBLIC_API_MODE: 'mock' })?.kind).toBe('fake');
   });
 
   it('is none anywhere else — staging and production included, whatever they set', () => {

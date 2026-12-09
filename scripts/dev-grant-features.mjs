@@ -14,6 +14,12 @@
  * by a script. The app's own local purchases (StoreKit on the simulator, or
  * the fake store in mock mode) reach the same document through
  * `PUT /api/mobile/purchases/local-store`.
+ *
+ * The two do not mix: that sync sends the whole set the local store holds and
+ * **replaces** the projection with it. Opening «الميزات» with a local store
+ * reports, so grants made here vanish then unless the store holds the same
+ * products. Use this script with no store in the app (an ordinary
+ * development build), or buy through the store instead.
  */
 const HOST = process.env.FIRESTORE_EMULATOR_HOST ?? '';
 const PROJECT = process.env.GCLOUD_PROJECT ?? 'demo-maybesitter';

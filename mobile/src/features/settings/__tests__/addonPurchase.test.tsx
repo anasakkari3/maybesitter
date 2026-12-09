@@ -9,7 +9,7 @@
  * scan test files too. RNTL v14: `render()` and `fireEvent` are awaited.
  */
 import React from 'react';
-import { Text } from 'react-native';
+import { AccessibilityInfo, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
@@ -135,6 +135,7 @@ describe('a build with no store (production today)', () => {
     serverAnswers();
     await showWithStore(null);
     expect(screen.queryByTestId('purchases-label')).toBeNull();
+    expect(screen.queryByTestId('purchases-renew-note')).toBeNull();
     expect(screen.queryByTestId('purchases-restore')).toBeNull();
     expect(screen.queryByTestId('feature-memory_translation-offers')).toBeNull();
     expect(screen.queryByTestId(`offer-${GOAL}`)).toBeNull();
@@ -160,6 +161,10 @@ describe('the offers', () => {
     const buy = screen.getByTestId(`offer-${GOAL}-buy`);
     expect(buy.props.accessibilityLabel).toBe(en.purchaseSubscribeA11y.replace('{name}', isolateAuto('Goal plans')).replace('{price}', price));
     expect(screen.getByTestId('purchases-renew-note').props.children).toBe(en.purchaseRenewNote);
+    // Renewal and cancelling are read before the first offer, the core's included.
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf('"purchases-renew-note"')).toBeGreaterThan(-1);
+    expect(tree.indexOf('"purchases-renew-note"')).toBeLessThan(tree.indexOf('"offer-'));
     // Restore acts in place; managing goes to the store.
     expect(screen.getByTestId('purchases-restore').props.accessibilityRole).toBe('button');
     expect(screen.getByTestId('purchases-manage').props.accessibilityRole).toBe('link');
@@ -200,6 +205,25 @@ describe('buying', () => {
     expect(screen.queryByTestId(`offer-${MEMORY}-note`)).toBeNull();
   });
 
+  it('says it is subscribing while the store’s sheet is up, to a screen reader too', async () => {
+    serverAnswers();
+    const store = createFakeStore();
+    const buy = store.purchase.bind(store);
+    let release: () => void = () => {};
+    store.purchase = (id: string) => new Promise(resolve => { release = () => resolve(buy(id)); });
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await showWithStore(store);
+    await waitFor(() => expect(screen.getByTestId(`offer-${GOAL}-buy`)).toBeTruthy());
+    await fireEvent.press(screen.getByTestId(`offer-${GOAL}-buy`));
+    await waitFor(() => expect(screen.getByTestId(`offer-${GOAL}-busy`)).toBeTruthy());
+    expect(screen.getByTestId(`offer-${GOAL}-busy-live`)).toContainElement(screen.getByTestId(`offer-${GOAL}-busy`));
+    expect(announce).toHaveBeenCalledWith(en.purchaseBusy);
+    // One store sheet at a time: every other offer waits.
+    expect(screen.getByTestId(`offer-${MEMORY}-buy`)).toBeDisabled();
+    release();
+    await waitFor(() => expect(screen.getByTestId(`offer-${GOAL}-active`)).toBeTruthy());
+  });
+
   const answers: ['pending' | 'failed', 'purchasePending' | 'purchaseFailed'][] = [
     ['pending', 'purchasePending'],
     ['failed', 'purchaseFailed'],
@@ -229,7 +253,8 @@ describe('buying', () => {
 
   it('keeps the purchase when the server did not hear it, says the features are not updated, and retries', async () => {
     serverAnswers();
-    await showWithStore(createFakeStore());
+    const store = createFakeStore();
+    await showWithStore(store);
     await waitFor(() => expect(screen.getByTestId(`offer-${GOAL}-buy`)).toBeTruthy());
     serverAnswers('once');
     await fireEvent.press(screen.getByTestId(`offer-${GOAL}-buy`));
@@ -237,9 +262,13 @@ describe('buying', () => {
     // The query cache notifies on its own tick (TanStack batches with a timer), so wait for it.
     await waitFor(() => expect(screen.getByTestId(`offer-${GOAL}-active`)).toBeTruthy());
     expect(statusOf('goal_plans')).toBe(en.featuresStatusOn); // free allowance still on; not yet entitled
+    // Not granted, so the store's transaction stays open: nothing is lost.
+    expect(store.unfinished).toEqual([GOAL]);
     await fireEvent.press(screen.getByTestId(`offer-${GOAL}-resend`));
     await waitFor(() => expect(screen.queryByTestId(`offer-${GOAL}-note`)).toBeNull());
     expect(reports).toEqual([[GOAL], [GOAL]]);
+    // Granted on the retry; only now is it finished.
+    await waitFor(() => expect(store.unfinished).toEqual([]));
   });
 });
 

@@ -1,4 +1,4 @@
-const { withDangerousMod } = require('@expo/config-plugins');
+const { withDangerousMod, withPodfile } = require('@expo/config-plugins');
 const { copyFile, readdir, readFile, writeFile } = require('node:fs/promises');
 const { existsSync } = require('node:fs');
 const path = require('node:path');
@@ -17,9 +17,15 @@ const path = require('node:path');
  *      same setting as Scheme ▸ Run ▸ Options ▸ StoreKit Configuration.
  *
  * Only for a development build that asks for it (`APP_ENV=development` and
- * `EXPO_PUBLIC_LOCAL_STOREKIT=true`); every other build is untouched, and
- * `releaseConfigProblems` refuses a staging or production build that sets the
- * variable at all. Xcode applies the scheme setting when it launches the app
+ * `EXPO_PUBLIC_LOCAL_STOREKIT=true`), and `releaseConfigProblems` refuses a
+ * staging or production build that sets the variable at all.
+ *
+ * Every other iOS build — staging and production included — is kept free of
+ * the native StoreKit module: `expo-iap` is excluded from the Podfile's
+ * `use_expo_modules!` (the autolinking option with the highest precedence), so
+ * neither its pod, its OpenIAP Swift package nor its launch-time setup is in
+ * the binary. Android excludes it in `package.json`. If the Podfile has no
+ * `use_expo_modules!` to exclude it from, prebuild fails rather than link it. Xcode applies the scheme setting when it launches the app
  * itself (Product ▸ Run); an app started with `simctl launch` talks to the
  * sandbox instead, which needs an Apple account this project does not have.
  */
@@ -45,8 +51,36 @@ function withStoreKitReference(scheme, identifier = `../${STOREKIT_FILE}`) {
   return `${cleaned.slice(0, lineStart)}${reference}${cleaned.slice(lineStart)}`;
 }
 
+/** The native module only a local-StoreKit development build may link. */
+const STORE_MODULE = 'expo-iap';
+
+/**
+ * The Podfile with `expo-iap` excluded from every `use_expo_modules!` call.
+ * Idempotent. Throws when there is no call to exclude it from, or a call
+ * already carries an exclude list this cannot safely extend.
+ */
+function withoutStoreModule(podfile) {
+  const call = /use_expo_modules!(?:\(([^)]*)\))?/g;
+  if (!call.test(podfile)) {
+    throw new Error(`withLocalStoreKit: no use_expo_modules! in the Podfile, so ${STORE_MODULE} cannot be kept out of this build`);
+  }
+  return podfile.replace(call, (whole, args) => {
+    const given = (args ?? '').trim();
+    if (/\bexclude\b/.test(given)) {
+      if (given.includes(`'${STORE_MODULE}'`) || given.includes(`"${STORE_MODULE}"`)) return whole;
+      throw new Error(`withLocalStoreKit: use_expo_modules! already has an exclude list; add '${STORE_MODULE}' to it`);
+    }
+    return `use_expo_modules!(exclude: ['${STORE_MODULE}']${given ? `, ${given}` : ''})`;
+  });
+}
+
 function withLocalStoreKit(config) {
-  if (!wanted()) return config;
+  if (!wanted()) {
+    return withPodfile(config, (podConfig) => {
+      podConfig.modResults.contents = withoutStoreModule(podConfig.modResults.contents);
+      return podConfig;
+    });
+  }
   return withDangerousMod(config, ['ios', async (modConfig) => {
     const { platformProjectRoot, projectRoot } = modConfig.modRequest;
     await copyFile(path.join(projectRoot, 'storekit', STOREKIT_FILE), path.join(platformProjectRoot, STOREKIT_FILE));
@@ -64,3 +98,5 @@ module.exports = withLocalStoreKit;
 module.exports.wanted = wanted;
 module.exports.withStoreKitReference = withStoreKitReference;
 module.exports.STOREKIT_FILE = STOREKIT_FILE;
+module.exports.STORE_MODULE = STORE_MODULE;
+module.exports.withoutStoreModule = withoutStoreModule;

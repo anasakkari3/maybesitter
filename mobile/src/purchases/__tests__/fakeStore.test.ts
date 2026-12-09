@@ -21,6 +21,9 @@ describe('the fake store', () => {
     const store = createFakeStore();
     expect(await store.purchase(GOAL)).toEqual({ kind: 'purchased', activeProductIds: [GOAL] });
     expect(await store.activeProductIds()).toEqual([GOAL]);
+    expect(store.unfinished).toEqual([GOAL]);
+    await store.acknowledge();
+    expect(store.unfinished).toEqual([]);
     expect(await store.restore()).toEqual([GOAL]);
     store.expire(GOAL);
     expect(await store.restore()).toEqual([]);

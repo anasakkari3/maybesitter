@@ -55,7 +55,7 @@ describe('the StoreKit adapter', () => {
     expect(iap.initConnection).toHaveBeenCalledTimes(2);
   });
 
-  it('buys a subscription: finishes the transaction and answers what is active, then stops listening', async () => {
+  it('buys a subscription and answers what is active, then stops listening — without finishing it', async () => {
     const { iap, updated, failed } = fakeIap({ active: [GOAL] });
     const store = createStoreKitStore(iap as never);
     const pending = store.purchase(GOAL);
@@ -65,8 +65,35 @@ describe('the StoreKit adapter', () => {
     updated.forEach(listener => listener({ productId: 'other', purchaseState: 'purchased' }));
     updated.forEach(listener => listener({ productId: GOAL, purchaseState: 'purchased' }));
     expect(await pending).toEqual({ kind: 'purchased', activeProductIds: [GOAL] });
-    expect(iap.finishTransaction).toHaveBeenCalledWith({ purchase: { productId: GOAL, purchaseState: 'purchased' }, isConsumable: false });
     expect([updated.length, failed.length]).toEqual([0, 0]);
+    // Finished only once the server has granted it (`acknowledge`, after the report).
+    expect(iap.finishTransaction).not.toHaveBeenCalled();
+    await store.acknowledge();
+    expect(iap.finishTransaction).toHaveBeenCalledWith({ purchase: { productId: GOAL, purchaseState: 'purchased' }, isConsumable: false });
+    await store.acknowledge();
+    expect(iap.finishTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a transaction it could not finish, and finishes it on the next acknowledge', async () => {
+    const { iap, updated } = fakeIap({ active: [GOAL] });
+    iap.finishTransaction.mockRejectedValueOnce(new Error('busy'));
+    const store = createStoreKitStore(iap as never);
+    const pending = store.purchase(GOAL);
+    await flush();
+    updated.forEach(listener => listener({ productId: GOAL, purchaseState: 'purchased' }));
+    await pending;
+    await store.acknowledge();
+    await store.acknowledge();
+    expect(iap.finishTransaction).toHaveBeenCalledTimes(2);
+  });
+
+  it('settles as pending when the store never answers, and stops listening', async () => {
+    const { iap, updated, failed } = fakeIap();
+    const store = createStoreKitStore(iap as never, { timeoutMs: 20 });
+    expect(await store.purchase(GOAL)).toEqual({ kind: 'pending' });
+    expect([updated.length, failed.length]).toEqual([0, 0]);
+    // A late answer changes nothing.
+    expect(() => updated.forEach(listener => listener({ productId: GOAL, purchaseState: 'purchased' }))).not.toThrow();
   });
 
   it('says purchased with the product even when the follow-up read fails', async () => {

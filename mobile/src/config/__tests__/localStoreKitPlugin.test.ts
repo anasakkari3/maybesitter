@@ -11,8 +11,30 @@ const plugin = require('../../../plugins/withLocalStoreKit') as {
   (config: Record<string, unknown>): Record<string, unknown>;
   wanted: (env: Record<string, string | undefined>) => boolean;
   withStoreKitReference: (scheme: string, identifier?: string) => string;
+  withoutStoreModule: (podfile: string) => string;
   STOREKIT_FILE: string;
+  STORE_MODULE: string;
 };
+
+/** The mods a config would run, by platform and kind, after the plugin. */
+function modsFor(env: Record<string, string | undefined>): string[] {
+  const previous = { ...process.env };
+  try {
+    for (const key of ['APP_ENV', 'EXPO_PUBLIC_APP_ENV', 'EXPO_PUBLIC_LOCAL_STOREKIT']) delete process.env[key];
+    Object.assign(process.env, env);
+    const config = plugin({ name: 'MaybeSitter', slug: 'maybesitter' }) as { mods?: Record<string, Record<string, unknown>> };
+    return Object.entries(config.mods ?? {}).flatMap(([platform, mods]) => Object.keys(mods).map(kind => `${platform}.${kind}`)).sort();
+  } finally {
+    process.env = previous;
+  }
+}
+
+const PODFILE = `target 'MaybeSitter' do
+  use_expo_modules!
+
+  config = use_native_modules!(config_command)
+end
+`;
 
 const SCHEME = `<?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion = "1130" version = "1.3">
@@ -39,15 +61,33 @@ describe('the local StoreKit plugin', () => {
     expect(plugin.wanted({ EXPO_PUBLIC_APP_ENV: 'production', EXPO_PUBLIC_LOCAL_STOREKIT: 'true' })).toBe(false);
   });
 
-  it('leaves the config alone when it does not run', () => {
-    const previous = { ...process.env };
-    try {
-      delete process.env.EXPO_PUBLIC_LOCAL_STOREKIT;
-      const config = { name: 'MaybeSitter' };
-      expect(plugin(config)).toBe(config);
-    } finally {
-      process.env = previous;
+  it('keeps expo-iap out of every iOS build but the local StoreKit one (the release guard)', () => {
+    expect(plugin.STORE_MODULE).toBe('expo-iap');
+    for (const env of [
+      { APP_ENV: 'production', EXPO_PUBLIC_APP_ENV: 'production' },
+      { APP_ENV: 'staging', EXPO_PUBLIC_APP_ENV: 'staging' },
+      { APP_ENV: 'production', EXPO_PUBLIC_LOCAL_STOREKIT: 'true' },
+      { APP_ENV: 'development' },
+    ]) {
+      expect({ env, mods: modsFor(env) }).toEqual({ env, mods: ['ios.podfile'] });
     }
+    // The development build that asks for it links it and writes the scheme instead.
+    expect(modsFor({ APP_ENV: 'development', EXPO_PUBLIC_LOCAL_STOREKIT: 'true' })).toEqual(['ios.dangerous']);
+  });
+
+  it('excludes expo-iap from use_expo_modules!, keeps other options, and is idempotent', () => {
+    const once = plugin.withoutStoreModule(PODFILE);
+    expect(once).toContain("use_expo_modules!(exclude: ['expo-iap'])");
+    expect(once).toContain('use_native_modules!(config_command)');
+    expect(plugin.withoutStoreModule(once)).toBe(once);
+    expect(plugin.withoutStoreModule('use_expo_modules!(searchPaths: ["../x"])')).toBe('use_expo_modules!(exclude: [\'expo-iap\'], searchPaths: ["../x"])');
+    expect(plugin.withoutStoreModule('a\n  use_expo_modules!\nb\n  use_expo_modules!\n').match(/exclude: \['expo-iap'\]/g)).toHaveLength(2);
+  });
+
+  it('fails the prebuild rather than link expo-iap when it cannot exclude it', () => {
+    expect(() => plugin.withoutStoreModule("target 'X' do\nend\n")).toThrow(/cannot be kept out/);
+    expect(() => plugin.withoutStoreModule("use_expo_modules!(exclude: ['expo-dev-menu'])")).toThrow(/exclude list/);
+    expect(plugin.withoutStoreModule("use_expo_modules!(exclude: ['expo-iap'])")).toBe("use_expo_modules!(exclude: ['expo-iap'])");
   });
 
   it('puts one reference inside the Run action, and replaces it on a second prebuild', () => {

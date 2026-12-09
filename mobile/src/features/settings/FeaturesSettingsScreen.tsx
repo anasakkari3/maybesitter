@@ -11,7 +11,7 @@ import { fill, ltr } from '../../i18n/strings';
 import { toggleFailureKey, userFacingMessage, type UserFacingKey } from '../../api/ui/userFacingMessage';
 import type { FeatureCapability } from '../../api/schemas/features';
 import { SettingsHeader } from './SettingsChrome';
-import { AddonOffers, PurchasesSection, offersByFeature } from './AddonPurchase';
+import { AddonOffers, PurchaseTerms, PurchasesSection, offersByFeature } from './AddonPurchase';
 import {
   FEATURE_COPY, featureStatus, knownFeature, switchedOn, useFeatures, useSetFeatureEnabled,
 } from './featureSettings';
@@ -51,6 +51,8 @@ export function FeaturesSettingsScreen({ onBack }: { onBack: () => void }) {
           />
         ) : (
           <>
+            {/* Renewal and cancelling, before any offer. Only where this build has a store. */}
+            <PurchaseTerms />
             {core.length > 0 ? (
               <>
                 <SectionLabel testID="features-core-label">{t.featuresCoreSection}</SectionLabel>

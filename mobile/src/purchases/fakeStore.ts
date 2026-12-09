@@ -17,6 +17,8 @@ export interface FakeStore extends PurchasePort {
   /** A subscription that lapsed or was cancelled in the store. */
   expire(productId: string): void;
   readonly manageCalls: number;
+  /** Purchases bought and not yet acknowledged (finished), as a real store holds them. */
+  readonly unfinished: readonly string[];
 }
 
 const FAKE_PRICES: Readonly<Record<string, string>> = {
@@ -30,6 +32,7 @@ const FAKE_TITLES: Readonly<Record<string, string>> = {
 export function createFakeStore(options: { active?: readonly string[]; available?: boolean } = {}): FakeStore {
   const active = new Set(options.active ?? []);
   let manageCalls = 0;
+  const unfinished = new Set<string>();
   const store: FakeStore = {
     kind: 'fake',
     grantsVia: 'local_report',
@@ -37,6 +40,7 @@ export function createFakeStore(options: { active?: readonly string[]; available
     nextOutcome: 'purchased',
     available: options.available ?? true,
     get manageCalls() { return manageCalls; },
+    get unfinished() { return Array.from(unfinished).sort(); },
     async products(ids) {
       if (!store.available) throw new StoreUnavailableError();
       return PRODUCTS.filter(product => ids.includes(product.productId)).map((product): StoreProduct => ({
@@ -52,6 +56,7 @@ export function createFakeStore(options: { active?: readonly string[]; available
       // One subscription per group: Gmail light and full replace each other.
       if (productId.includes('.gmail_')) for (const id of Array.from(active)) if (id.includes('.gmail_')) active.delete(id);
       active.add(productId);
+      unfinished.add(productId);
       return { kind: 'purchased', activeProductIds: Array.from(active).sort() };
     },
     async restore() {
@@ -63,6 +68,7 @@ export function createFakeStore(options: { active?: readonly string[]; available
       return Array.from(active).sort();
     },
     async manage() { manageCalls += 1; },
+    async acknowledge() { unfinished.clear(); },
     expire(productId) { active.delete(productId); },
   };
   return store;

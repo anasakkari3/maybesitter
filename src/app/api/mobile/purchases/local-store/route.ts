@@ -51,7 +51,15 @@ export async function PUT(request: Request): Promise<Response> {
       return Response.json({ success: false, error: 'store conflict', reason: 'store_conflict' }, { status: 409 });
     }
     if (error instanceof AccountUnavailableError) return accountUnavailableResponse();
+    // Content-free: the error's class, never its message, an account or a product.
+    console.warn(`[api/mobile/purchases] local_store_sync_failed error=${errorClass(error)}`);
     return Response.json({ success: false, error: 'service unavailable', reason: 'feature_gate_unavailable' }, { status: 503 });
   }
   return Response.json(await featureCapabilities(user.uid));
+}
+
+/** A class name is a code, not content; anything without a known shape is `unknown`. */
+function errorClass(error: unknown): string {
+  const name = error instanceof Error ? error.name : '';
+  return /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name) ? name : 'unknown';
 }

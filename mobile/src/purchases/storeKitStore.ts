@@ -7,17 +7,25 @@ import { StoreUnavailableError, type PurchaseOutcome, type PurchasePort, type St
  * `plugins/withLocalStoreKit.js`). Nothing is charged and no Apple account is
  * used: Xcode's local store signs the transactions itself.
  *
- * Development builds only (`selectStore.ts`), and the native module is
- * required lazily, so jest and Android — where `expo-iap` is not linked
- * (`package.json` `expo.autolinking.android.exclude`) — never load it.
+ * Development builds only (`purchases.ts`), and the native module is
+ * required lazily. `expo-iap` is linked only into a development iOS build
+ * with `EXPO_PUBLIC_LOCAL_STOREKIT=true`: every other iOS build excludes it in
+ * the Podfile (`plugins/withLocalStoreKit.js`), and Android excludes it in
+ * `package.json` `expo.autolinking.android.exclude`.
  *
  * ── One purchase at a time ───────────────────────────────────────
  *
  * StoreKit answers a purchase through listeners, not through the promise
  * `requestPurchase` returns. `purchase` subscribes for that one product, asks,
- * and settles on the first matching answer. A transaction is finished after
- * the purchase is read; the server learns of it from the app's report
- * (`grantsVia: 'local_report'`), which is all a local store can offer.
+ * and settles on the first matching answer — or, if no answer comes within
+ * `PURCHASE_TIMEOUT_MS`, settles as pending, so a lost event never holds the
+ * purchase scope until the app restarts.
+ *
+ * The transaction is **not** finished here. The server learns of it from the
+ * app's report (`grantsVia: 'local_report'`); only once that report lands does
+ * `acknowledge()` finish it. A purchase the server never heard of stays
+ * unfinished, and StoreKit keeps it as an active entitlement and delivers it
+ * again, so the next report (on opening «الميزات», or the retry) still grants it.
  */
 type ExpoIap = typeof import('expo-iap');
 type Purchase = import('expo-iap').Purchase;
@@ -37,6 +45,9 @@ export function loadExpoIap(): ExpoIap | null {
 const CANCELLED = new Set(['user-cancelled']);
 const PENDING = new Set(['deferred-payment', 'pending']);
 
+/** Long enough to read the sheet and authenticate; short enough that a lost event is not a frozen screen. */
+export const PURCHASE_TIMEOUT_MS = 3 * 60_000;
+
 export function outcomeForError(error: PurchaseError | null | undefined): PurchaseOutcome {
   const code = String(error?.code ?? '');
   if (CANCELLED.has(code)) return { kind: 'cancelled' };
@@ -44,8 +55,14 @@ export function outcomeForError(error: PurchaseError | null | undefined): Purcha
   return { kind: 'failed' };
 }
 
-export function createStoreKitStore(iap: ExpoIap | null = loadExpoIap()): PurchasePort {
+export function createStoreKitStore(
+  iap: ExpoIap | null = loadExpoIap(),
+  options: { readonly timeoutMs?: number } = {},
+): PurchasePort {
   let connected: Promise<void> | null = null;
+  const timeoutMs = options.timeoutMs ?? PURCHASE_TIMEOUT_MS;
+  /** Bought, not yet finished: waiting for the server to grant them. */
+  const unfinished = new Map<string, Purchase>();
 
   const connect = (): Promise<void> => {
     if (!iap) return Promise.reject(new StoreUnavailableError());
@@ -95,16 +112,17 @@ export function createStoreKitStore(iap: ExpoIap | null = loadExpoIap()): Purcha
         const settle = (outcome: PurchaseOutcome) => {
           if (settled) return;
           settled = true;
+          clearTimeout(timer);
           updated.remove();
           failed.remove();
           resolve(outcome);
         };
+        const timer = setTimeout(() => settle({ kind: 'pending' }), timeoutMs);
         const updated = iap!.purchaseUpdatedListener((purchase: Purchase) => {
           if (purchase.productId !== productId) return;
           if (purchase.purchaseState === 'pending') { settle({ kind: 'pending' }); return; }
-          void iap!.finishTransaction({ purchase, isConsumable: false })
-            .catch(() => undefined)
-            .then(() => activeProductIds())
+          unfinished.set(purchase.productId, purchase);
+          void activeProductIds()
             // The store took the money even if the follow-up read fails; say
             // purchased with what we know rather than "failed".
             .catch(() => [productId])
@@ -134,6 +152,17 @@ export function createStoreKitStore(iap: ExpoIap | null = loadExpoIap()): Purcha
     async manage(): Promise<void> {
       await connect();
       await iap!.deepLinkToSubscriptions({});
+    },
+
+    async acknowledge(): Promise<void> {
+      for (const [id, purchase] of Array.from(unfinished)) {
+        try {
+          await iap!.finishTransaction({ purchase, isConsumable: false });
+          unfinished.delete(id);
+        } catch {
+          // Stays unfinished; StoreKit delivers it again and the next report retries.
+        }
+      }
     },
   };
 }

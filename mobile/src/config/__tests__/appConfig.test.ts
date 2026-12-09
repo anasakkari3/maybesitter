@@ -323,6 +323,17 @@ describe('Android hardening', () => {
     expect(names).toContain('./plugins/withDataExtractionRules');
   });
 
+  it('registers the local StoreKit plugin on every profile: it is what keeps expo-iap out of release iOS builds', () => {
+    // Payments (2026-12-09): `package.json` only excludes expo-iap on Android.
+    // On iOS the plugin excludes it from `use_expo_modules!` in every build but
+    // a development build asking for local StoreKit; without the plugin every
+    // iOS binary would link it (localStoreKitPlugin.test.ts holds the edit).
+    for (const profile of PROFILES) {
+      const names = configs[profile].plugins.map(plugin => (typeof plugin === 'string' ? plugin : plugin[0]));
+      expect(names).toContain('./plugins/withLocalStoreKit');
+    }
+  });
+
   it('blocks the permissions this app has no use for', () => {
     for (const profile of PROFILES) {
       expect(configs[profile].android.blockedPermissions).toEqual([

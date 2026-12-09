@@ -101,3 +101,22 @@ test('bad bodies, unknown products and the real store’s projection are refused
     assert.deepEqual([conflict.status, conflict.body.reason], [409, 'store_conflict']);
   } finally { end(); }
 });
+
+test('a failure it cannot name answers 503 and logs only the error class', async () => {
+  const uid = await begin();
+  const storage = currentStorage() as unknown as { runTransaction: unknown };
+  const original = storage.runTransaction;
+  storage.runTransaction = async () => { throw new TypeError(`secret ${uid} com.maybesitter.app.sub.goal_plans.monthly`); };
+  const logged: string[] = [];
+  const warn = console.warn;
+  console.warn = (line: string) => { logged.push(String(line)); };
+  try {
+    const answer = await call(uid, 'purchases/local-store', 'PUT', { body: { productIds: [GOAL] } });
+    assert.deepEqual([answer.status, answer.body.reason], [503, 'feature_gate_unavailable']);
+    assert.deepEqual(logged, ['[api/mobile/purchases] local_store_sync_failed error=TypeError']);
+  } finally {
+    console.warn = warn;
+    storage.runTransaction = original;
+    end();
+  }
+});

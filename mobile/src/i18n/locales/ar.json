@@ -2313,7 +2313,7 @@
   "purchaseBusy": "جارٍ الاشتراك…",
   "purchasePending": "بانتظار تأكيد المتجر.",
   "purchaseFailed": "لم يكتمل الاشتراك. حاول مرة أخرى.",
-  "purchaseNotUpdated": "تم الاشتراك، لكن لم تتحدّث ميزاتك.",
+  "purchaseNotUpdated": "تم الاشتراك، لكن تعذّر تحديث ميزاتك.",
   "purchaseRestore": "استرجاع المشتريات",
   "purchaseRestoring": "جارٍ استرجاع المشتريات…",
   "purchaseRestored": "استرجعنا مشترياتك.",

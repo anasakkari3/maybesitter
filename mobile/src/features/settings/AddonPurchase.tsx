@@ -11,7 +11,7 @@ import type { FeatureCapability } from '../../api/schemas/features';
 import { PRODUCTS } from '../../purchases/products';
 import type { StoreProduct } from '../../purchases/port';
 import {
-  purchaseStore, usePurchase, useRestorePurchases, useRetryReport, useStore,
+  purchaseStore, usePurchase, usePurchasesBusy, useRestorePurchases, useRetryReport, useStore,
 } from '../../purchases/purchases';
 
 /**
@@ -24,8 +24,9 @@ import {
  *     (`offersByFeature`), with
  *     the store's own name and price, and «اشتراك»; or «الاشتراك مفعّل» for
  *     the one already held.
- *   - `PurchasesSection`, after the add-ons: how renewal works and where to
- *     cancel, said before anyone pays; «استرجاع المشتريات»; the store's own
+ *   - `PurchaseTerms`, at the top of the screen: how renewal works and where
+ *     to cancel, read before the first offer.
+ *   - `PurchasesSection`, after the add-ons: «استرجاع المشتريات»; the store's own
  *     subscription settings; and, when the store cannot be reached, a plain
  *     notice with a retry instead of offers that cannot work.
  *
@@ -73,10 +74,12 @@ function Offer({ product, active }: { product: StoreProduct; active: boolean }) 
   const purchase = usePurchase();
   const retry = useRetryReport();
   const [note, setNote] = useState<Note | null>(null);
-  useAnnounceOnIos(note ? t[note] : null);
   const busy = purchase.isPending && purchase.variables === product.id;
-  // One store sheet at a time, whichever row opened it.
-  const blocked = purchase.isPending;
+  // The store's sheet takes over the screen; the line before it says what is happening.
+  useAnnounceOnIos(busy ? t.purchaseBusy : null);
+  useAnnounceOnIos(note ? t[note] : null);
+  // One store sheet at a time, whichever row opened it (or a restore).
+  const blocked = usePurchasesBusy();
   const testID = `offer-${product.id}`;
   const name = isolateAuto(product.title);
   const price = fill(t.purchasePerMonth, { price: isolateAuto(product.displayPrice) });
@@ -116,12 +119,15 @@ function Offer({ product, active }: { product: StoreProduct; active: boolean }) 
             disabled={blocked}
             onPress={buy}
           />
-          {busy ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} testID={`${testID}-busy`}>
-              <ActivityIndicator color={p.ac} />
-              <Txt size={13} color={p.mu}>{t.purchaseBusy}</Txt>
-            </View>
-          ) : null}
+          {/* A live region (TalkBack) mounted before the purchase, so the line is heard when it arrives. */}
+          <LiveRegion testID={`${testID}-busy-live`}>
+            {busy ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} testID={`${testID}-busy`}>
+                <ActivityIndicator color={p.ac} />
+                <Txt size={13} color={p.mu}>{t.purchaseBusy}</Txt>
+              </View>
+            ) : null}
+          </LiveRegion>
         </View>
       )}
       {/* Mounted before anything happens, so a screen reader hears the line arrive. */}
@@ -136,6 +142,21 @@ function Offer({ product, active }: { product: StoreProduct; active: boolean }) 
         ) : null}
       </LiveRegion>
     </View>
+  );
+}
+
+/**
+ * How the subscriptions renew and where to cancel, said at the top of
+ * «الميزات» — above the first offer, so it is read before any «اشتراك».
+ * Only where this build has a store.
+ */
+export function PurchaseTerms() {
+  const { t, p } = useApp();
+  if (purchaseStore() === null) return null;
+  return (
+    <Txt role="supporting" size={13} color={p.mu} testID="purchases-renew-note" style={{ paddingHorizontal: 4 }}>
+      {t.purchaseRenewNote}
+    </Txt>
   );
 }
 
@@ -177,7 +198,6 @@ export function PurchasesSection() {
             onAction={() => void store.refetch()}
           />
         ) : null}
-        <Txt role="supporting" size={13} color={p.mu} testID="purchases-renew-note">{t.purchaseRenewNote}</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16 }}>
           {restore.isPending ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }} testID="purchases-restoring">

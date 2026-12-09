@@ -32,7 +32,11 @@ export type PurchaseOutcome =
   | { readonly kind: 'purchased'; readonly activeProductIds: readonly string[] }
   /** The person closed the store's sheet. Not an error, and nothing is said. */
   | { readonly kind: 'cancelled' }
-  /** Waiting on the store or on approval (Ask to Buy). Nothing is granted yet. */
+  /**
+   * Waiting on the store or on approval (Ask to Buy), or the store went quiet
+   * past the purchase timeout. Nothing is granted; buying again or restoring
+   * later picks up whatever the store did.
+   */
   | { readonly kind: 'pending' }
   | { readonly kind: 'failed' };
 
@@ -50,6 +54,13 @@ export interface PurchasePort {
   activeProductIds(): Promise<string[]>;
   /** The store's own subscription settings, where the person cancels. */
   manage(): Promise<void>;
+  /**
+   * Finishes the transactions this store is holding open. Called only after
+   * the server has granted what they bought (or at once for a store whose
+   * grants arrive by webhook), so a purchase the server never heard of stays
+   * unfinished in the store and is delivered again, never lost.
+   */
+  acknowledge(): Promise<void>;
 }
 
 export class StoreUnavailableError extends Error {

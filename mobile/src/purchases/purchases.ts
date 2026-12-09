@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiMode, localStoreKitEnabled } from '../config/env';
 import { useUid } from '../api/queries';
 import { syncLocalStorePurchases } from '../api/endpoints/purchases';
@@ -46,12 +46,24 @@ export interface StoreState {
 }
 
 export const storeKey = (uid: string) => ['user', uid, 'store'] as const;
+const purchasesKey = (uid: string) => ['user', uid, 'purchases'] as const;
+
+/**
+ * Whether any purchase, restore or report is in flight, from any offer. Every
+ * offer holds its own mutation, so its own `isPending` says nothing about the
+ * row next to it; this is what keeps one store sheet on screen at a time.
+ */
+export function usePurchasesBusy(): boolean {
+  const uid = useUid();
+  return useIsMutating({ mutationKey: purchasesKey(uid) }) > 0;
+}
 
 /**
  * Reports what the local store holds to the server and puts the answer in the
- * features cache. `false` when the report did not land (no grant path on this
- * server, offline, refused): the purchase is the store's and stands; the
- * screen says the features were not updated yet and offers a retry.
+ * features cache, then finishes the store's open transactions. `false` when
+ * the report did not land (no grant path on this server, offline, refused):
+ * the purchase is the store's and stands, its transaction stays open, and the
+ * screen says the features could not be updated and offers a retry.
  */
 async function report(
   store: PurchasePort,
@@ -60,13 +72,17 @@ async function report(
   save: (data: FeatureCapabilities) => void,
 ): Promise<boolean> {
   // A store with a webhook (RevenueCat) tells the server itself.
-  if (store.grantsVia !== 'local_report') return true;
-  try {
-    save(await syncLocalStorePurchases(active, { asUid: uid }));
-    return true;
-  } catch {
-    return false;
+  if (store.grantsVia === 'local_report') {
+    try {
+      save(await syncLocalStorePurchases(active, { asUid: uid }));
+    } catch {
+      // Not granted: the store keeps the transactions open, so nothing is lost.
+      return false;
+    }
   }
+  // Granted (or granted by webhook): only now are the transactions finished.
+  await store.acknowledge().catch(() => undefined);
+  return true;
 }
 
 /**
@@ -99,6 +115,7 @@ export function usePurchase() {
   const client = useQueryClient();
   return useMutation({
     scope: { id: `purchases:${uid}` },
+    mutationKey: purchasesKey(uid),
     mutationFn: async (productId: string): Promise<PurchaseResult> => {
       const store = purchaseStore();
       if (!store) return { outcome: { kind: 'failed' }, synced: false };
@@ -119,6 +136,7 @@ export function useRestorePurchases() {
   const client = useQueryClient();
   return useMutation({
     scope: { id: `purchases:${uid}` },
+    mutationKey: purchasesKey(uid),
     mutationFn: async (): Promise<RestoreResult> => {
       const store = purchaseStore();
       if (!store) return { active: [], synced: false };
@@ -136,6 +154,7 @@ export function useRetryReport() {
   const client = useQueryClient();
   return useMutation({
     scope: { id: `purchases:${uid}` },
+    mutationKey: purchasesKey(uid),
     mutationFn: async (): Promise<boolean> => {
       const store = purchaseStore();
       if (!store) return false;
