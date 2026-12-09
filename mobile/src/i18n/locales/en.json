@@ -2348,5 +2348,7 @@
   "goalDeleteDoneStays": "Steps you finished stay in your history.",
   "goalDeleteConfirm": "Delete goal",
   "goalDeleteKeepHabits": "Delete, keep the habits",
-  "goalDeadline": "Deadline: {date}"
+  "goalDeadline": "Deadline: {date}",
+  "goalDeleteLoading": "Checking what goes with this goal…",
+  "goalDeleteLoadFailed": "We couldn't check what goes with this goal. Nothing was deleted."
 }

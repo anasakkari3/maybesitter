@@ -79,8 +79,15 @@ export function useDeleteGoalWithUndo() {
       send().then(() => actions.toast(t.toastGoalDeleted), refused);
       return;
     }
-    const undo = deferWithUndo(() => send().catch(refused));
-    actions.toast(t.toastGoalDeleted, () => { if (undo()) show(goalId); });
+    // Sent early — the app went to the background — the delete has nothing
+    // left to take back, so its «استرجاع» goes with the toast rather than
+    // staying up as a button that does nothing (review of #904).
+    let toastId: number | null = null;
+    const undo = deferWithUndo(() => {
+      if (toastId !== null) actions.dismissToast(toastId);
+      return send().catch(refused);
+    });
+    toastId = actions.toast(t.toastGoalDeleted, () => { if (undo()) show(goalId); });
   }, [actions, t]);
 }
 
@@ -111,6 +118,17 @@ function GoalDeleteBody({ goalId, title, onClose, onConfirm }: {
   const commitments = useCommitmentsById(commitmentIds);
   const habits = useHabits(habitIds.size > 0);
 
+  // The question is only asked with its answer in hand (review of #904):
+  // until every list is read, or when one cannot be, the sheet does not claim
+  // that nothing else goes and neither delete can be pressed — a delete then
+  // would take the habits without offering to keep them. A disabled habits
+  // query reads as pending in TanStack, so it counts only when it runs.
+  const reads = [execution, ...commitments, ...(habitIds.size > 0 ? [habits] : [])];
+  const failed = reads.some(query => query.isError);
+  const loading = !failed && reads.some(query => query.isPending);
+  const ready = !failed && !loading;
+  const retry = () => { for (const query of reads) if (query.isError) void query.refetch(); };
+
   const openSteps = commitments.flatMap(query => (query.data && OPEN_STEP_STATUSES.has(query.data.status) ? [{ id: query.data.id, title: query.data.title }] : []));
   const goalHabits = (habits.data ?? []).filter(habit => habitIds.has(habit.habitId) && habit.status !== 'archived')
     .map(habit => ({ id: habit.habitId, title: habit.title }));
@@ -119,14 +137,19 @@ function GoalDeleteBody({ goalId, title, onClose, onConfirm }: {
   return <>
     <SheetHeader title={t.goalDeleteTitle} icon="alert" tone="attention" onClose={onClose} closeTestID="goal-delete-close" />
     <Txt role="section">{isolateAuto(title)}</Txt>
-    {going.length > 0 ? <View style={{ gap: 6 }} testID="goal-delete-goes">
-      <Txt size={15}>{t.goalDeleteGoes}</Txt>
-      {going.map(item => <Txt key={item.id} testID={`goal-delete-item-${item.id}`} size={15} color={p.mu}>{`• ${isolateAuto(item.title)}`}</Txt>)}
-    </View> : <Txt size={15} color={p.mu}>{t.goalDeleteNothing}</Txt>}
+    {failed ? <View style={{ gap: 10, alignItems: 'flex-start' }}>
+      <Txt size={15} color={p.mu} testID="goal-delete-load-failed">{t.goalDeleteLoadFailed}</Txt>
+      <Pill testID="goal-delete-retry" label={t.errorsRetry} kind="outline" onPress={retry} />
+    </View>
+      : loading ? <Txt size={15} color={p.mu} testID="goal-delete-loading">{t.goalDeleteLoading}</Txt>
+        : going.length > 0 ? <View style={{ gap: 6 }} testID="goal-delete-goes">
+          <Txt size={15}>{t.goalDeleteGoes}</Txt>
+          {going.map(item => <Txt key={item.id} testID={`goal-delete-item-${item.id}`} size={15} color={p.mu}>{`• ${isolateAuto(item.title)}`}</Txt>)}
+        </View> : <Txt size={15} color={p.mu}>{t.goalDeleteNothing}</Txt>}
     <Txt size={13} color={p.mu} lh={1.5}>{t.goalDeleteDoneStays}</Txt>
     <View style={{ gap: 10 }}>
-      <Pill testID="goal-delete-confirm" label={t.goalDeleteConfirm} kind="warmSolid" onPress={() => onConfirm(false)} />
-      {goalHabits.length > 0 ? <Pill testID="goal-delete-keep-habits" label={t.goalDeleteKeepHabits} kind="outline" onPress={() => onConfirm(true)} /> : null}
+      <Pill testID="goal-delete-confirm" label={t.goalDeleteConfirm} kind="warmSolid" disabled={!ready} onPress={() => onConfirm(false)} />
+      {ready && goalHabits.length > 0 ? <Pill testID="goal-delete-keep-habits" label={t.goalDeleteKeepHabits} kind="outline" onPress={() => onConfirm(true)} /> : null}
       <Pill testID="goal-delete-cancel" label={t.cancel} kind="ghost" onPress={onClose} />
     </View>
   </>;

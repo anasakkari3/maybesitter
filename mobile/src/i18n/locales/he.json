@@ -2351,5 +2351,7 @@
   "goalDeleteDoneStays": "צעדים שסיימת נשארים בהיסטוריה.",
   "goalDeleteConfirm": "מחיקת המטרה",
   "goalDeleteKeepHabits": "מחיקה והשארת ההרגלים",
-  "goalDeadline": "מועד אחרון: {date}"
+  "goalDeadline": "מועד אחרון: {date}",
+  "goalDeleteLoading": "בודקים מה קשור למטרה…",
+  "goalDeleteLoadFailed": "לא הצלחנו לבדוק מה קשור למטרה. שום דבר לא נמחק."
 }

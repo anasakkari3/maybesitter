@@ -2348,5 +2348,7 @@
   "goalDeleteDoneStays": "الخطوات المنجزة تبقى في سجلّك.",
   "goalDeleteConfirm": "حذف الهدف",
   "goalDeleteKeepHabits": "حذف مع إبقاء العادات",
-  "goalDeadline": "موعد التسليم: {date}"
+  "goalDeadline": "موعد التسليم: {date}",
+  "goalDeleteLoading": "جارٍ التحقق مما يرتبط بالهدف…",
+  "goalDeleteLoadFailed": "تعذّر التحقق مما يرتبط بالهدف. لم نحذف شيئًا."
 }

@@ -505,12 +505,28 @@ describe('a goal row asks once before it goes', () => {
     expect(profileEndpoints.deleteMemory).toHaveBeenCalledWith('mem_goal', { asUid: 'memory-user', keepHabits: true });
   });
 
+  // Review of #904: leaving inside the window sends the held delete at once
+  // (`flush`), and that send has to carry the choice too.
+  it('leaving inside the window sends the held goal delete with the habits still kept', async () => {
+    jest.useFakeTimers();
+    await show(<MemoryScreen onBack={() => {}} />);
+    await waitFor(() => expect(screen.queryByTestId('memory-screen-delete-mem_goal')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('memory-screen-delete-mem_goal'));
+    await waitFor(() => expect(screen.queryByTestId('goal-delete-keep-habits')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('goal-delete-keep-habits'));
+    expect(profileEndpoints.deleteMemory).not.toHaveBeenCalled();
+
+    await act(async () => { await screen.unmount(); });
+    expect(profileEndpoints.deleteMemory).toHaveBeenCalledWith('mem_goal', { asUid: 'memory-user', keepHabits: true });
+  });
+
   it('MemorySection: a goal asks the same question, then waits behind the undo toast', async () => {
     await show(<MemorySection />);
     await waitFor(() => expect(screen.queryByTestId('memory-delete-mem_goal')).not.toBeNull());
     await fireEvent.press(screen.getByTestId('memory-delete-mem_goal'));
 
     await waitFor(() => expect(screen.queryByTestId('goal-delete-confirm')).not.toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('goal-delete-loading')).toBeNull());
     expect(screen.queryByTestId('memory-delete-confirm-mem_goal')).toBeNull();
     await fireEvent.press(screen.getByTestId('goal-delete-confirm'));
 

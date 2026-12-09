@@ -24,6 +24,9 @@ const mockDelete = jest.fn<any>();
 let mockLinked: any[];
 let mockCommitments: Record<string, { id: string; title: string; status: string }>;
 let mockHabits: any[];
+let mockCommitmentsPending: boolean;
+let mockHabitsError: Error | null;
+const mockHabitsRefetch = jest.fn<any>();
 
 const graph = () => ({
   version: 'v1', schema: 'goal-graph-v1', graphId: 'graph-1', goalMemoryId: 'goal-1', scopeId: 'user-1',
@@ -65,9 +68,13 @@ jest.mock('../../../api/queries', () => ({
   useRegenerateGoalExecution: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useConfirmGoalSelections: () => ({ mutate: jest.fn(), isPending: false, error: null }),
   useUnlinkGoalNode: () => ({ mutate: jest.fn(), isPending: false, error: null }),
-  useHabits: () => ({ data: mockHabits, isPending: false, error: null, refetch: jest.fn() }),
+  useHabits: () => (mockHabitsError
+    ? { data: undefined, isPending: false, isError: true, error: mockHabitsError, refetch: mockHabitsRefetch }
+    : { data: mockHabits, isPending: false, isError: false, error: null, refetch: mockHabitsRefetch }),
   useCommitment: (id: string | null) => ({ data: id ? mockCommitments[id] : undefined, isPending: false, error: null, refetch: jest.fn() }),
-  useCommitmentsById: (ids: readonly string[]) => ids.map(id => ({ data: mockCommitments[id], isPending: false, error: null })),
+  useCommitmentsById: (ids: readonly string[]) => ids.map(id => (mockCommitmentsPending
+    ? { data: undefined, isPending: true, isError: false, error: null, refetch: jest.fn() }
+    : { data: mockCommitments[id], isPending: false, isError: false, error: null, refetch: jest.fn() })),
   useGoalPlan: () => ({ data: { success: true, draft: null, confirmed: null, linkedWork: [] }, isSuccess: true, error: null, refetch: jest.fn() }),
   useUpcomingPlans: () => ({ isPending: false, error: null, data: [] }),
   useUid: () => 'goal-user',
@@ -100,6 +107,8 @@ beforeEach(async () => {
     'c-done': { id: 'c-done', title: 'Book the room', status: 'completed' },
   };
   mockHabits = [{ habitId: 'habit-1', title: 'Practice the talk', status: 'active' }];
+  mockCommitmentsPending = false;
+  mockHabitsError = null;
   mockDelete.mockResolvedValue({ success: true, deleted: 1 });
   forgetHiddenGoals();
 });
@@ -195,4 +204,47 @@ it('cancel closes the question and deletes nothing', async () => {
   expect(screen.queryByTestId('goal-back-list')).not.toBeNull();
   await releaseHeld();
   expect(mockDelete).not.toHaveBeenCalled();
+});
+
+/**
+ * Review of #904: while the goal's steps and habits were still loading the
+ * sheet said «nothing else is linked», hid «keep the habits» and left delete
+ * enabled — a press then took the habits without the choice.
+ */
+it('while what goes with the goal is still loading, it says so and neither delete can be pressed', async () => {
+  mockCommitmentsPending = true;
+  await openGoal();
+  await fireEvent.press(screen.getByTestId('goal-stop'));
+  await waitFor(() => expect(screen.queryByTestId('goal-delete-sheet')).not.toBeNull());
+  expect(screen.getByTestId('goal-delete-loading').props.children).toBe(en.goalDeleteLoading);
+  expect(screen.queryByText(en.goalDeleteNothing)).toBeNull();
+  await fireEvent.press(screen.getByTestId('goal-delete-confirm'));
+  expect(screen.queryByTestId('goal-delete-sheet')).not.toBeNull();
+  await releaseHeld();
+  expect(mockDelete).not.toHaveBeenCalled();
+});
+
+it('when the habits cannot be read, it does not claim nothing goes; retry reads again and delete waits', async () => {
+  mockHabitsError = new Error('offline');
+  await openGoal();
+  await fireEvent.press(screen.getByTestId('goal-stop'));
+  await waitFor(() => expect(screen.queryByTestId('goal-delete-sheet')).not.toBeNull());
+  expect(screen.getByTestId('goal-delete-load-failed').props.children).toBe(en.goalDeleteLoadFailed);
+  expect(screen.queryByText(en.goalDeleteNothing)).toBeNull();
+  await fireEvent.press(screen.getByTestId('goal-delete-confirm'));
+  await releaseHeld();
+  expect(mockDelete).not.toHaveBeenCalled();
+  await fireEvent.press(screen.getByTestId('goal-delete-retry'));
+  expect(mockHabitsRefetch).toHaveBeenCalled();
+});
+
+it('a delete the background already sent takes its undo away instead of leaving a dead button', async () => {
+  await openGoal();
+  await fireEvent.press(screen.getByTestId('goal-stop'));
+  await waitFor(() => expect(screen.queryByTestId('goal-delete-confirm')).not.toBeNull());
+  await fireEvent.press(screen.getByTestId('goal-delete-confirm'));
+  await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).not.toBeNull());
+  await releaseHeld();
+  expect(mockDelete).toHaveBeenCalledWith({ id: 'goal-1', keepHabits: false });
+  await waitFor(() => expect(screen.queryByTestId('toast-undo-button')).toBeNull());
 });
