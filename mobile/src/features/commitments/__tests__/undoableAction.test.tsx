@@ -87,6 +87,8 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  // Left offline, the process never exits after the run (CI timed out on it).
+  onlineManager.setOnline(true);
   await flushPendingCommits();
   client.clear();
   resetAuthForTests();
@@ -232,10 +234,15 @@ describe('with no signal', () => {
   // As in Details (CX3.5): a press that cannot be sent is not held out of sight.
   it('is not held in the window and offers no «استرجاع»', async () => {
     onlineManager.setOnline(false);
-    sent();
+    const act_ = sent();
     await show();
     await fireEvent.press(screen.getByTestId('do-complete'));
     expect(pendingCommitCount()).toBe(0);
     expect(screen.queryByTestId('toast-undo')).toBeNull();
+    // The paused send goes once the signal is back, and says it without «استرجاع».
+    await act(async () => { onlineManager.setOnline(true); });
+    await waitFor(() => expect(act_).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId('toast-text').props.children).toBe(en.toastDone));
+    expect(screen.queryByTestId('toast-undo-button')).toBeNull();
   });
 });
