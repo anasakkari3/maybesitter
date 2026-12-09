@@ -436,7 +436,31 @@ export function finalChatReplyQuestion(
   language: ChatLanguage,
   proposal: ProposalLike | null,
 ): { reply: string; asked: CaptureChatAsked | null } {
+  if (!itemAskingForTime(proposal)) return { reply: withoutStaleTimeQuestion(reply, language, proposal), asked: null };
   return withAskedSuffix(reply, language, proposal, false);
+}
+
+/**
+ * A reply composed before the list settled can still ask for the day or the
+ * hour of a point that is a goal by now (QA v3 V3-F22-08): a dated point that
+ * became a goal kept its question, «What time is "Run a 10k race"?». A goal
+ * has a deadline, never an hour, so a time question that names a goal goes,
+ * with the ask template's own follow-on sentence («احكيلي اليوم والساعة.»).
+ * Any other question stays («The time wasn't clear. What time should it be?»
+ * is about an edit that did not apply). A reply left with nothing says the
+ * list is ready.
+ */
+function withoutStaleTimeQuestion(reply: string, language: ChatLanguage, proposal: ProposalLike | null): string {
+  const goalTitles = ((proposal as { goals?: ReadonlyArray<{ title?: unknown }> } | null)?.goals ?? [])
+    .flatMap((goal) => (typeof goal.title === 'string' && goal.title.trim() ? [goal.title.trim()] : []));
+  if (goalTitles.length === 0) return reply;
+  const namesGoal = (sentence: string) => goalTitles.some((title) => sentence.includes(title.length > TEMPLATE_TITLE_MAX ? title.slice(0, TEMPLATE_TITLE_MAX - 1) : title));
+  const sentences = sentencesOf(reply);
+  const kept = sentences.filter((sentence) => !(isQuestion(sentence) && TIME_QUESTION.test(sentence) && namesGoal(sentence)));
+  if (kept.length === sentences.length) return reply;
+  const askTail = new Set(sentencesOf(TEMPLATES[language].ask).filter((sentence) => !isQuestion(sentence)));
+  const cleaned = kept.filter((sentence) => !askTail.has(sentence));
+  return cleaned.length > 0 ? cleaned.join(' ') : TEMPLATES[language].proposed;
 }
 
 /** "It is at 09:00 for now", for an item the proposal settled on the hour of a part of the day. */
