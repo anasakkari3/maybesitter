@@ -14,16 +14,22 @@
  * with the monthly quota (`cost_cap:user_monthly`), which the route's existing
  * quota handling already turns into words. An unreadable gate is a 503: the
  * server does not know, which is not the same as "you do not have it".
+ *
+ * The route passes the signed-in user, not just the uid: the gate's read of
+ * the account then starts the first-month trial when it may
+ * (`firstMonthTrial.ts`), so the month does not wait for a visit to Settings.
  */
 import type { FeatureId } from './catalog';
 import { decideFeature, refuses, type GateOptions } from './featureGate';
 
 export async function featureLockedResponse(
-  uid: string,
+  user: { readonly uid: string; readonly hasEmail: boolean },
   feature: FeatureId,
   options: GateOptions = {},
 ): Promise<Response | undefined> {
-  const decision = await decideFeature(uid, feature, options);
+  // The signed-in account goes with the read, so an add-on route is also where
+  // the first-month trial starts for someone who never opened «الميزات».
+  const decision = await decideFeature(user.uid, feature, { ...options, account: { hasEmail: user.hasEmail } });
   if (!refuses(decision)) return undefined;
   if (decision.reason === 'not_entitled' || decision.reason === 'user_off') {
     return Response.json(

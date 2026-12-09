@@ -9,9 +9,11 @@
  *
  * ── When it starts, once per account ─────────────────────────────
  *
- * On the account's first authenticated read of its features
- * (`GET /api/mobile/capabilities/features` and the two writes that answer the
- * same list), `startFirstMonthTrial` stores `startedAt` in
+ * On the account's first authenticated read of its features — the feature
+ * list (`GET /api/mobile/capabilities/features` and the two writes that answer
+ * the same list) or the gate's read on any add-on route
+ * (`featureLockedResponse` → `readAccountFeatureState`), whichever comes
+ * first, and only while the gate is not `off` — `startFirstMonthTrial` stores `startedAt` in
  * `users/{uid}/features/trial`, in a transaction that writes only when the
  * document is not there. So an account that existed before this shipped gets
  * its month from its next read, and the start never moves afterwards:
@@ -38,8 +40,8 @@
  * ── What it covers, and what it never lifts ──────────────────────
  *
  * For `FIRST_MONTH_TRIAL_DAYS` from the start, measured on the server clock,
- * the account holds every grant in the catalog (`TRIAL_GRANTS`), exactly as if
- * it had bought each one: an add-on that needs a purchase opens, and each
+ * the account holds every add-on's grant (`TRIAL_GRANTS`; Gmail at its light
+ * tier), exactly as if it had bought each one: an add-on that needs a purchase opens, and each
  * feature's monthly budget is the purchased one. The budgets are still budgets
  * — `spendLedger` holds every feature to its monthly cents and `usageGuard`
  * holds every account to its daily and global call caps during the trial.
@@ -58,8 +60,13 @@ export const FIRST_MONTH_TRIAL_DAYS = 30;
 
 const DAY_MS = 86_400_000;
 
-/** Every grant the catalog sells: "free access to everything". */
-export const TRIAL_GRANTS: readonly GrantId[] = GRANT_IDS;
+/**
+ * "Free access to everything": every grant the catalog sells, with Gmail at
+ * its light tier rather than full (coordinator decision, 2026-12-09). Gmail
+ * reading is still open; its monthly budget is the light one (135¢, not 270¢),
+ * which holds a trial month's worst case near $3.35 instead of $4.70.
+ */
+export const TRIAL_GRANTS: readonly GrantId[] = Object.freeze(GRANT_IDS.filter(grant => grant !== 'gmail_full'));
 
 export interface StoredTrial {
   readonly v: 1;

@@ -46,7 +46,7 @@ export async function POST(request: Request, context: RouteContext) {
   } catch (error) {
     return mobileAuthErrorResponse(error);
   }
-  const locked = await featureLockedResponse(user.uid, 'goal_plans');
+  const locked = await featureLockedResponse(user, 'goal_plans');
   if (locked) return locked;
 
   // A body is optional here: regenerating from the first reading is the

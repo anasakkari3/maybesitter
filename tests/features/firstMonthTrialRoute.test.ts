@@ -84,6 +84,39 @@ test('after 30 days on the server clock the trial is inactive and the add-ons lo
   assert.equal(goal.reason, 'free_allowance');
 });
 
+test('a gated route with no earlier feature-list read starts the trial and lets the person in', async () => {
+  env({ MAYBESITTER_ADDON_GATE_MODE: 'enforce' });
+  const previous = [process.env.MAYBESITTER_FEATURE_MEMORY_TRANSLATION, process.env.MAYBESITTER_KILL_SWITCH_MEMORY_TRANSLATION];
+  process.env.MAYBESITTER_FEATURE_MEMORY_TRANSLATION = 'true';
+  process.env.MAYBESITTER_KILL_SWITCH_MEMORY_TRANSLATION = 'false';
+  try {
+    // Memory translation needs a purchase: without the trial it is the 404 an installed app hides.
+    // A sign-in with no email first: refused, and no month starts.
+    const uid = await begin();
+    const auth = installFakeAuth();
+    auth.setHasEmail(uid, false);
+    const refused = await quietly(() => call(uid, 'memory/[id]/translation', 'POST', { params: { id: 'm1' }, body: {} }));
+    assert.deepEqual([refused.status, refused.body.reason, refused.body.feature], [404, 'feature_unavailable', 'memory_translation']);
+    assert.equal(await currentStorage().get(trialPath(uid)), null);
+
+    // The same account signed in with an email, straight to the add-on route.
+    auth.setHasEmail(uid, true);
+    const admitted = await quietly(() => call(uid, 'memory/[id]/translation', 'POST', { params: { id: 'm1' }, body: {} }));
+    // Past the add-on gate: the route goes on to its own body check.
+    assert.notEqual(admitted.body.reason, 'feature_unavailable');
+    assert.equal(admitted.status, 400, JSON.stringify(admitted.body));
+    assert.equal((await currentStorage().get<StoredTrial>(trialPath(uid)))?.startedAt, REFERENCE);
+    // The list read afterwards finds the same month, not a new one.
+    assert.deepEqual((await list(uid)).body.trial, { active: true, endsAt: plusDays(REFERENCE, 30), daysLeft: 30 });
+  } finally {
+    const keys = ['MAYBESITTER_FEATURE_MEMORY_TRANSLATION', 'MAYBESITTER_KILL_SWITCH_MEMORY_TRANSLATION'] as const;
+    keys.forEach((key, index) => {
+      if (previous[index] === undefined) delete process.env[key];
+      else process.env[key] = previous[index];
+    });
+  }
+});
+
 test('no email: no trial is started and `trial` is null', async () => {
   env({ MAYBESITTER_ADDON_GATE_MODE: 'enforce' });
   const uid = await signedIn(false);

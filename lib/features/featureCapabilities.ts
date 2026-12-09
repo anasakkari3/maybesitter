@@ -18,6 +18,20 @@
  * translation and search history off, and an "On" row whose route answers 404
  * is a promise the app cannot keep. Leaving the row out, rather than marking
  * it, also covers builds that already shipped: they draw what they are given.
+ *
+ * ── The first-month trial ────────────────────────────────────────
+ *
+ * This is one of the two places the trial starts (`firstMonthTrial.ts`); the
+ * other is the gate's read on any add-on route (`featureLockedResponse`).
+ * Once, for a sign-in with an email, and only while the gate is not `off` —
+ * with the gate off nothing is locked, and a month that started then would run
+ * out before anything needed it.
+ *
+ * `trial` (`{ active, endsAt, daysLeft }`, or `null` for an account that has
+ * none) is in the body only for a build that says it can read it
+ * (`X-MaybeSitter-Client-Features: trial`). Every installed build parses this
+ * body strictly, and an unknown key would turn their whole «الميزات» screen
+ * into an error.
  */
 import { resolveMemoryLearning } from '../release/m5bCapabilities';
 import { resolveMemoryTranslation, resolveSearchHistory } from '../release/m6Capabilities';
@@ -119,8 +133,6 @@ export function clientReadsTrial(request: Request): boolean {
 }
 
 export interface FeatureCapabilitiesOptions extends GateOptions {
-  /** The signed-in account, as the verified token describes it: starts the trial on a yes. */
-  readonly account?: { readonly hasEmail: boolean };
   /** Put `trial` in the body (the build says it reads it). */
   readonly includeTrial?: boolean;
 }
@@ -148,7 +160,9 @@ export async function featureCapabilities(uid: string, options: FeatureCapabilit
   const mode = gateMode(options.env);
   // Before the decisions, so the very first read already answers with the trial.
   const trial = await trialForRead(uid, mode, options);
-  const decisions = await listFeatureDecisions(uid, options);
+  // Started (or not) just above; the gate's own read need not try again.
+  const { account: _started, includeTrial: _body, ...gateOptions } = options;
+  const decisions = await listFeatureDecisions(uid, gateOptions);
   // QA v3 V3-F34-02/06: past the daily limit every call is refused (captures
   // fall back to rules, goal plans answer 429 `daily_cap_reached`) whatever
   // the gate's mode, so the list says so instead of «شغّالة». The gate mode is

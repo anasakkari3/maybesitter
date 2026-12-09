@@ -11,7 +11,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ goa
   try { user = await requireMobileUser(request); } catch (error) { return mobileAuthErrorResponse(error); }
   const disabled = moduleDisabledResponse('goalPlan');
   if (disabled) return disabled;
-  const locked = await featureLockedResponse(user.uid, 'goal_plans');
+  const locked = await featureLockedResponse(user, 'goal_plans');
   if (locked) return locked;
   try {
     const body = await readGoalPlanBody(request);

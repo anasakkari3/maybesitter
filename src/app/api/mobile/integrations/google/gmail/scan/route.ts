@@ -26,7 +26,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return mobileAuthErrorResponse(error);
   }
-  const locked = await featureLockedResponse(user.uid, 'gmail_reading');
+  const locked = await featureLockedResponse(user, 'gmail_reading');
   if (locked) return locked;
 
   let body: unknown;

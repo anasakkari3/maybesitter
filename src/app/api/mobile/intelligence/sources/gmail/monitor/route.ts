@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   // Switching monitoring on starts recurring paid reads: the Gmail add-on
   // decides it. Switching it off is always allowed.
   if (enabled) {
-    const locked = await featureLockedResponse(user.uid, 'gmail_reading');
+    const locked = await featureLockedResponse(user, 'gmail_reading');
     if (locked) return locked;
   }
   if (enabled && await getAiConsent(user.uid) !== 'granted') {

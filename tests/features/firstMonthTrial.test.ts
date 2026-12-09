@@ -65,9 +65,39 @@ function revenuecat(ids: string[], expiresAt = '2027-03-01T00:00:00.000Z') {
   });
 }
 
-test('the trial is 30 days and covers every grant the catalog sells', () => {
+test('the trial is 30 days and covers every grant the catalog sells, Gmail at its light tier', () => {
   assert.equal(FIRST_MONTH_TRIAL_DAYS, 30);
-  assert.deepEqual([...TRIAL_GRANTS].sort(), [...GRANT_IDS].sort());
+  assert.deepEqual([...TRIAL_GRANTS].sort(), GRANT_IDS.filter(grant => grant !== 'gmail_full').sort());
+  assert.equal(TRIAL_GRANTS.includes('gmail_light'), true);
+  assert.equal(TRIAL_GRANTS.includes('gmail_full'), false);
+});
+
+test('Gmail reading opens on the light budget during the trial, never the full one', async () => {
+  const storage = await account();
+  await startFirstMonthTrial('u1', EMAIL, { storage, now: START });
+  const gmail = await decideFeature('u1', 'gmail_reading', { storage, env: ENFORCE, now: day(1) });
+  assert.deepEqual([gmail.allowed, gmail.reason, gmail.monthlyBudgetCents], [true, 'entitled', 135]);
+});
+
+test('the gate read for a signed-in account starts the trial; a job or provider read never does', async () => {
+  const storage = await account();
+  // A job or a provider: no account, so nothing starts and the paid-only add-on stays closed.
+  const job = await quietly(() => decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: START }));
+  assert.deepEqual([job.allowed, job.reason], [false, 'not_entitled']);
+  assert.equal(await storage.get(trialPath('u1')), null);
+  // Gate off: nothing is read, so nothing starts.
+  await decideFeature('u1', 'memory_translation', { storage, env: {}, now: START, account: EMAIL });
+  assert.equal(await storage.get(trialPath('u1')), null);
+  // No email: nothing starts.
+  await quietly(() => decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: START, account: { hasEmail: false } }));
+  assert.equal(await storage.get(trialPath('u1')), null);
+  // A signed-in account with an email: the same read starts it and grants at once.
+  const route = await decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: START, account: EMAIL });
+  assert.deepEqual([route.allowed, route.reason], [true, 'entitled']);
+  assert.equal((await storage.get<StoredTrial>(trialPath('u1')))?.startedAt, START.toISOString());
+  // And never moves it on a later read.
+  await decideFeature('u1', 'memory_translation', { storage, env: ENFORCE, now: day(5), account: EMAIL });
+  assert.equal((await storage.get<StoredTrial>(trialPath('u1')))?.startedAt, START.toISOString());
 });
 
 test('it starts once: a later read never moves or extends the start', async () => {

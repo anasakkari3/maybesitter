@@ -14,6 +14,8 @@
  * A third document, `trial`, holds the start of the account's first-month
  * trial (`firstMonthTrial.ts`). It is read beside the other two: the account
  * holds a grant if a trusted purchase grants it OR an active trial covers it.
+ * A read for a signed-in account (`options.account`, passed by every add-on
+ * route) starts the trial first when it may.
  *
  * Firestore rules deny every client write, so no document here can be edited
  * from a device: a purchase cannot be self-granted, a trial cannot be started
@@ -25,7 +27,7 @@ import type { EntitlementProjection } from '../integrations/revenuecat/entitleme
 import { requireLiveAccount } from '../account/accountLiveness';
 import { featureManifest, GRANT_IDS, isFeatureId, type FeatureId, type GrantId } from './catalog';
 import { FIRST_MONTH_TRIAL_SOURCE, trustedEntitlementProviders, trustedEntitlementSources } from './entitlementSource';
-import { trialActive, trialGrants, trialPath, type StoredTrial } from './firstMonthTrial';
+import { startFirstMonthTrial, trialActive, trialGrants, trialPath, type StoredTrial } from './firstMonthTrial';
 
 export interface StoredEntitlements {
   readonly v: 1;
@@ -52,6 +54,8 @@ interface Options {
   readonly storage?: StorageAdapter;
   /** Which entitlement sources are trusted (`trustedEntitlementProviders`); `process.env` when absent. */
   readonly env?: Readonly<Record<string, string | undefined>>;
+  /** The signed-in account, from its verified token: starts the first-month trial (`readAccountFeatureState`). */
+  readonly account?: { readonly hasEmail: boolean };
 }
 
 export function entitlementsPath(uid: string): string {
@@ -101,15 +105,36 @@ export function grantsFromStoredEntitlements(
   return activeGrants(projection, now);
 }
 
+/**
+ * The trial, started first when this read is for a signed-in account
+ * (`options.account`): the read every gated route makes is therefore where an
+ * account's first month starts, whether or not it ever opened «الميزات». The
+ * gate only reads this while it is not `off`, so the month never starts
+ * while nothing is locked. `undefined` when the start could not be written:
+ * the caller then reads the document like any other, and a failed start never
+ * fails the request.
+ */
+async function startedTrial(uid: string, options: Options, storage: StorageAdapter, now: Date): Promise<StoredTrial | null | undefined> {
+  if (!options.account) return undefined;
+  try {
+    return await startFirstMonthTrial(uid, options.account, { storage, now });
+  } catch (error) {
+    // Content-free: the error's class, never the account.
+    console.warn(`[features/trial] start_failed error=${(error as Error)?.name ?? 'Error'}`);
+    return undefined;
+  }
+}
+
 /** Throws when storage cannot be read: the gate turns that into `gate_unavailable`. */
 export async function readAccountFeatureState(uid: string, options: Options = {}): Promise<AccountFeatureState> {
   const storage = options.storage ?? getStorage();
   const now = options.now ?? new Date();
   const env = options.env ?? process.env;
+  const started = await startedTrial(uid, options, storage, now);
   const [entitlements, preferences, trial] = await Promise.all([
     storage.get<StoredEntitlements>(entitlementsPath(uid)),
     storage.get<StoredFeaturePreferences>(preferencesPath(uid)),
-    storage.get<StoredTrial>(trialPath(uid)),
+    started !== undefined ? Promise.resolve(started) : storage.get<StoredTrial>(trialPath(uid)),
   ]);
   // Purchase OR trial: the union, so a trial that ends leaves what was bought.
   const grants = grantsFromStoredEntitlements(entitlements, now, env);

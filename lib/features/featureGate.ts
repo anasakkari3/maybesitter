@@ -79,6 +79,12 @@ export interface GateOptions {
   readonly now?: Date;
   readonly storage?: StorageAdapter;
   readonly env?: EnvLike;
+  /**
+   * The signed-in account this read is for, as its verified token describes
+   * it. Given by the routes a person calls; absent for jobs and providers,
+   * which never start a trial. See `readAccountFeatureState`.
+   */
+  readonly account?: { readonly hasEmail: boolean };
 }
 
 /** The free ceiling for everything a person who bought nothing may spend in a month. */
