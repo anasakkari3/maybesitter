@@ -85,8 +85,10 @@ test('R1 schema: on_basis, the response schema offers an optional memoryRefs str
  * The digest of today's off-mode model requests and stored result for one
  * fixed account, computed on the base (f2c883af), suggestions sorted by kind and title. Any change to the prompt,
  * the schema, the context or the stored suggestion in `off` changes it.
+ * Re-pinned 2026-12-09: the Arabic `LANGUAGE_RULE` in every proposal prompt
+ * now asks for simplified MSA (it asked for spoken Levantine); nothing else.
  */
-const OFF_PARITY_DIGEST = '63c310c3ceba935765e686e7ea36db2b840c09b5709ad2728902e85a923c2f67';
+const OFF_PARITY_DIGEST = 'd1d8712b1a7c9bb376777b8b1b364bb6fc0d89b413f06e83f89847be5aed3dde';
 
 test('R1 parity: off, the model request bytes, the schema and the stored suggestion are unchanged (digest)', async () => {
   const uid = await begin();

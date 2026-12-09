@@ -25,7 +25,9 @@ import {
 
 test.afterEach(() => end());
 
-const PINNED_OFF_REQUEST = 'fa6a7f2b6308da930f1c1051cbe669e3e7cfcdd1a697396d9ebb284985c71000';
+// Re-pinned 2026-12-09: the Arabic `LANGUAGE_RULE` in the proposal prompt now
+// asks for simplified MSA (it asked for spoken Levantine); nothing else.
+const PINNED_OFF_REQUEST = 'fd13ca63a7621fba70831a67c95ee63c172000fe8dcc54c7a13a1029e74a70dd';
 
 const SWITCHES = { off: { on: false }, killed: { killed: true } } as const;
 type Name = keyof typeof SWITCHES;

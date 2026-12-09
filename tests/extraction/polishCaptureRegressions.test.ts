@@ -775,7 +775,7 @@ test('understood lines replace saved claims with a kind-neutral fallback in the 
     understandingOrdinals({ 'item-1': 0 }),
   );
   assert.equal(english.understood?.[0]?.text, 'A point to review');
-  assert.equal(arabic.understood?.[0]?.text, 'نقطة بدها مراجعة');
+  assert.equal(arabic.understood?.[0]?.text, 'نقطة تحتاج إلى مراجعة');
 });
 
 test('understood lines match the client plain-text rule for links, saved claims, and kept words', () => {

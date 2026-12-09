@@ -111,7 +111,7 @@ export const WATCHER_ALERT_REDRIVE_BUDGET_MS = 15_000;
 export const WATCHER_ALERT_STALE_LOCK_MS = 2 * 60_000;
 
 export const WATCHER_ALERT_COPY: Readonly<Record<DeviceLocale, { title: string; body: string }>> = Object.freeze({
-  ar: { title: 'في إشي بتتابعه تغيّر', body: 'افتح MaybeSitter تشوف شو صار.' },
+  ar: { title: 'تغيّر شيء تتابعه', body: 'افتح MaybeSitter لمعرفة ما حدث.' },
   he: { title: 'משהו שבמעקב השתנה', body: 'פתח את MaybeSitter כדי לראות מה קרה.' },
   en: { title: 'Something you’re watching changed', body: 'Open MaybeSitter to see what happened.' },
 });

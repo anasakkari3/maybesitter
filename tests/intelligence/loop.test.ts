@@ -248,12 +248,13 @@ test('a time-sensitive event receives a preparation pass when the first pass onl
   } });
   assert.equal(calls, 2);
   assert.deepEqual(suggestions.map(item => item.kind), ['warning', 'action']);
-  // Both passes carry the spoken-Arabic rule: real Gemini wrote formal MSA
-  // («لديك… غداً… قد يؤثر») under a bare "Levantine" (staging, 2026-10-01).
+  // Both passes carry the Arabic register rule. A bare language name is not
+  // enough (staging, 2026-10-01: a bare "Levantine" got formal MSA); since
+  // 2026-12-08 the rule asks for simplified MSA and names the dialect to avoid.
   assert.equal(systems.length, 2);
   for (const system of systems) {
-    assert.ok(system.includes('عندك not لديك'), 'a pass lost the Levantine register rule');
-    assert.ok(system.includes('بكرا not غداً'), 'a pass lost the Levantine register rule');
+    assert.ok(system.includes('simplified Modern Standard Arabic'), 'a pass lost the Arabic register rule');
+    assert.ok(system.includes('غدًا not بكرا'), 'a pass lost the Arabic register rule');
   }
 });
 

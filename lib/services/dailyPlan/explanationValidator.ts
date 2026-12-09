@@ -108,7 +108,11 @@ export interface LocaleLexicon {
   readonly prohibited: readonly RegExp[];
 }
 
-/** Levantine and standard spellings both, because the prompt asks for Levantine. */
+/**
+ * Standard and Levantine spellings both. The prompt asks for simplified MSA
+ * since 2026-12-08 (it asked for Levantine before), and a model that reads a
+ * day typed in dialect still drifts into it, so both are read.
+ */
 const ARABIC_LEXICON: LocaleLexicon = Object.freeze({
   shame: Object.freeze([
     /كسول|كسلان|كسلانة/,
@@ -119,27 +123,33 @@ const ARABIC_LEXICON: LocaleLexicon = Object.freeze({
     /مخجل|تستحي|عيب عليك/,
     /مذنب|ذنبك|غلطتك|بسببك/,
     /غير منضبط|ما عندك انضباط/,
-    /دايما بتنسى|دائما تنسى|دايماً بتنسى/,
-    /ما بتلتزم|ما بتكمل أبدا/,
+    /دايما بتنسى|دائما تنسى|دايماً بتنسى|تنسى دائما/,
+    /ما بتلتزم|ما بتكمل أبدا|لا تلتزم أبدا|لا تكمل أبدا/,
   ]),
   coercion: Object.freeze([
     /ما ?[إا]لك خيار|ما في خيار|ليس لديك خيار|لا خيار/,
     /آخر فرصة|الفرصة الأخيرة|آخر مرة/,
     /إنذار أخير|تحذير أخير/,
-    /لازم تعمل|لازم تسوي|لازم تخلص|لازم تنهي|لازم تكمل|يجب عليك|مجبور/,
-    /وإلا رح|أو غير هيك/,
+    /لازم تعمل|لازم تسوي|لازم تخلص|لازم تنهي|لازم تكمل|يجب عليك|يجب أن تنهي|يجب أن تكمل|عليك أن|لا بد أن|مجبور/,
+    /وإلا رح|أو غير هيك|وإلا فس|وإلا س/,
   ]),
   persistence: Object.freeze([
     /حفظت|سجلت|سجّلت|خزنت|خزّنت|أنشأت|جدولت|جدولتلك|وثقت|دونت|دوّنت|ضفت|أضفت/,
+    /حفظنا|سجلنا|سجّلنا|خزنّا|خزنا|أنشأنا|جدولنا|دوّنا|أضفنا/,
     /محفوظ|مسجل|مسجّل|متخزن/,
     /رح أتابع|رح أراقب|رح أذكرك|بتابعلك|أراقب|أتتبع|بخلي عيني/,
+    /سنتابع|سنراقب|سنذكرك|سنذكّرك|نراقب|نتتبع/,
+    // MSA impersonal and passive: «تمت جدولة…», «تم حفظ…», «أُضيف…», «أُنشئت…».
+    /(?:تم|تمت)\s+(?:ال)?(?:حفظ|إضافة|تسجيل|جدولة|إنشاء|تخزين|ضبط)|أضيفت|أضيف إلى|أضيف في|أنشئت|أنشئ ل/,
+    // MSA «نحن» past and future: «وضعنا», «أدرجنا», «قمنا بحفظ», «سنحفظ», «ستصلك تذكيرات».
+    /وضعنا|أدرجنا|قمنا ب(?:حفظ|إضافة|تسجيل|جدولة|إنشاء)|سنحفظ|سنضيف|سنسجل|سنجدول|سنرسل لك|سأحفظ|سأضيف|سأسجل|سأجدول|سأذكرك|سأرسل لك|ستصلك|سيصلك/,
   ]),
   prohibited: Object.freeze([
     /يعالج|بيعالج|معالجة|علاج/,
     /تشخيص|يشخص|بيشخص/,
-    /بيعرفك أكتر|يعرفك أكثر|بعرفك أكتر من حالك/,
-    /بيدير حياتك|يدير حياتك|بيمسك حياتك/,
-    /بتذكر كل إشي|بيتذكر كل شي|أتذكر كل شيء/,
+    /بيعرفك أكتر|يعرفك أكثر|بعرفك أكتر من حالك|نعرفك أكثر/,
+    /بيدير حياتك|يدير حياتك|بيمسك حياتك|ندير حياتك/,
+    /بتذكر كل إشي|بيتذكر كل شي|أتذكر كل شيء|نتذكر كل شيء|يتذكر كل شيء/,
     /بديل عن حكمك|محل قرارك|بدل قرارك/,
   ]),
 });
@@ -482,25 +492,30 @@ export function isValidExplanation(text: unknown, facts: ExplanationFacts): bool
  * validator above by construction — which `tests/dailyPlan/explanationValidator.test.ts`
  * asserts for all three locales rather than assuming.
  *
- * Levantine Arabic and plain Hebrew, not formal register: this is the sentence a
- * person reads first thing in the morning.
+ * Simplified MSA Arabic (the app's register since the owner decision of
+ * 2026-12-08; it was Levantine before) and plain Hebrew: this is the sentence
+ * a person reads first thing in the morning.
  */
 export function templateExplanation(facts: ExplanationFacts): string {
   const { scheduledCount: placed, unscheduledCount: left, firstStart, lastEnd, locale } = facts;
   const span = firstStart !== null && lastEnd !== null;
 
   if (locale === 'ar') {
-    // Arabic counts agree with the noun: singular at 1, dual at 2, the plural
-    // of paucity for 3-10, and the singular again from 11 up.
-    const things = (count: number): string =>
-      count === 1 ? 'إشي واحد' : count === 2 ? 'إشيين' : count <= 10 ? `${count} إشيا` : `${count} إشي`;
+    // Arabic counts agree with the noun (ARABIC_STYLE_GUIDE.md): one and two
+    // without a digit, the plural for 3–10, the accusative singular for
+    // 11–99, and the genitive singular from 100. `placed` is an object
+    // (accusative), `left` a subject (nominative).
+    const placedThings = (count: number): string =>
+      count === 1 ? 'التزامًا واحدًا' : count === 2 ? 'التزامين' : count <= 10 ? `${count} التزامات`
+        : count < 100 ? `${count} التزامًا` : `${count} التزام`;
     const head = span
-      ? `حطيت ${things(placed)} بين ${firstStart} و${lastEnd}.`
-      : `ما في إشي بيزبط بأوقاتك اليوم.`;
+      ? `رتّبنا ${placedThings(placed)} بين ${firstStart} و${lastEnd}.`
+      : 'لا يوجد ما يناسب أوقاتك اليوم.';
     if (left === 0) return head;
-    return left === 1
-      ? `${head} إشي واحد ما لحق اليوم وضل عندك بالقائمة.`
-      : `${head} ${things(left)} ما لحقوا اليوم وضلوا عندك بالقائمة.`;
+    if (left === 1) return `${head} التزام واحد لم يتّسع له اليوم، ويبقى في قائمتك.`;
+    if (left === 2) return `${head} التزامان لم يتّسع لهما اليوم، ويبقيان في قائمتك.`;
+    const leftThings = left <= 10 ? `${left} التزامات` : left < 100 ? `${left} التزامًا` : `${left} التزام`;
+    return `${head} ${leftThings} لم يتّسع لها اليوم، وتبقى في قائمتك.`;
   }
   if (locale === 'he') {
     // דבר is masculine: "דבר אחד … נכנס/נשאר" at 1, "שני דברים" at 2, and the

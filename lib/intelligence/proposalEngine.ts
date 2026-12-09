@@ -185,15 +185,16 @@ function schemaForMode(mode: M5bBasisMode): unknown {
 }
 
 /**
- * The register every suggestion is written in. "Levantine" alone was not
- * enough: real Gemini answered in formal MSA («لديك امتحان رياضيات غداً الساعة
- * 9 صباحاً… قد يؤثر السهر»), which the rest of the app never uses
- * (mobile arabicRegister test). Concrete swaps work where a label didn't.
+ * The register every suggestion is written in: simplified Modern Standard
+ * Arabic, the app's own since the owner decision of 2026-12-08
+ * (mobile/src/i18n/ARABIC_STYLE_GUIDE.md). It was spoken Levantine until
+ * then. Concrete swaps work where a label alone does not, so the dialect
+ * words a model reaches for after reading Levantine observations are named.
  */
 export const LANGUAGE_RULE = [
   'Write in the language of the observations.',
-  'Arabic must be spoken, everyday Levantine (Palestinian/Jordanian), never formal MSA. Use: عندك not لديك، بكرا not غداً، الصبح not صباحاً، المسا not مساءً، ممكن not قد، هلّق not الآن، بدك not تريد، هاد not هذا، هاي not هذه، لازم not يجب، منيح not جيد.',
-  'Example title: «حضّر لامتحان الرياضيات» — example reason: «عندك امتحان رياضيات بكرا الساعة 9 الصبح، والسهرة الليلة ممكن تقصّر نومك.»',
+  'Arabic must be simplified Modern Standard Arabic: short, clear sentences as a modern app writes them, never a spoken dialect and never ornate prose, even when the observations are in dialect. Use: غدًا not بكرا، صباحًا not الصبح، مساءً not المسا، الآن not هلّق، تريد not بدك، هذا not هاد، هذه not هاي، يجب not لازم، جيد not منيح، ماذا not شو، الذي/التي not اللي.',
+  'Example title: «استعدّ لامتحان الرياضيات» — example reason: «لديك امتحان رياضيات غدًا الساعة 9 صباحًا، والسهر الليلة قد يقلّل نومك.»',
 ].join(' ');
 
 /** The app languages a suggestion can be asked for in (QA v3 V3-F27-04). */
@@ -267,14 +268,16 @@ const GOAL_STEPS_SYSTEM = [
   LANGUAGE_RULE,
 ].join('\n');
 
+/** The question asked about a goal no step could be planned for, in the goal's own language. */
+export const GOAL_QUESTION_COPY: Readonly<Record<SuggestionLocale, { title: string; reason: string }>> = Object.freeze({
+  he: { title: 'איזה פרט יעזור לי לבנות צעדים למטרה הזאת?', reason: 'המטרה נשמרה, אבל חסר לי פרט כדי להציע צעד שמתאים לך.' },
+  ar: { title: 'ماذا نحتاج أن نعرف لنقترح خطوات لهذا الهدف؟', reason: 'هدفك محفوظ، لكن ينقصنا تفصيل واحد لنقترح خطوة تناسبك.' },
+  en: { title: 'What should I know to plan useful steps for this goal?', reason: 'Your goal is saved, but I need one detail to suggest a useful step.' },
+});
+
 function goalClarification(goal: StoredObservation, observations: readonly StoredObservation[], now: string): IntelligenceSuggestion | null {
   const text = goal.evidence;
-  const title = /[\u0590-\u05ff]/.test(text) ? 'איזה פרט יעזור לי לבנות צעדים למטרה הזאת?'
-    : /[\u0600-\u06ff]/.test(text) ? 'شو لازم أعرف عشان أرتّبلك خطوات لهالهدف؟'
-      : 'What should I know to plan useful steps for this goal?';
-  const reason = /[\u0590-\u05ff]/.test(text) ? 'המטרה נשמרה, אבל חסר לי פרט כדי להציע צעד שמתאים לך.'
-    : /[\u0600-\u06ff]/.test(text) ? 'هدفك محفوظ، بس ناقصني تفصيل عشان أقترح خطوة بتناسبك.'
-      : 'Your goal is saved, but I need one detail to suggest a useful step.';
+  const { title, reason } = GOAL_QUESTION_COPY[/[\u0590-\u05ff]/.test(text) ? 'he' : /[\u0600-\u06ff]/.test(text) ? 'ar' : 'en'];
   return validateSuggestions({ suggestions: [{ kind: 'question', title, reason,
     observationIds: [goal.id], confidence: 0.6, durationMinutes: 0 }] }, observations, now)[0] ?? null;
 }

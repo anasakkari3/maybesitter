@@ -55,7 +55,7 @@ import { withFreeSlotClarifications } from '../../planning/freeSlots';
 import { withEveningImpacts } from '../../planning/eveningImpact';
 import { CHAT_TIMEOUT_MS, captureLlmProvider } from '../../llm/captureProvider';
 import { CAPTURE_SERVER_BUDGET_MS, CaptureInputTooLargeError } from '../captureBoundary/captureBoundaryService';
-import { applyStructuredEdit, StructuredEditConversationNotFoundError, StructuredEditError } from '../captureBoundary/structuredEdit';
+import { applyStructuredEdit, EDIT_APPLIED_REPLY, StructuredEditConversationNotFoundError, StructuredEditError } from '../captureBoundary/structuredEdit';
 import { chatEvidenceFrom, chatTimeAllowance, chatUserTurnsWithAcceptedOffers, isPlainYes, looksLikeListEdit } from '../captureBoundary/chatEvidence';
 import { isTimeOnlyText } from '../../../src/extraction/clauseSplitter';
 import { applyCaptureKindsToProposal, CaptureKindsInvalidEditError, clarifyMobileCapture, editCaptureKindsProposal, proposalCollisionCandidates, proposeMobileChatTurn, readMobileChatProposal } from '../mobile/mobileCaptureService';
@@ -432,8 +432,7 @@ export async function chatMobileCapture(
     try {
       const kindsEdited = await editCaptureKindsProposal(uid, input.edit as CaptureProposalEditContract, locale, now);
       if (kindsEdited) {
-        const reply = locale === 'en' ? 'Updated. Review the list and confirm below.'
-          : locale === 'he' ? 'עודכן. אפשר לבדוק את הרשימה ולאשר למטה.' : 'تمام، عدّلتها. راجع القائمة وأكّد من تحت.';
+        const reply = EDIT_APPLIED_REPLY[locale];
         const kept = boundedTurns([...conversation.turns, { role: 'assistant' as const, text: reply }]);
         await conversations.put(uid, { ...conversation, turns: kept, proposalId: kindsEdited.proposalId, updatedAt: new Date(clock()).toISOString() });
         return { conversationId: conversation.conversationId, reply, asked: null, engine: current.proposal.provenance.requestedEngine === 'model' ? 'model' : 'rules', proposal: kindsEdited, turns: kept };

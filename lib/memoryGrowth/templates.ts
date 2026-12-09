@@ -21,7 +21,7 @@ export const KEPT_SUGGESTION_LANGUAGES: readonly KeptSuggestionLanguage[] = ['en
 
 export const KEPT_SUGGESTION_CONTENT: Readonly<Record<KeptSuggestionLanguage, string>> = Object.freeze({
   en: 'You often finish things between {start} and {end}.',
-  ar: 'غالباً بتخلّص أشغالك بين {start} و{end}.',
+  ar: 'تنهي التزاماتك في الغالب بين {start} و{end}.',
   he: 'לרוב דברים מסתיימים אצלך בין {start} ל-{end}.',
 });
 
@@ -36,7 +36,7 @@ export function keptFocusWindowContent(window: LocalWindow, language: KeptSugges
  */
 export const KEPT_DEFER_CONTENT: Readonly<Record<KeptSuggestionLanguage, string>> = Object.freeze({
   en: 'When you push something later, it’s usually by {duration}.',
-  ar: 'لمّا بتأجّل إشي لبعدين، غالباً بتأجّله {duration}.',
+  ar: 'حين تؤجّل أمرًا، تؤجّله في الغالب {duration}.',
   he: 'כשאתה דוחה משהו לאחר כך, הדחייה היא בדרך כלל של {duration}.',
 });
 
@@ -50,7 +50,7 @@ export function keptDeferDefaultContent(deferMinutes: number, language: KeptSugg
  */
 export const KEPT_PLAN_TIME_CONTENT: Readonly<Record<KeptSuggestionLanguage, string>> = Object.freeze({
   en: 'You usually look at your plan around {time}.',
-  ar: 'غالباً بتفتح خطتك حوالي {time}.',
+  ar: 'تفتح خطتك في الغالب نحو الساعة {time}.',
   he: 'לרוב אתה מסתכל על התוכנית שלך בסביבות {time}.',
 });
 
@@ -69,10 +69,10 @@ export function keptPlanTimeContent(planTime: string, language: KeptSuggestionLa
  */
 export function deferDurationText(minutes: number, language: KeptSuggestionLanguage): string {
   if (minutes === 30) {
-    return { en: '30 minutes', ar: 'نص ساعة', he: 'חצי שעה' }[language];
+    return { en: '30 minutes', ar: 'نصف ساعة', he: 'חצי שעה' }[language];
   }
   if (minutes < 60 || minutes % 30 !== 0) {
-    return { en: `${minutes} minutes`, ar: `${minutes} دقيقة`, he: `${minutes} דקות` }[language];
+    return { en: `${minutes} minutes`, ar: arabicCount(minutes, 'دقيقة', 'دقيقتين', 'دقائق'), he: `${minutes} דקות` }[language];
   }
   const whole = Math.floor(minutes / 60);
   const half = minutes % 60 === 30;
@@ -82,11 +82,22 @@ export function deferDurationText(minutes: number, language: KeptSuggestionLangu
     return `${whole}${half ? '.5' : ''} hours`;
   }
   if (language === 'ar') {
-    if (whole === 1) return half ? 'ساعة ونص' : 'ساعة';
-    if (whole === 2) return half ? 'ساعتين ونص' : 'ساعتين';
-    return `${whole} ساعات${half ? ' ونص' : ''}`;
+    // Simplified MSA (owner decision 2026-12-08); the duration is the object
+    // of «تؤجّله», so the dual is «ساعتين».
+    return `${arabicCount(whole, 'ساعة', 'ساعتين', 'ساعات')}${half ? ' ونصف' : ''}`;
   }
   if (whole === 1) return half ? 'שעה וחצי' : 'שעה';
   if (whole === 2) return half ? 'שעתיים וחצי' : 'שעתיים';
   return `${whole} שעות${half ? ' וחצי' : ''}`;
+}
+
+/**
+ * An Arabic count in the accusative (ARABIC_STYLE_GUIDE.md): the noun alone
+ * for one, the dual for two, the plural for 3–10, the singular from 11.
+ */
+function arabicCount(count: number, singular: string, dual: string, plural: string): string {
+  if (count === 1) return singular;
+  if (count === 2) return dual;
+  if (count <= 10) return `${count} ${plural}`;
+  return `${count} ${singular}`;
 }

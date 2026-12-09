@@ -68,7 +68,7 @@ const CASES: Case[] = [
     wrong: /9:30/,
     locale: 'ar',
     message: MEDICINE,
-    day: /بكرا/,
+    day: /غدًا/,
   },
   {
     label: 'UTC at 22:50: two hours on is 00:50 tomorrow, and the model said 2:50',
@@ -258,7 +258,7 @@ test('review 4: a clash in a sentence that goes is said again from the list, onc
   const text = reply('هاد بيتعارض مع Standup الساعة 7، لهيك نقلتها 9:15. أكّد من تحت.', { items });
   assert.doesNotMatch(text, /9:15/);
   assert.ok(text.includes(LINE('07:00')), text);
-  assert.match(text, /بيتعارض مع .*Standup/);
+  assert.match(text, /يتعارض .*مع .*Standup/);
   assert.equal(text.split('Standup').length - 1, 1, `the clash is said more than once: ${text}`);
 });
 
@@ -318,7 +318,7 @@ test('review 3: the ask for a missing hour is never checked, even when it names 
 });
 
 test('review 3: while another item is asked about, a question restating a card with a wrong clock is still checked', () => {
-  const text = reply('يعني الدوا الساعة 3:39 الصبح؟ أي ساعة بدك «اتصل بأحمد»؟', { items: [CARD, ASKED] });
+  const text = reply('يعني الدوا الساعة 3:39 الصبح؟ في أي ساعة «اتصل بأحمد»؟', { items: [CARD, ASKED] });
   assert.doesNotMatch(text, /3:39/);
   assert.ok(text.includes(LINE('05:39')), text);
 });

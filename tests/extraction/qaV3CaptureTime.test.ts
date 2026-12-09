@@ -310,7 +310,7 @@ test('chat: now plus two hours is a time the person said; the guard keeps it', (
 test('chat prompt: states the person\'s clock now, the missed-thing rule and the counted-span rule', () => {
   const prompt = buildChatPrompt([{ role: 'user', text: 'بعد ساعتين لازم آخد الدوا' }], [], { now: NOW, timezone: TZ });
   assert.match(prompt, /NOW ON THE USER'S CLOCK: 2026-11-19 07:12\./);
-  assert.match(prompt, /PROMPT VERSION: capture-chat-v10/);
+  assert.match(prompt, /PROMPT VERSION: capture-chat-v11/);
   assert.match(prompt, /supposed to do earlier and did not/);
   assert.match(prompt, /never call it late, overdue or missed/);
   assert.match(prompt, /A time counted from now/);

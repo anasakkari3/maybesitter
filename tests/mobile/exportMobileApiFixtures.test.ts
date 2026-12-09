@@ -144,7 +144,7 @@ import { POST as goalPlanLaterPost } from '../../src/app/api/mobile/goals/[goalI
 import { GET as goalPlansUpcomingGet } from '../../src/app/api/mobile/goals/plans/upcoming/route.ts';
 import { POST as goalStatementPreviewPost } from '../../src/app/api/mobile/goals/from-statement/preview/route.ts';
 import { POST as goalStatementAcceptPost } from '../../src/app/api/mobile/goals/from-statement/accept/route.ts';
-import { RECORDED_GOAL_STEPS_V2, seedGoal, SPLITTABLE_GOAL, UAT_GOAL } from '../goalGraph/goalGraphSupport.ts';
+import { RECORDED_GOAL_STEPS_G1, seedGoal, SPLITTABLE_GOAL, UAT_GOAL } from '../goalGraph/goalGraphSupport.ts';
 import { GET as planSettingsGet, PUT as planSettingsPut } from '../../src/app/api/mobile/settings/plan/route.ts';
 import { GET as calendarSettingsGet, PUT as calendarSettingsPut } from '../../src/app/api/mobile/settings/calendar/route.ts';
 import {
@@ -3654,11 +3654,12 @@ test('exports a fixture for every /api/mobile call the React Native client makes
       );
       // The goal planner asks for `{ steps: [...] }`; everything else here is
       // the capture extraction. Answered with what Gemini really returned for
-      // the UAT goal (CL3), so the goal fixture is the real shape.
+      // the UAT goal (CL3), so the goal fixture is the real shape: the MSA
+      // recording since 2026-12-08, as a Levantine one is asked for again.
       const schema = (input.config as { responseSchema?: { properties?: Record<string, unknown> } }).responseSchema;
       if (schema?.properties && 'steps' in schema.properties) {
         return {
-          text: RECORDED_GOAL_STEPS_V2,
+          text: RECORDED_GOAL_STEPS_G1,
           modelVersion: 'gemini-2.5-flash',
           usageMetadata: { promptTokenCount: 388, candidatesTokenCount: 132 },
         };

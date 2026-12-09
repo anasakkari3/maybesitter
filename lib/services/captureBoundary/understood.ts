@@ -24,8 +24,9 @@ const INVISIBLE_BIDI = /[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
 /** Folded marks inside an ASCII host must not leave a partial host behind. */
 const HOST_OBFUSCATING_MARKS = /(?<=[A-Za-z0-9.-])[\u064B-\u065F\u0670\u06D6-\u06ED\u0591-\u05C7\u0640]+(?=[A-Za-z0-9.-])/g;
 
-const FALLBACK: Readonly<Record<CaptureAppLocale, string>> = {
-  ar: 'نقطة بدها مراجعة',
+/** The line shown for a point whose words cannot be shown. */
+export const UNDERSTOOD_FALLBACK: Readonly<Record<CaptureAppLocale, string>> = {
+  ar: 'نقطة تحتاج إلى مراجعة',
   en: 'A point to review',
   he: 'נקודה לבדיקה',
 };
@@ -75,9 +76,9 @@ function lineFor(source: string, locale: CaptureAppLocale): string {
     .replace(URL_RUN, (run) => keptAsPlainWords(run) ? run : ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  if (!plain || claimsSavedAsClient(plain)) return FALLBACK[locale];
+  if (!plain || claimsSavedAsClient(plain)) return UNDERSTOOD_FALLBACK[locale];
   const clipped = clippedLine(plain);
-  if (hasLink(clipped) || claimsSavedAsClient(clipped)) return FALLBACK[locale];
+  if (hasLink(clipped) || claimsSavedAsClient(clipped)) return UNDERSTOOD_FALLBACK[locale];
   return clipped;
 }
 

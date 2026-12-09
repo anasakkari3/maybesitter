@@ -130,7 +130,7 @@ const stableCases = new Map<string, {
   seeds: Array<{ kind: string; summary: string }>;
 }>([
   ['A1', {
-    reply: 'تمام، بدك تخسر وزن. أكّد من تحت. «بدي اخسر وزن» هدف أكتر منه موعد، فهو تحت لحال: إذا بدك خلّيه.',
+    reply: 'تمام، بدك تخسر وزن. أكّد من تحت. «بدي اخسر وزن» أقرب إلى هدف منه إلى موعد، لذلك يظهر وحده أدناه، ويمكنك الاحتفاظ به.',
     executedEngine: 'rule-based',
     items: [], seeds: [{ kind: 'possible_goal', summary: 'بدي اخسر وزن' }],
   }],
@@ -219,7 +219,7 @@ test('live paid first turns keep each cited point inside its own evidence span, 
           ]);
           assert.equal(proposal.items.find((item) => item.title === 'ادفع فاتورة الكهربا')?.needsClarification, true);
           assert.doesNotMatch(answer.reply, /^(?:كمان|و)/, 'A4 left a dangling joining word');
-          const missingFragments = answer.reply.match(/احكيلي اليوم والساعة/g) ?? [];
+          const missingFragments = answer.reply.match(/حدّد اليوم والساعة/g) ?? [];
           assert.equal(missingFragments.length, 1, answer.reply);
           assert.ok(answer.asked, answer.reply);
           assert.ok(answer.reply.endsWith(answer.asked.text), answer.reply);

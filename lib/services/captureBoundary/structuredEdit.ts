@@ -110,16 +110,21 @@ function seedResult(summary: string): ExtractionResult {
   };
 }
 
-function editTurns(edit: CaptureProposalEditContract, before: string, after: string, locale: CaptureAppLocale): { user: string; reply: string } {
+/** The reply after an edit made on a card: the list changed, and is still the person's to confirm. */
+export const EDIT_APPLIED_REPLY: Readonly<Record<CaptureAppLocale, string>> = Object.freeze({
+  en: 'Updated. Review the list and confirm below.',
+  he: 'עודכן. אפשר לבדוק את הרשימה ולאשר למטה.',
+  ar: 'تم التعديل. راجع القائمة وأكّدها أدناه.',
+});
+
+/** The chat's display pair for an edit made on a card: what was changed, and the reply. */
+export function editTurns(edit: CaptureProposalEditContract, before: string, after: string, locale: CaptureAppLocale): { user: string; reply: string } {
   const user = edit.change.text !== undefined
-    ? (locale === 'en' ? `Change “${before}” to “${after}”.` : locale === 'he' ? `לשנות את „${before}” ל„${after}”.` : `غيّر «${before}» لـ «${after}».`)
+    ? (locale === 'en' ? `Change “${before}” to “${after}”.` : locale === 'he' ? `לשנות את „${before}” ל„${after}”.` : `تغيير «${before}» إلى «${after}».`)
     : edit.change.kind !== undefined
-      ? (locale === 'en' ? `Change “${before}” to ${edit.change.kind}.` : locale === 'he' ? `לשנות את הסוג של „${before}”.` : `غيّر نوع «${before}».`)
-      : (locale === 'en' ? `Update “${before}”.` : locale === 'he' ? `לעדכן את „${before}”.` : `عدّل «${before}».`);
-  const reply = locale === 'en' ? 'Updated. Review the list and confirm below.'
-    : locale === 'he' ? 'עודכן. אפשר לבדוק את הרשימה ולאשר למטה.'
-      : 'تمام، عدّلتها. راجع القائمة وأكّد من تحت.';
-  return { user, reply };
+      ? (locale === 'en' ? `Change “${before}” to ${edit.change.kind}.` : locale === 'he' ? `לשנות את הסוג של „${before}”.` : `تغيير نوع «${before}».`)
+      : (locale === 'en' ? `Update “${before}”.` : locale === 'he' ? `לעדכן את „${before}”.` : `تعديل «${before}».`);
+  return { user, reply: EDIT_APPLIED_REPLY[locale] };
 }
 
 /** Synthetic edit display pairs never evict older user evidence. */

@@ -582,12 +582,14 @@ test('a duration reads as a person would say it, in every language', async () =>
   assert.equal(deferDurationText(150, 'en'), '2.5 hours');
   assert.equal(deferDurationText(180, 'en'), '3 hours');
   assert.equal(deferDurationText(210, 'en'), '3.5 hours');
+  // Simplified MSA since 2026-12-08; the duration is an adverb of time
+  // («تؤجّله في الغالب ساعتين»), so the dual is accusative.
   assert.equal(deferDurationText(60, 'ar'), 'ساعة');
-  assert.equal(deferDurationText(90, 'ar'), 'ساعة ونص');
+  assert.equal(deferDurationText(90, 'ar'), 'ساعة ونصف');
   assert.equal(deferDurationText(120, 'ar'), 'ساعتين');
-  assert.equal(deferDurationText(150, 'ar'), 'ساعتين ونص');
+  assert.equal(deferDurationText(150, 'ar'), 'ساعتين ونصف');
   assert.equal(deferDurationText(180, 'ar'), '3 ساعات');
-  assert.equal(deferDurationText(30, 'ar'), 'نص ساعة');
+  assert.equal(deferDurationText(30, 'ar'), 'نصف ساعة');
   assert.equal(deferDurationText(60, 'he'), 'שעה');
   assert.equal(deferDurationText(90, 'he'), 'שעה וחצי');
   assert.equal(deferDurationText(120, 'he'), 'שעתיים');

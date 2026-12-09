@@ -65,11 +65,11 @@ it('an edit adds the route\'s two turns, in its words, after the conversation so
   expect(body.reply).toBe(route.reply);
   expect(body.turns).toHaveLength(turnsBefore + 2);
   expect(body.turns.slice(-2)).toEqual([
-    { role: 'user', text: `غيّر نوع «${ITEM.title}».`, evidence: false },
+    { role: 'user', text: `تغيير نوع «${ITEM.title}».`, evidence: false },
     { role: 'assistant', text: route.turns[route.turns.length - 1]!.text },
   ]);
   const words = edit({ text: 'Call Sami' })?.body as { turns: { text: string }[] };
-  expect(words.turns[words.turns.length - 2]!.text).toBe(`غيّر «${ITEM.title}» لـ «${'Call Sami'}».`);
+  expect(words.turns[words.turns.length - 2]!.text).toBe(`تغيير «${ITEM.title}» إلى «${'Call Sami'}».`);
 });
 
 it('the answer is normalized as the route normalizes it: status follows the kind, a new time brings its own day', () => {

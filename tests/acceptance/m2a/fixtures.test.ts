@@ -47,7 +47,7 @@ test('B5 fixtures: capture.chatGoalStatement — a possible_goal seed, no item, 
   assert.ok(body.proposal, 'no proposal');
   assert.equal(body.proposal!.items.length, 0, 'a goal statement became an item');
   assert.deepEqual(body.proposal!.seeds.map((seed) => seed.kind), ['possible_goal']);
-  assert.ok(!body.reply.includes('إيمتى بدك'), `the goal fixture asks for a time: ${body.reply}`);
+  assert.ok(!body.reply.includes('إيمتى بدك') && !body.reply.includes('متى تريد'), `the goal fixture asks for a time: ${body.reply}`);
   assertUnderstoodValid(body.proposal, 'capture.chatGoalStatement');
 });
 

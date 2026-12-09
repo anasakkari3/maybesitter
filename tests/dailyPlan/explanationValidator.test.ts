@@ -183,6 +183,12 @@ const REFUSED: ReadonlyArray<readonly [string, UserLocale, string, readonly stri
     ['persistence_claim'],
   ],
   [
+    'ar: a persistence claim in the simplified MSA «نحن» voice',
+    'ar',
+    'حفظنا كل شيء في التقويم، وسنذكّرك به.',
+    ['persistence_claim'],
+  ],
+  [
     'ar: a §13 medical and comprehensive-memory claim',
     'ar',
     'هاد بيعالج تشتت الانتباه عندك وبيعرفك أكتر ما بتعرف حالك.',
@@ -476,24 +482,30 @@ const PLURALS: ReadonlyArray<readonly [string, UserLocale, number, number, strin
     'he', 1, 11,
     'שיבצתי דבר אחד בין 09:00 ל-11:30. 11 דברים לא נכנסו היום ונשארים ברשימה שלך.',
   ],
-  ['ar: one placed', 'ar', 1, 0, 'حطيت إشي واحد بين 09:00 و11:30.'],
-  ['ar: two placed, the dual', 'ar', 2, 0, 'حطيت إشيين بين 09:00 و11:30.'],
-  ['ar: three placed, plural of paucity', 'ar', 3, 0, 'حطيت 3 إشيا بين 09:00 و11:30.'],
-  ['ar: eleven placed, singular again', 'ar', 11, 0, 'حطيت 11 إشي بين 09:00 و11:30.'],
+  // Simplified MSA since 2026-12-08 (it was Levantine «حطيت إشي واحد…»).
+  ['ar: one placed', 'ar', 1, 0, 'رتّبنا التزامًا واحدًا بين 09:00 و11:30.'],
+  ['ar: two placed, the dual (accusative)', 'ar', 2, 0, 'رتّبنا التزامين بين 09:00 و11:30.'],
+  ['ar: three placed, the plural', 'ar', 3, 0, 'رتّبنا 3 التزامات بين 09:00 و11:30.'],
+  ['ar: eleven placed, the accusative singular', 'ar', 11, 0, 'رتّبنا 11 التزامًا بين 09:00 و11:30.'],
   [
     'ar: one left over, singular verb',
     'ar', 2, 1,
-    'حطيت إشيين بين 09:00 و11:30. إشي واحد ما لحق اليوم وضل عندك بالقائمة.',
+    'رتّبنا التزامين بين 09:00 و11:30. التزام واحد لم يتّسع له اليوم، ويبقى في قائمتك.',
   ],
   [
-    'ar: two left over, the dual with a plural verb',
+    'ar: two left over, the dual with a dual verb',
     'ar', 1, 2,
-    'حطيت إشي واحد بين 09:00 و11:30. إشيين ما لحقوا اليوم وضلوا عندك بالقائمة.',
+    'رتّبنا التزامًا واحدًا بين 09:00 و11:30. التزامان لم يتّسع لهما اليوم، ويبقيان في قائمتك.',
+  ],
+  [
+    'ar: three left over, the plural',
+    'ar', 1, 3,
+    'رتّبنا التزامًا واحدًا بين 09:00 و11:30. 3 التزامات لم يتّسع لها اليوم، وتبقى في قائمتك.',
   ],
   [
     'ar: eleven left over',
     'ar', 1, 11,
-    'حطيت إشي واحد بين 09:00 و11:30. 11 إشي ما لحقوا اليوم وضلوا عندك بالقائمة.',
+    'رتّبنا التزامًا واحدًا بين 09:00 و11:30. 11 التزامًا لم يتّسع لها اليوم، وتبقى في قائمتك.',
   ],
 ];
 
