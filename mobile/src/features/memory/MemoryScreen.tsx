@@ -184,7 +184,7 @@ export function MemoryScreen({ onBack, focusId = null }: {
     if (!job) return;
     clearTimeout(job.timer);
     scheduled.current = null;
-    actionsRef.current.dismissToast(job.toast);
+    // Called only from the toast's «استرجاع», which closes its own toast.
     setUndoable(null);
   }, []);
 

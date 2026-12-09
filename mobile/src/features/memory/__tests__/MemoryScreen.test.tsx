@@ -402,6 +402,23 @@ describe('delete, and the five seconds after it', () => {
     expect(profileEndpoints.deleteMemory).toHaveBeenCalledWith('mem_told', { asUid: 'memory-user' });
   });
 
+  // Review of #904: back sends the held delete; its «استرجاع» would then stay
+  // up with nothing left to take back.
+  it('back sends the held delete and takes its «استرجاع» away', async () => {
+    jest.useFakeTimers();
+    const onBack = jest.fn();
+    await show(<MemoryScreen onBack={onBack} />);
+    await waitFor(() => expect(screen.queryByTestId('memory-screen-delete-mem_told')).not.toBeNull());
+
+    await fireEvent.press(screen.getByTestId('memory-screen-delete-mem_told'));
+    expect(screen.queryByTestId('toast-undo-button')).not.toBeNull();
+    await fireEvent.press(screen.getByTestId('header-back'));
+
+    expect(onBack).toHaveBeenCalled();
+    expect(profileEndpoints.deleteMemory).toHaveBeenCalledWith('mem_told', { asUid: 'memory-user' });
+    expect(screen.queryByTestId('toast-undo-button')).toBeNull();
+  });
+
   /*
    * de7fcb84 audit CXA8.3: at the five-second mark the undo bar went and the
    * deleted row came back, for as long as the DELETE and the re-read took.
