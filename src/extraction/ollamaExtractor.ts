@@ -495,6 +495,10 @@ export function detectPromptInjection(rawText: string): string | null {
 /**
  * The prompt's own version, so a report can say which wording produced it.
  *
+ * v8 (owner decision 2026-12-08) writes an Arabic appTitle in simplified MSA,
+ * the app's register, instead of spoken Levantine. Titles typed in Arabic are
+ * still kept as typed, and dialect is still read.
+ *
  * v7 (lane E1, owner decision 2026-11-13) asks whether the item is an event
  * the person attends or a task they do (`itemKind`), and how sure it is.
  *
@@ -519,7 +523,7 @@ export function detectPromptInjection(rawText: string): string | null {
  * rule, and title constraints. It is a version string, not a feature flag:
  * there is one prompt, and this names it.
  */
-export const PROMPT_VERSION = 'capture-v7';
+export const PROMPT_VERSION = 'capture-v8';
 
 /**
  * Titles the review screen can show without editing.
@@ -550,7 +554,7 @@ const APP_LANGUAGE_NAME: Readonly<Record<NonNullable<ExtractionContext['titleLan
 const APP_TITLE_EXAMPLES: Readonly<Record<NonNullable<ExtractionContext['titleLanguage']>, readonly string[]>> = {
   ar: [
     'INPUT: "meeting with Sara on Sunday at 10" -> {"title":"Meeting with Sara","appTitle":"اجتماع مع سارة"}',
-    'INPUT: "remind me tmrw at 4pm to email the landlord" -> {"title":"Email the landlord","appTitle":"أبعت إيميل لصاحب البيت"}',
+    'INPUT: "remind me tmrw at 4pm to email the landlord" -> {"title":"Email the landlord","appTitle":"أرسل بريدًا إلى صاحب المنزل"}',
     'INPUT: "I have training every Saturday from 10 to 4" -> {"title":"Training every Saturday","appTitle":"تدريب كل سبت"}',
     'INPUT: "بكرا لازم أتصل بسامي" -> {"title":"أتصل بسامي","appTitle":"أتصل بسامي"} (already Arabic: the same text)',
   ],
@@ -583,7 +587,11 @@ function appTitleRules(context: ExtractionContext): readonly string[] {
     `APP LANGUAGE: ${name}. The person reads every title in ${name}, whatever language they wrote in.`,
     `appTitle: the same title as title, written in ${name}: 2-6 words, the same meaning, nothing added and nothing left out. When title is already in ${name}, appTitle is exactly title. appTitle is null exactly when title is null.`,
     `In appTitle, a person's name is written in ${name} script so it still reads as that name (Sara -> «سارة» in Arabic, «שרה» in Hebrew); a place, brand, school or team keeps the name it is known by. Keep who it is with, and any words saying how often it repeats ("every Saturday" -> «كل سبت»).`,
-    ...(language === 'ar' ? ['An Arabic appTitle is spoken Levantine Arabic, the way the person would say it (أتصل، أبعت، موعد عند الدكتور), never Modern Standard Arabic.'] : []),
+    // The app's Arabic is simplified MSA since the owner decision of 2026-12-08
+    // (mobile/src/i18n/ARABIC_STYLE_GUIDE.md). Only the words this prompt
+    // writes change: a title the person typed in Arabic, dialect included, is
+    // still kept exactly as typed (the rule above), and dialect is still read.
+    ...(language === 'ar' ? ['An Arabic appTitle written from another language is simplified Modern Standard Arabic, the app\'s own register (اتصل، أرسل، موعد عند الطبيب), never a spoken dialect. An Arabic title the person typed themselves, in any dialect, stays exactly as typed.'] : []),
     'appTitle never changes title: title is still in the person\'s own words, exactly as the title rules above say.',
     'Do not put a date or a time in appTitle.',
     ...APP_TITLE_EXAMPLES[language],

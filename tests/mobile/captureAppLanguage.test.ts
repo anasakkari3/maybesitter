@@ -92,7 +92,13 @@ test('with an app language, the prompt asks for appTitle beside the own-words ti
   assert.match(rules, /"appTitle":"string\|null"/);
   // The own-words rule is unchanged: title is never translated.
   assert.match(rules, /Never translate the title\./);
-  assert.match(rules, /PROMPT VERSION: capture-v7/);
+  assert.match(rules, /PROMPT VERSION: capture-v8/);
+  // Since 2026-12-08 an Arabic appTitle is the app's simplified MSA, not Levantine;
+  // an Arabic title the person typed stays as typed.
+  assert.match(rules, /An Arabic appTitle written from another language is simplified Modern Standard Arabic/);
+  assert.match(rules, /stays exactly as typed/);
+  assert.doesNotMatch(rules, /appTitle is spoken Levantine/);
+  assert.match(rules, /"appTitle":"أرسل بريدًا إلى صاحب المنزل"/);
   assert.match(buildPrompt('x', { ...CONTEXT, titleLanguage: 'he' }), /APP LANGUAGE: Hebrew\./);
   assert.match(buildBatchPrompt(['a', 'b'], { ...CONTEXT, titleLanguage: 'en' }), /APP LANGUAGE: English\./);
 });
