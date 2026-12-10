@@ -45,6 +45,8 @@ const NOT_USER_FACING: Readonly<Record<string, string>> = {
   // «استرجاع» on the toast after a done or a drop already sent (QA v3
   // V3-F12-01). It takes a tap back; it is not an outcome of its own.
   commitment_reopened: 'the undo of a done or a drop, not an outcome the person reached',
+  // «تراجع» on the return card: the same, for a postpone.
+  commitment_unpostponed: 'the undo of a postpone, not an outcome the person reached',
   reminder_delivered: 'something the product did to the user',
   reminder_ignored: 'a judgement about a non-response — exactly the shape #201 forbids',
   escalation_delivered: 'pressure delivery; #201 names it as never user-visible',

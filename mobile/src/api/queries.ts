@@ -261,7 +261,7 @@ export function forgetValidators(): void {
  * the next step — which is derived from the commitments and is wrong the
  * moment one of them moves.
  */
-function invalidateCommitments(client: QueryClient, uid: string, id?: string): void {
+export function invalidateCommitments(client: QueryClient, uid: string, id?: string): void {
   void client.invalidateQueries({ queryKey: ['user', uid, 'commitments'] });
   void client.invalidateQueries({ queryKey: ['user', uid, 'nextStep'] });
   // The day's plan places these same commitments (Round 2, Phase C). A thing

@@ -92,7 +92,7 @@ export function patchCommitment(
  * reverse of `complete` and `cancel` (QA v3 V3-F12-01): «تراجع» after the
  * undo window already sent them. The server refuses it (409) on anything else.
  */
-export type CommitmentAction = 'complete' | 'postpone' | 'cancel' | 'aware' | 'reopen';
+export type CommitmentAction = 'complete' | 'postpone' | 'cancel' | 'aware' | 'reopen' | 'unpostpone';
 
 export function actOnCommitment(
   id: string,
