@@ -21,7 +21,7 @@ import * as Crypto from 'expo-crypto';
 import { getAuthRepository, setAuthRepository } from '../../api/auth';
 import { createFirebaseAuthRepository } from '../../auth/firebaseAuthRepository';
 import { notificationsModule } from '../../notifications/nativeModules';
-import { flushOutbox, UNBOUND_ACCOUNT } from '../../lib/deviceSettings/actionOutbox';
+import { flushOutbox, UNBOUND_ACCOUNT, type OutboxItem, type SendOutcome } from '../../lib/deviceSettings/actionOutbox';
 import { applyTap, decideResponse, type TapEffects } from './notificationResponses';
 import { sendOutboxItem } from './outboxSender';
 
@@ -32,11 +32,14 @@ export function newClientActionId(): string {
   return Crypto.randomUUID().toLowerCase();
 }
 
-export function flushFor(accountId: string): Promise<unknown> {
+export function flushFor(
+  accountId: string,
+  send: (item: OutboxItem) => Promise<SendOutcome> = sendOutboxItem,
+): Promise<unknown> {
   if (accountId === UNBOUND_ACCOUNT) return Promise.resolve({ sent: 0, dropped: 0, retrying: 0 });
   // The API client sends with whoever is signed in now; stop if that is not the
   // account these taps were queued under.
-  return flushOutbox(accountId, sendOutboxItem, () => Date.now(), () => getAuthRepository()?.currentUser()?.uid === accountId);
+  return flushOutbox(accountId, send, () => Date.now(), () => getAuthRepository()?.currentUser()?.uid === accountId);
 }
 
 export function tapEffectsFor(accountId: string): TapEffects {
@@ -102,7 +105,8 @@ export async function handleBackgroundResponse(
 /** How long the headless task waits for Firebase to restore the session. */
 export const HEADLESS_AUTH_WAIT_MS = 5_000;
 
-async function headlessAccount(): Promise<string | null> {
+/** The account Firebase restores in a task with no React tree; null when it does not in time. */
+export async function headlessAccount(): Promise<string | null> {
   try {
     let repository = getAuthRepository();
     if (!repository) {
