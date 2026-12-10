@@ -15,6 +15,7 @@ import { Pop, ScreenIn } from '../ui/motion';
 import { UNDO_WINDOW_MS } from '../features/capture/captureMachine';
 import type { UndoOutcome } from '../features/capture/CaptureProvider';
 import { dayKeptWithoutTime } from '../features/capture/noTimeDay';
+import { RemindOnSaveCard, timedSave } from '../features/reminders/RemindOnSaveCard';
 import { collisionLines } from '../features/capture/savedCollisions';
 
 const TICK_MS = 1000;
@@ -96,6 +97,8 @@ export function SavedScreen() {
     return onDay ? `${shown} · ${t.noTimeYet}` : tr('reviewDueByDay', { day: shown });
   };
 
+  const timed = timedSave(state.persisted);
+
   if (outcome) {
     const fully = outcome.stillSaved.length === 0;
     // `UndoOutcome` carries commitment ids; the user knows these by their
@@ -144,6 +147,8 @@ export function SavedScreen() {
             </View>
           ))}
         </View>
+
+        {timed.count > 0 ? <RemindOnSaveCard {...timed} /> : null}
 
         {/* Weekly blocks the confirm made («كل أسبوع»), from the server's own
             answer. Not in the Undo: that takes back commitments, and a block

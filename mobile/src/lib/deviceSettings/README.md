@@ -23,6 +23,16 @@ same reason the language preference is:
   account, removed once it has. Kept through a sign-out, because that is the
   only thing it is for. The header makes the full argument.
 
+- **`reminderAsk.ts`** (2026-12) — how often this account was offered
+  reminders on this phone: a count and two local dates. The notification
+  permission belongs to the phone, so whether it was asked about does too. It
+  holds nothing of what was saved.
+
+- **`dailyQuestion.ts`** (2026-12) — when Today's small question was last
+  asked here: local dates, a count, and the *names* of the questions already
+  answered, never an answer. The answers themselves go to the account and to
+  `routineCache.ts`, as they always did.
+
 - **`routineCache.ts`** — the five coarse survey answers, as an offline copy.
   The canonical home is the account (`users/{uid}.profile.routine`, UC-2.7a
   #167) and the server is what the day is planned from; this exists so the

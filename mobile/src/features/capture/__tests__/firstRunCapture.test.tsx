@@ -9,7 +9,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BackHandler, StyleSheet, Text } from 'react-native';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
@@ -171,6 +171,57 @@ describe('the first save', () => {
     expect(screen.getByTestId('saved-done').props.accessibilityLabel).toBe(en.onbSeeStep);
     await fireEvent.press(screen.getByTestId('saved-done'));
     expect(where()).toBe('today');
+  });
+});
+
+describe('the reminder question', () => {
+  it('is asked inside the saved line, once something with a time is saved', async () => {
+    await openFirstRun();
+    expect(screen.queryByTestId('remind-card')).toBeNull();
+    await saveOne();
+    await waitFor(() => expect(screen.queryByTestId('remind-card')).not.toBeNull());
+    expect(within(screen.getByTestId('chat-saved-1')).queryByTestId('remind-card')).not.toBeNull();
+    // The way on is still there, with or without an answer.
+    expect(screen.queryByTestId('chat-done')).not.toBeNull();
+    await fireEvent.press(screen.getByTestId('chat-done'));
+    await waitFor(() => expect(where()).toBe('today'));
+  });
+
+  it('is not asked when nothing saved has one', async () => {
+    jest.spyOn(captureEndpoints, 'confirmCapture').mockResolvedValue({
+      success: true, replayed: false, failed: [], collisions: [],
+      persisted: [{ itemId: 'i-1', commitmentId: 'c-1', title: 'Biology exam', resolvedTime: null }],
+    } as never);
+    await openFirstRun();
+    await saveOne();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    expect(screen.queryByTestId('remind-card')).toBeNull();
+  });
+
+  it('is under the list on the saved screen', async () => {
+    jest.spyOn(captureProvider, 'useCaptureFlow').mockReturnValue({
+      state: {
+        stage: 'saved', proposal: null, failed: [], collisions: [], undoable: false, onceOnly: [], weeklySaved: [], edits: {},
+        persisted: [
+          { itemId: '1', commitmentId: 'c1', title: 'Biology exam', resolvedTime: SOON },
+          { itemId: '2', commitmentId: 'c2', title: 'Pay rent', resolvedTime: SOON },
+          { itemId: '3', commitmentId: 'c3', title: 'Buy a gift', resolvedTime: null },
+        ],
+      },
+      close: jest.fn(),
+    } as never);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <AppProvider>
+          <AuthProvider repository={repository} isDevBundle={false}>
+            <QueryClientProvider client={client}><SavedScreen /></QueryClientProvider>
+          </AuthProvider>
+        </AppProvider>
+      </SafeAreaProvider>,
+    );
+    await waitFor(() => expect(screen.queryByTestId('remind-card')).not.toBeNull());
+    // Two of the three have a time.
+    expect(screen.queryByText('Want reminders when it’s time?')).not.toBeNull();
   });
 });
 

@@ -17,6 +17,7 @@ import { instantForLocalDateTime } from '../features/capture/localInstant';
 import { usableUnderstood, type CaptureChatTurn, type CaptureEntry } from '../api/schemas/capture';
 import { noCommitmentLine } from '../features/capture/noCommitment';
 import { COMPOSER_EXAMPLE_KEYS, FIRST_RUN_EXAMPLE_KEYS, exampleText, firstRunExampleText } from '../features/capture/examples';
+import { RemindOnSaveCard, timedSave } from '../features/reminders/RemindOnSaveCard';
 import { ClipboardImportSheet } from '../features/capture/ClipboardImportSheet';
 import { readClipboardText, type ClipboardImport } from '../features/capture/clipboardImport';
 import { ClarifySheet } from '../features/capture/ClarifySheet';
@@ -707,7 +708,12 @@ export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: Capt
     && state.earlier[state.earlier.length - 1]!.kind === 'saved';
   if (savedIsNewest) {
     const last = earlier[earlier.length - 1]!;
-    earlier[earlier.length - 1] = { ...last, actions: <View testID="chat-saved-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{savedActions}</View> };
+    // «هل نذكّرك به في وقته؟» under the save it is about, until it is undone.
+    const timed = lastSaved && !lastSaved.undone ? timedSave(lastSaved.persisted) : null;
+    earlier[earlier.length - 1] = { ...last, actions: <View style={{ alignSelf: 'stretch', gap: 12 }}>
+      {timed && timed.count > 0 ? <RemindOnSaveCard {...timed} /> : null}
+      <View testID="chat-saved-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{savedActions}</View>
+    </View> };
   }
   const confirmedElsewhereLine = state.confirmedElsewhere
     ? <Txt size={13} color={p.mu} testID="capture-confirmed-elsewhere">{t.captureConfirmedElsewhere}</Txt> : null;

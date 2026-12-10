@@ -39,16 +39,15 @@ import { useAnnounceOnIos } from '../../ui/announce';
  * reminders (UC-2.R4 #174, with the controls from UC-3.11 #196) and the
  * morning plan (UC-3.10b, #195).
  *
- * ── The OS prompt: here, and after the first timed confirm ──────
+ * ── The OS prompt: here, and on the card under a timed save ─────
  *
  * iOS allows one permission prompt per install. It is asked at the moment the
  * user turns something that rings **on** — the version of the question a
  * person is most likely to say yes to, because they have just asked for the
- * thing it is about. Onboarding deliberately does not ask
- * (`onboardingFlow.test.tsx` asserts it at the source), and nothing asks at
- * cold start. The one other place is `notifications/firstMomentPrompt.ts`,
- * right after the first confirmed commitment with a time — reminders default
- * on, so this switch alone was never touched. And when something rings but
+ * thing it is about. Onboarding deliberately does not ask,
+ * and nothing asks at cold start. The one other place is the card under a
+ * save that has a time (`features/reminders/RemindOnSaveCard.tsx`) —
+ * reminders default on, so this switch alone was never touched. And when something rings but
  * the phone was never asked, this screen asks in the app; "Open phone
  * settings" is shown only after a no, the one answer only Settings can undo.
  *
