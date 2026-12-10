@@ -69,7 +69,7 @@ describe('after «يكفي الآن» (launch, 2026-12-10)', () => {
 
   it('gives way to quiet hours and to a finished day', () => {
     expect(resting({ next: next({ silenced: true }) }).primary.kind).toBe('quiet');
-    expect(resting({ groups: groups({ finished: [item('a', 'must', 'completed')] }) }).primary.kind).toBe('allDone');
+    expect(resting({ groups: groups({ finished: [item('a', 'must', 'done')] }) }).primary.kind).toBe('allDone');
   });
 
   it('is the suggestion again once the rest is over', () => {
