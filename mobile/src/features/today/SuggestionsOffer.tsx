@@ -49,7 +49,7 @@ export function SuggestionsOffer() {
     return () => { gone = true; };
   }, [uid, declined]);
 
-  const version = consents.data?.currentVersions.recommendations;
+  const version = consents.data?.currentVersions?.recommendations;
   if (!declined || !version || unanswered !== uid || !uid) return null;
 
   const no = () => {

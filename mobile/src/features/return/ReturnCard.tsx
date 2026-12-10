@@ -6,6 +6,7 @@ import { useTimeZone } from '../../i18n/timezone';
 import { useApp } from '../../state/AppContext';
 import { useLayoutMode } from '../../theme/textScale';
 import { useAnnounceOnIos } from '../../ui/announce';
+import { LiveRegion } from '../../ui/liveRegion';
 import { Btn, Txt } from '../../ui/primitives';
 import { ReferenceCard, useReferencePalette } from '../../ui/referenceDesign';
 import type { ReturnVisit } from './returnVisit';
@@ -60,11 +61,11 @@ function Body({ visit, working, onSeeStep }: { visit: ReturnVisit; working: bool
   const canAside = done ? stuck > 0 : old.length > 0;
   return (
     <ReferenceCard pad={18} testID="return-card">
-      <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
+      <LiveRegion style={{ gap: 6 }}>
         <Txt role="section" size={19} weight={700} color={p.tx} testID="return-title">{title}</Txt>
         <Txt size={15} color={p.mu} lh={1.6} testID="return-body">{body}</Txt>
         {status ? <Txt size={14} color={p.tx} lh={1.6} testID="return-status">{status}</Txt> : null}
-      </View>
+      </LiveRegion>
       <View style={{ gap: 8 }}>
         <CardButton primary testID="return-see-step" label={t.retSeeStep} disabled={working} onPress={onSeeStep} />
         {canAside ? (
