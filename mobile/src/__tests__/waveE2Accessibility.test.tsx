@@ -120,7 +120,7 @@ describe('CX2.5: the widget preview says importance in a word', () => {
   ])('a %s row carries «%s» on screen and in its name', async (priority, word) => {
     await render(<AppProvider><WidgetPreviewRow index={1} item={{
       id: 'a', title: 'Call the bank', titleRedacted: false, redactionReason: null, priority, timeLabel: '10:00',
-      dueAt: null, category: 'errands', isNextStep: false, link: 'maybesitter://commitment/a',
+      dueAt: null, category: 'errands', isNextStep: false, canComplete: true, link: 'maybesitter://commitment/a',
     }} /></AppProvider>);
     expect(screen.getByText(word)).toBeTruthy();
     expect(String(screen.getByTestId('widget-preview-row').props.accessibilityLabel)).toContain(word);
