@@ -115,7 +115,7 @@ export function mustRingsDespitePostpone(fireAt: number, postponedUntil: string 
  *
  * The Flutter client treated the survey answer `strongReminder` as the opt-in
  * (`routine_profile_notifier.dart:95-96` on `archive/flutter-final`). It is not
- * one here: this app's onboarding writes the same value for "Be firm about the
+ * one here: the routine questions write the same value for "Be firm about the
  * important ones", which is not "ring my phone". The answer raises the ceiling
  * to `hard` and leaves the opt-in off, so ringing starts only from the
  * explainer's confirm. `followUp` keeps exactly the follow-up #196 gave it;

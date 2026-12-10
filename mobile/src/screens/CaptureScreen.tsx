@@ -16,7 +16,8 @@ import { useCaptureKinds } from '../features/capture/useCaptureKinds';
 import { instantForLocalDateTime } from '../features/capture/localInstant';
 import { usableUnderstood, type CaptureChatTurn, type CaptureEntry } from '../api/schemas/capture';
 import { noCommitmentLine } from '../features/capture/noCommitment';
-import { COMPOSER_EXAMPLE_KEYS, exampleText } from '../features/capture/examples';
+import { COMPOSER_EXAMPLE_KEYS, FIRST_RUN_EXAMPLE_KEYS, exampleText, firstRunExampleText } from '../features/capture/examples';
+import { RemindOnSaveCard, timedSave } from '../features/reminders/RemindOnSaveCard';
 import { ClipboardImportSheet } from '../features/capture/ClipboardImportSheet';
 import { readClipboardText, type ClipboardImport } from '../features/capture/clipboardImport';
 import { ClarifySheet } from '../features/capture/ClarifySheet';
@@ -207,7 +208,7 @@ function EntryQuestion({ title, body, continueLabel, newLabel, onContinue, onNew
  * whether to go on with it or start the one they came for.
  */
 export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: CaptureEntry; onAnswered: () => void } } = {}) {
-  const { t, tr, p: appPalette, rtl, script, lang, scheme, actions } = useApp();
+  const { s, t, tr, p: appPalette, rtl, script, lang, scheme, actions } = useApp();
   const p = captureChatPalette(scheme, appPalette);
   const flow = useCaptureFlow();
   const { state } = flow;
@@ -502,11 +503,13 @@ export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: Capt
       flow.editItem(itemId, rest, { replace: true });
     } else flow.editItem(itemId, edit, { replace: true });
   };
+  // Straight after the first screen (2026-12), on the plain chat only.
+  const firstRun = s.firstRun && state.entry === null;
+  // Examples only fill an empty draft of a new conversation; they are never
+  // offered over typed text, or once the assistant has answered.
+  const examplesOffered = !reviewing && !state.text.trim() && state.turns.length === 0 && state.earlier.length === 0;
   const quickAction = (id: string) => {
-    if (busy || answering) return;
-    // Examples only fill an empty draft of a new conversation; they are never
-    // offered over typed text, or once the assistant has answered.
-    if (reviewing || state.text.trim() || state.turns.length > 0 || state.earlier.length > 0) return;
+    if (busy || answering || !examplesOffered) return;
     const key = COMPOSER_EXAMPLE_KEYS.find(key => `example-${key}` === id);
     if (key) changeText(exampleText(key, t));
   };
@@ -697,13 +700,20 @@ export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: Capt
   const savedActions = !reviewing && saves > 0 && state.status !== 'analyzing' ? <>
     {savedFamilies}
     {state.undoable && state.persisted.length > 0 ? <Pill testID="chat-saved-undo" label={t.undo} onPress={undoLast} disabled={undoing} kind="soft" size={13} pad={10} radius={12} style={{ minWidth: 88 }} /> : null}
-    <Pill testID="chat-done" label={t.chatDone} onPress={done} kind="soft" size={13} pad={10} radius={12} style={{ minWidth: 88 }} />
+    {/* The first save says where it was all going: the step, on Today (2026-12). */}
+    {firstRun ? <Pill testID="chat-done" label={t.onbSeeStep} onPress={done} size={15} pad={12} style={{ minWidth: 120 }} />
+      : <Pill testID="chat-done" label={t.chatDone} onPress={done} kind="soft" size={13} pad={10} radius={12} style={{ minWidth: 88 }} />}
   </> : null;
   const savedIsNewest = savedActions !== null && state.turns.length === 0 && state.earlier.length > 0
     && state.earlier[state.earlier.length - 1]!.kind === 'saved';
   if (savedIsNewest) {
     const last = earlier[earlier.length - 1]!;
-    earlier[earlier.length - 1] = { ...last, actions: <View testID="chat-saved-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{savedActions}</View> };
+    // «هل نذكّرك به في وقته؟» under the save it is about, until it is undone.
+    const timed = lastSaved && !lastSaved.undone ? timedSave(lastSaved.persisted) : null;
+    earlier[earlier.length - 1] = { ...last, actions: <View style={{ alignSelf: 'stretch', gap: 12 }}>
+      {timed && timed.count > 0 ? <RemindOnSaveCard {...timed} /> : null}
+      <View testID="chat-saved-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{savedActions}</View>
+    </View> };
   }
   const confirmedElsewhereLine = state.confirmedElsewhere
     ? <Txt size={13} color={p.mu} testID="capture-confirmed-elsewhere">{t.captureConfirmedElsewhere}</Txt> : null;
@@ -831,7 +841,17 @@ export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: Capt
         onPaste={() => { if (!busy && !answering && !flow.writing) void readClipboardText().then(setClipboard); }}
         // The entry the chat was opened from sets its first line (M3b, COPY-M3b 2).
         assistant={{ text: state.entry === 'goal' ? t.xChatOpenGoal : state.entry === 'habit' ? t.xChatOpenHabit
-          : state.entry === 'thought' ? t.xChatOpenThought : t.chatWelcome }}
+          : state.entry === 'thought' ? t.xChatOpenThought : firstRun ? t.onbChatOpen : t.chatWelcome,
+          // The first chat's examples sit in the conversation, one under the
+          // other, so all three are read: in the sideways row over the field
+          // the second and third start off screen.
+          ...(firstRun && examplesOffered && state.status !== 'analyzing' ? { actions: <View style={{ alignSelf: 'stretch', gap: 8 }}>
+            {FIRST_RUN_EXAMPLE_KEYS.map(key => <Btn key={key} testID={`first-example-${key}`} label={firstRunExampleText(key, t)} disabled={busy || answering}
+              onPress={() => { if (!busy && !answering) changeText(firstRunExampleText(key, t)); }} scaleTo={0.98}
+              style={{ minHeight: 44, justifyContent: 'center', borderWidth: 1, borderColor: p.lnStrong, borderRadius: 14, backgroundColor: p.sf2, paddingVertical: 10, paddingHorizontal: 14 }}>
+              <Txt size={14}>{firstRunExampleText(key, t)}</Txt>
+            </Btn>)}
+          </View> } : {}) }}
         // The disclosure that replaced the AI consent (owner decision
         // 2026-09-30): on the page, before the first message is sent.
         // Its heading as on Trust («مين بيفهم كلامك»), so it reads as what it
@@ -863,7 +883,7 @@ export function CaptureScreen({ entryQuestion }: { entryQuestion?: { entry: Capt
         onConfirm={() => { stopDictation(); Keyboard.dismiss(); void flow.confirm(); }} canConfirm={selectedCount(state) > 0 && !busy && !answering && !flow.writing} confirming={state.status === 'confirming'}
         confirmWithoutRows={cardsOpen && items.length === 0
           && confirmableHabits(state.proposal).length + confirmableGoals(state.proposal).length + confirmableThoughts(state.proposal).length > 0}
-        quickActions={reviewing || state.text.trim() || state.turns.length > 0 || state.earlier.length > 0 || state.status === 'analyzing' ? []
+        quickActions={firstRun || !examplesOffered || state.status === 'analyzing' ? []
           : COMPOSER_EXAMPLE_KEYS.map(key => ({ id: `example-${key}`, label: exampleText(key, t) }))}
         onQuickAction={quickAction} rtl={rtl} safeBottom={insets.bottom} keyboardShown={keyboardShown} mode={mode} listening={voiceStatus === 'listening'}
         bodyOverride={bodyOverride} bodyKey={overlayKey} clarification={clarification} clarificationFocus={() => clarifyQuestion.current} reviewExtras={afterChat} reviewFooter={reviewFooter} languageControl={language}

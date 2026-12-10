@@ -304,7 +304,7 @@ const SCREEN_READER_ONLY: ViewStyle = { position: 'absolute', width: 1, height: 
  * The device-local date, kept current: re-read at the next local midnight
  * and whenever the app comes back to the front.
  */
-function useLocalDay(): string {
+export function useLocalDay(): string {
   const [day, setDay] = useState(() => localDay());
   useEffect(() => {
     const refresh = () => setDay(localDay());

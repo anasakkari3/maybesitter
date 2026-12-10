@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { describe, expect, it, beforeEach, afterEach, jest } from '@jest/globals';
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { render, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
@@ -11,7 +11,7 @@ import { createFakeAuthRepository } from '../auth/fakeAuthRepository';
 import { resetAuthForTests, setAuthRepository } from '../api/auth';
 import type { AuthUser } from '../auth/types';
 import { CaptureProvider } from '../features/capture/CaptureProvider';
-import { ConsentStep, type ConsentChoices } from '../features/onboarding/ConsentStep';
+import { FirstRunStep } from '../features/onboarding/FirstRunStep';
 import { AboutYouReviewStep } from '../features/onboarding/AboutYouReviewStep';
 import { RoutineStep } from '../features/onboarding/RoutineStep';
 import { EMPTY_ANSWERS, type RoutineAnswers } from '../features/routine/routineProfile';
@@ -57,28 +57,24 @@ describe('Mobile Accessibility Reality Audit Regressions', () => {
     jest.restoreAllMocks();
   });
 
-  it('ConsentStep has no AI choice buttons: AI processing is disclosed, with a header', async () => {
-    const initialChoices: ConsentChoices = { recommendations: false, analytics: false };
-    function Harness() {
-      const [choices, setChoices] = useState<ConsentChoices>(initialChoices);
-      return (
-        <SafeAreaProvider initialMetrics={METRICS}>
-          <AppProvider>
-            <ConsentStep
-              choices={choices}
-              onChange={setChoices}
-              onContinue={() => {}}
-              onBack={() => {}}
-            />
-          </AppProvider>
-        </SafeAreaProvider>
-      );
-    }
-    await render(<Harness />);
+  it('the first screen has no AI choice buttons: AI processing is disclosed, with a header', async () => {
+    const repository = createFakeAuthRepository({ initialUser: USER });
+    setAuthRepository(repository);
+    await render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <AppProvider>
+          <AuthProvider repository={repository} isDevBundle={false}>
+            <QueryClientProvider client={new QueryClient()}>
+              <FirstRunStep onFinished={() => {}} />
+            </QueryClientProvider>
+          </AuthProvider>
+        </AppProvider>
+      </SafeAreaProvider>,
+    );
     const title = screen.queryByText(en.aiDisclosureTitle) ?? screen.getByText(ar.aiDisclosureTitle);
     expect(title.props.accessibilityRole).toBe('header');
-    expect(screen.queryByRole('radio')).toBeNull();
-    expect(screen.queryByRole('radiogroup')).toBeNull();
+    const card = within(screen.getByTestId('onboarding-ai-disclosure'));
+    for (const role of ['radio', 'radiogroup', 'switch', 'button'] as const) expect(card.queryByRole(role)).toBeNull();
   });
 
   it('AboutYouReviewStep suggestion toggle has accessibilityRole="checkbox" and has hitSlop 12', async () => {
@@ -111,8 +107,6 @@ describe('Mobile Accessibility Reality Audit Regressions', () => {
             <RoutineStep
               answers={answers}
               onChange={(update) => setAnswers(prev => update(prev))}
-              onContinue={() => {}}
-              onBack={() => {}}
             />
           </AppProvider>
         </SafeAreaProvider>

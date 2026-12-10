@@ -13,7 +13,7 @@ import { loadSpeechLanguage, type SpeechLanguagePref } from '../../lib/deviceSet
 import { MAX_ANSWER_LENGTH, MAX_LIFE_ANSWER_LENGTH, SETUP_QUESTIONS, hasMeaningfulAnswer, type SetupQuestion } from './setupChat';
 
 /**
- * The first moment of MaybeSitter after sign-in: "tell me about your life".
+ * "Tell me about your life" (Settings → Your day; onboarding until 2026-12).
  *
  * ── A conversation, not a form ───────────────────────────────────
  *
@@ -40,7 +40,7 @@ import { MAX_ANSWER_LENGTH, MAX_LIFE_ANSWER_LENGTH, SETUP_QUESTIONS, hasMeaningf
  *
  * ── Skip is quiet ────────────────────────────────────────────────
  *
- * "Not now" sits at the top end, under the progress line, not in the middle
+ * "Not now" sits at the top end, not in the middle
  * of the screen. The footer holds the conversation's own action and Back.
  */
 export function SetupLifeStep({
@@ -127,7 +127,7 @@ export function SetupLifeStep({
 
   return (
     <OnboardingChrome
-      step="about"
+      brand={false}
       title={title}
       testID="onboarding-setup"
       primary={{ label: t.obSetupLifeCta, onPress: onContinue, disabled: !ready }}

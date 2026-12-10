@@ -15,6 +15,7 @@ import { Pop, ScreenIn } from '../ui/motion';
 import { UNDO_WINDOW_MS } from '../features/capture/captureMachine';
 import type { UndoOutcome } from '../features/capture/CaptureProvider';
 import { dayKeptWithoutTime } from '../features/capture/noTimeDay';
+import { RemindOnSaveCard, timedSave } from '../features/reminders/RemindOnSaveCard';
 import { collisionLines } from '../features/capture/savedCollisions';
 
 const TICK_MS = 1000;
@@ -37,7 +38,7 @@ const TICK_MS = 1000;
  * left, because a user who is told it was undone will stop checking.
  */
 export function SavedScreen() {
-  const { t, p, lang, actions, tr } = useApp();
+  const { s, t, p, lang, actions, tr } = useApp();
   const insets = useSafeAreaInsets();
   const timezone = useTimeZone();
   const flow = useCaptureFlow();
@@ -96,6 +97,8 @@ export function SavedScreen() {
     return onDay ? `${shown} · ${t.noTimeYet}` : tr('reviewDueByDay', { day: shown });
   };
 
+  const timed = timedSave(state.persisted);
+
   if (outcome) {
     const fully = outcome.stillSaved.length === 0;
     // `UndoOutcome` carries commitment ids; the user knows these by their
@@ -144,6 +147,8 @@ export function SavedScreen() {
             </View>
           ))}
         </View>
+
+        {timed.count > 0 ? <RemindOnSaveCard {...timed} /> : null}
 
         {/* Weekly blocks the confirm made («كل أسبوع»), from the server's own
             answer. Not in the Undo: that takes back commitments, and a block
@@ -216,7 +221,7 @@ export function SavedScreen() {
 
       <ActionRow>
         <Pill testID="saved-view-day" label={allToday ? t.tabToday : t.todayLaterSeeAll} onPress={viewDay} kind="outline" size={15} weight={500} />
-        <Pill testID="saved-done" label={t.ok} onPress={finish} size={15} />
+        <Pill testID="saved-done" label={s.firstRun ? t.onbSeeStep : t.ok} onPress={finish} size={15} />
       </ActionRow>
     </ScreenIn>
   );

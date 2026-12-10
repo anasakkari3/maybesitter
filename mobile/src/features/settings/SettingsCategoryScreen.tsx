@@ -36,6 +36,7 @@ function DayRows() {
   return <>
     <SettingsRow first label={t.xMy} icon="person" testID="settings-my" onPress={() => actions.go('myMaybeSitter')} />
     <SettingsRow label={t.settingsRoutine} icon="calendar" testID="settings-routine" onPress={() => actions.go('routineSettings')} />
+    <SettingsRow label={t.onbAboutRow} icon="person" testID="settings-about-you" onPress={() => actions.go('aboutYou')} />
     <SettingsRow label={t.wbTitle} icon="calendar" testID="settings-weekly-blocks" onPress={() => actions.go('weeklyBlocks')} />
     <SettingsRow label={t.settingsEnergy} icon="habit" testID="settings-readiness" onPress={() => actions.go('readinessSettings')} />
     <SettingsRow label={t.settingsParts} icon="goal" testID="settings-categories" onPress={() => actions.go('categorySettings')} />

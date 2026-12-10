@@ -265,7 +265,7 @@ describe('the CTA, Skip and Back', () => {
     expect(onIndexChange).not.toHaveBeenCalled();
   });
 
-  it('Back leaves the step for the previous onboarding screen', async () => {
+  it('Back leaves the step', async () => {
     const { onBack } = await renderFirst({ lang: 'he' });
     await fireEvent.press(screen.getByLabelText(he.obBack));
     expect(onBack).toHaveBeenCalledTimes(1);

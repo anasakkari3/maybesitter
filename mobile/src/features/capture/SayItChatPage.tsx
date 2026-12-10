@@ -107,7 +107,8 @@ export interface SayItChatPageProps {
   onMore(): void;
   onPaste(): void;
   outgoing?: ChatMessage;
-  assistant?: ChatMessage;
+  /** The opening message, and any controls under its words. */
+  assistant?: ChatMessage & Pick<ChatHistoryEntry, 'actions'>;
   /** A short line under the opening message (the AI disclosure). */
   notice?: React.ReactNode;
   /** The conversation after the opening message, oldest first. */

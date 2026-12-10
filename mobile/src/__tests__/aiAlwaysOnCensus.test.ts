@@ -61,7 +61,7 @@ describe('there is no way to turn AI processing off, and nothing says it is off'
 
 describe('the disclosure that replaced the consent', () => {
   const where: [string, string][] = [
-    ['features/onboarding/ConsentStep.tsx', 'onboarding-ai-disclosure'],
+    ['features/onboarding/FirstRunStep.tsx', 'onboarding-ai-disclosure'],
     ['screens/CaptureScreen.tsx', 'capture-ai-disclosure'],
     ['features/settings/TrustScreen.tsx', 'trust-ai-disclosure'],
   ];
@@ -74,7 +74,7 @@ describe('the disclosure that replaced the consent', () => {
     expect(text).toContain('t.aiDisclosureKept}');
   });
 
-  it.each(where.filter(([rel]) => rel !== 'features/onboarding/ConsentStep.tsx'))('%s gives it its heading, «مين بيفهم كلامك»', (rel) => {
+  it.each(where)('%s gives it its heading, «مين بيفهم كلامك»', (rel) => {
     const text = files.find((file) => file.rel === rel)!.text;
     expect(text).toContain('{t.aiDisclosureTitle}');
   });

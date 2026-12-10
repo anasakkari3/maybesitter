@@ -13,9 +13,25 @@ The rule's message names this directory as the sanctioned exception, alongside
 `src/i18n/language.ts`. Three things live here, and each is admissible for the
 same reason the language preference is:
 
-- **`onboardingProgress.ts`** — which onboarding step this *install* reached.
-  Not content, and not even about the person: it is a fact about this copy of
-  the app. A second device onboards again on purpose (see the module header).
+- **`onboardingProgress.ts`** — whether this *install* has been through the
+  first screen. Not content, and not even about the person: it is a fact about
+  this copy of the app, cleared on sign-out. The account says the same thing
+  for every other phone (see the module header).
+
+- **`onboardingCompletion.ts`** (2026-12) — that this account finished the
+  first screen here and the server has not been told yet: one word, keyed by
+  account, removed once it has. Kept through a sign-out, because that is the
+  only thing it is for. The header makes the full argument.
+
+- **`reminderAsk.ts`** (2026-12) — how often this account was offered
+  reminders on this phone: a count and two local dates. The notification
+  permission belongs to the phone, so whether it was asked about does too. It
+  holds nothing of what was saved.
+
+- **`dailyQuestion.ts`** (2026-12) — when Today's small question was last
+  asked here: local dates, a count, and the *names* of the questions already
+  answered, never an answer. The answers themselves go to the account and to
+  `routineCache.ts`, as they always did.
 
 - **`routineCache.ts`** — the five coarse survey answers, as an offline copy.
   The canonical home is the account (`users/{uid}.profile.routine`, UC-2.7a

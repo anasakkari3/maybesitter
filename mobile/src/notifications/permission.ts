@@ -4,12 +4,11 @@
  * ── iOS gives an app one chance ──────────────────────────────────
  *
  * The system prompt can be shown once per install on iOS. So it is asked
- * where the person has just been told what it is for: onboarding's reminders
- * step, on «يلا نبلّش» (audit 2026-10-03, #7) — never on «بعدين» —, turning
- * something that rings on in Settings, Settings' own «اسمح», and right after
- * the first confirmed commitment that has a time (`firstMomentPrompt.ts`).
- * `onboardingFlow.test.tsx` asserts at the source that no other onboarding
- * step can reach it.
+ * where the person has just been told what it is for: after a yes on the card
+ * under a save that has a time (`features/reminders/RemindOnSaveCard.tsx`,
+ * 2026-12), turning something that rings on in Settings, and Settings' own
+ * «اسمح». Onboarding does not ask, and a save never raises the prompt by
+ * itself; `firstRun.test.tsx` and `remindOnSaveCard.test.tsx` hold both.
  *
  * ── `denied` means the phone will not ask again ──────────────────
  *

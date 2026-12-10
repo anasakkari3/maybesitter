@@ -1,9 +1,9 @@
 /**
- * "What's your week like?" (UC-2.7b, #168), reached the way a person does.
+ * "Tell me about your life" (UC-2.7b #168, UC-3.17 #469), the whole flow.
  *
- * AI processing is no longer a question (owner decision 2026-09-30): the
- * consent screen discloses it, and every account gets the guided setup. The
- * manual card that a declined AI answer led to is gone with the answer.
+ * It opens from Settings → Your day since 2026-12, when the first run became
+ * one screen; `settingsReachability` walks there. Every way out calls
+ * `onClose`.
  *
  * ── The claim is about the request, not about the field ──────────
  *
@@ -16,7 +16,6 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Text } from 'react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { resetAuthForTests, setAuthRepository } from '../../../api/auth';
@@ -25,12 +24,11 @@ import { AppProvider } from '../../../state/AppContext';
 import { AuthProvider } from '../../../auth/AuthProvider';
 import { createFakeAuthRepository } from '../../../auth/fakeAuthRepository';
 import type { AuthUser } from '../../../auth/types';
-import { OnboardingGate } from '../OnboardingGate';
+import { AboutYouFlow } from '../AboutYouFlow';
+import { setupChatStorageKey } from '../../../lib/deviceSettings/setupChatCache';
 import en from '../../../i18n/locales/en.json';
 
-import * as consentEndpoints from '../../../api/endpoints/consents';
 import * as profileEndpoints from '../../../api/endpoints/profile';
-import * as trustEndpoints from '../../../api/endpoints/trust';
 import * as analyticsEndpoints from '../../../api/endpoints/analytics';
 
 const USER: AuthUser = {
@@ -44,14 +42,6 @@ const USER: AuthUser = {
 const METRICS: Metrics = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
-};
-
-/** Nothing answered yet: the account has never been asked. */
-const CONSENTS = {
-  aiProcessing: { state: 'declined' as const, version: 'ai-consent-v1', changedAt: '', asked: false },
-  recommendations: { state: 'declined' as const, version: 'rec-consent-v1', changedAt: '', asked: false },
-  currentVersions: { aiProcessing: 'ai-consent-v1', recommendations: 'rec-consent-v1' },
-  currentVersion: 'ai-consent-v1',
 };
 
 const PROPOSAL = {
@@ -69,25 +59,32 @@ const PROPOSAL = {
   model: 'gemini-2.5-flash',
 };
 
+// The AI import detour, stood in for: it answers with the categories its saved
+// rows had. The real flow is covered in features/aiImport.
+jest.mock('../AiImportFlowStep', () => {
+  const { Pressable, Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    AiImportFlowStep: ({ onDone }: { onDone: (categories: readonly string[]) => void }) => (
+      <Pressable testID="fake-import-done" onPress={() => onDone(['schedule', 'schedule'])}><RNText>import</RNText></Pressable>
+    ),
+  };
+});
+
 let client: QueryClient;
 let repository: ReturnType<typeof createFakeAuthRepository>;
 let describeProfile: jest.SpiedFunction<typeof profileEndpoints.describeProfile>;
+let recordAnalyticsEvent: jest.SpiedFunction<typeof analyticsEndpoints.recordAnalyticsEvent>;
+const onClose = jest.fn();
 let confirmProfileSuggestions: jest.SpiedFunction<typeof profileEndpoints.confirmProfileSuggestions>;
 
 beforeEach(async () => {
   await AsyncStorage.clear();
-  // Without this react-query treats the suite as offline and never runs a
-  // query, so the consent screen waits forever for its versions.
   onlineManager.setOnline(true);
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   repository = createFakeAuthRepository({ initialUser: USER });
   setAuthRepository(repository);
-  jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(CONSENTS);
-  jest.spyOn(consentEndpoints, 'putRecommendationConsent')
-    .mockResolvedValue({ success: true, recommendations: { state: 'declined', version: 'rec-consent-v1', changedAt: 'x' } } as never);
-  jest.spyOn(trustEndpoints, 'updateTrust').mockResolvedValue({} as never);
-  jest.spyOn(profileEndpoints, 'putRoutine').mockResolvedValue({} as never);
-  jest.spyOn(analyticsEndpoints, 'recordAnalyticsEvent').mockResolvedValue({} as never);
+  recordAnalyticsEvent = jest.spyOn(analyticsEndpoints, 'recordAnalyticsEvent').mockResolvedValue({} as never);
+  onClose.mockClear();
   describeProfile = jest.spyOn(profileEndpoints, 'describeProfile').mockResolvedValue(PROPOSAL as never);
   confirmProfileSuggestions = jest.spyOn(profileEndpoints, 'confirmProfileSuggestions')
     .mockResolvedValue({ success: true, saved: 1, kinds: { goal: 1 } } as never);
@@ -106,43 +103,26 @@ afterEach(async () => {
   await AsyncStorage.clear();
 });
 
-async function renderOnboarding() {
-  await render(
+/** The flow, as Settings opens it. */
+async function reachAboutYou() {
+  const view = await render(
     <SafeAreaProvider initialMetrics={METRICS}>
       <AppProvider>
         <AuthProvider repository={repository} isDevBundle={false}>
-          <QueryClientProvider client={client}>
-            <OnboardingGate><Text>THE APP</Text></OnboardingGate>
-          </QueryClientProvider>
+          <QueryClientProvider client={client}><AboutYouFlow onClose={onClose} /></QueryClientProvider>
         </AuthProvider>
       </AppProvider>
     </SafeAreaProvider>,
   );
-  await waitFor(() => expect(screen.queryByText(en.obWelcomeTitle)).not.toBeNull());
+  await waitFor(() => expect(screen.queryByTestId('onboarding-setup')).not.toBeNull());
+  return view;
 }
+
+const closed = () => waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 
 /** Presses a button by the accessibility label the design gives it. */
 async function press(label: string) {
   await fireEvent.press(screen.getByLabelText(label));
-}
-
-/**
- * Sign-in to the self-description screen. Everything in between is pressed,
- * not stubbed.
- */
-async function reachAboutYou() {
-  await renderOnboarding();
-  await press(en.obContinue);
-  await waitFor(() => expect(screen.queryByText(en.obConsentTitle)).not.toBeNull());
-  // The AI disclosure is on the way in; there is nothing to answer about it.
-  expect(screen.queryByTestId('onboarding-ai-disclosure')).not.toBeNull();
-
-  await press(en.obContinue);
-  await waitFor(() => expect(screen.queryByTestId('onboarding-routine')).not.toBeNull());
-
-  // The survey is somebody else's test (#171); skipping it is a normal answer.
-  await press(en.obSkip);
-  await waitFor(() => expect(screen.queryByTestId('onboarding-progress-about')).not.toBeNull());
 }
 
 /** Through the five questions with one typed answer, to "Read my answers". */
@@ -154,12 +134,13 @@ async function answerAndRead(text: string) {
   await press(en.obSetupRead);
 }
 
-describe('the guided setup, which every account now gets', () => {
+describe('the guided setup', () => {
   it('offers the guided setup, and sends what they wrote to describe', async () => {
     await reachAboutYou();
 
     expect(screen.queryByTestId('onboarding-setup')).not.toBeNull();
-    expect(screen.queryByTestId('onboarding-about-manual')).toBeNull();
+    // A page of Settings: no brand chip, no first-run furniture.
+    expect(screen.queryByTestId('onboarding-language')).toBeNull();
 
     await answerAndRead('  Two kids, work Sunday to Thursday, and I want to swim again  ');
 
@@ -181,8 +162,78 @@ describe('the guided setup, which every account now gets', () => {
     await fireEvent.changeText(screen.getByTestId('setup-life-input'), '   ');
     expect(screen.getByLabelText(en.obSetupLifeCta).props.accessibilityState).toMatchObject({ disabled: true });
     await press(en.obSetupLifeSkip);
-    await waitFor(() => expect(screen.queryByTestId('onboarding-notifications')).not.toBeNull());
+    await closed();
     expect(describeProfile).not.toHaveBeenCalled();
+  });
+
+  it('a prompt is not an answer: tapping one changes nothing that is sent', async () => {
+    await reachAboutYou();
+    await fireEvent.press(screen.getByTestId('setup-life-prompt-1'));
+    const story = "I'm a nursing student.\nI work three evenings and I'm trying to get back to swimming.";
+    await answerAndRead(story);
+    await waitFor(() => expect(describeProfile).toHaveBeenCalledTimes(1));
+    expect(describeProfile.mock.calls[0]![0]).toBe(`${en.obSetupLifeLabel}: ${story}`);
+    expect(describeProfile.mock.calls[0]![0]).not.toContain(en.obSetupLifePrompt1);
+    await waitFor(() => expect(screen.queryByTestId('onboarding-about-review')).not.toBeNull());
+  });
+
+  it('keeps the draft and the question when it is left, and drops them when it ends', async () => {
+    const view = await reachAboutYou();
+    const story = 'Two kids, a night shift, and a thesis due in March.\nI keep forgetting the dentist.';
+    await fireEvent.changeText(screen.getByTestId('setup-life-input'), story);
+    await press(en.obSetupLifeCta);
+    await waitFor(() => expect(screen.queryByText(en.obSetupDayPrompt)).not.toBeNull());
+    // Per account, on this device — the draft is not the phone's (#148).
+    await waitFor(() => expect(AsyncStorage.getItem(setupChatStorageKey(USER.uid))).resolves.not.toBeNull());
+    await view.unmount();
+
+    await reachAboutYou();
+    await waitFor(() => expect(screen.queryByText(en.obSetupDayPrompt)).not.toBeNull());
+    await press(en.obBack);
+    await waitFor(() => expect(screen.getByTestId('setup-life-input').props.value).toBe(story));
+    // Back from the first question leaves, and the draft stays for next time.
+    await press(en.obBack);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(await AsyncStorage.getItem(setupChatStorageKey(USER.uid))).not.toBeNull();
+
+    // "Not now" ends it.
+    onClose.mockClear();
+    await fireEvent.press(screen.getByTestId('setup-skip'));
+    await closed();
+    expect(await AsyncStorage.getItem(setupChatStorageKey(USER.uid))).toBeNull();
+    // Nothing about it is counted any more, on any answer.
+    expect(recordAnalyticsEvent).not.toHaveBeenCalled();
+  });
+
+  it('sends describe only the questions still shown after an import removed one (CA1.2)', async () => {
+    await reachAboutYou();
+    await fireEvent.changeText(screen.getByTestId('setup-life-input'), 'Nursing student');
+    await press(en.obSetupLifeCta);
+    await waitFor(() => expect(screen.queryByText(en.obSetupDayPrompt)).not.toBeNull());
+    await fireEvent.changeText(screen.getByTestId('setup-answer-input'), 'Chess club at four in the morning');
+    await press(en.obBack);
+    await fireEvent.press(screen.getByTestId('setup-ai-import'));
+    await fireEvent.press(screen.getByTestId('fake-import-done'));
+    // The day question is gone from what is asked…
+    await waitFor(() => expect(screen.queryByTestId('setup-life-input')).not.toBeNull());
+    await press(en.obSetupLifeCta);
+    expect(screen.queryByText(en.obSetupDayPrompt)).toBeNull();
+    for (let i = 0; i < 2; i += 1) await press(en.obSetupNext);
+    await press(en.obSetupRead);
+    await waitFor(() => expect(describeProfile).toHaveBeenCalledTimes(1));
+    // …so its hidden answer is not sent either.
+    expect(describeProfile.mock.calls[0]![0]).toContain('Nursing student');
+    expect(describeProfile.mock.calls[0]![0]).not.toContain('Chess club');
+    expect(describeProfile.mock.calls[0]![0]).not.toContain(en.obSetupDayLabel);
+  });
+
+  it('saves nothing from the review without a tick', async () => {
+    await reachAboutYou();
+    await answerAndRead('Nursing student, night shifts, a thesis in March');
+    await waitFor(() => expect(screen.queryByTestId('onboarding-about-review')).not.toBeNull());
+    await press(en.obAboutSaveNone);
+    await waitFor(() => expect(confirmProfileSuggestions).toHaveBeenCalledWith('pp-1', [], { asUid: USER.uid }));
+    await closed();
   });
 });
 
@@ -220,7 +271,7 @@ describe('when the checklist cannot be saved', () => {
     // The harm first: the checklist used to be thrown away and the next screen
     // shown, over a write that never happened.
     expect(screen.queryByTestId('onboarding-about-review')).not.toBeNull();
-    expect(screen.queryByTestId('onboarding-notifications')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
     // And told why — in the words `userFacingMessage` owns, never the error's.
     await waitFor(() => expect(screen.queryByText(en.errorsNetwork)).not.toBeNull());
 
@@ -228,7 +279,7 @@ describe('when the checklist cannot be saved', () => {
     await press(en.obAboutSaveSelected);
     await waitFor(() => expect(confirmProfileSuggestions).toHaveBeenCalledTimes(2));
     expect(confirmProfileSuggestions.mock.calls[1]).toEqual(confirmProfileSuggestions.mock.calls[0]);
-    await waitFor(() => expect(screen.queryByTestId('onboarding-notifications')).not.toBeNull());
+    await closed();
   });
 
   it('moves on when the proposal itself is gone, because nothing can be saved to it', async () => {
@@ -239,7 +290,7 @@ describe('when the checklist cannot be saved', () => {
     await reachTheChecklist();
 
     await press(en.obAboutSaveSelected);
-    await waitFor(() => expect(screen.queryByTestId('onboarding-notifications')).not.toBeNull());
+    await closed();
     expect(screen.queryByText(en.errorsNetwork)).toBeNull();
   });
 });

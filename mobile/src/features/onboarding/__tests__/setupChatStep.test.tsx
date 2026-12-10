@@ -9,7 +9,7 @@
  *
  * ── Why the callbacks are spied rather than the flow driven ──────
  *
- * The flow test (`onboardingFlow.test.tsx`) proves the answers reach the
+ * The flow test (`aboutYouFlow.test.tsx`) proves the answers reach the
  * describe endpoint. This one proves the screen's own contract: which
  * callback each button calls, on which question, with what on screen. The
  * two together make "Read my answers" mean something; neither does alone.

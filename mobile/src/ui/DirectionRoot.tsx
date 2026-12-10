@@ -7,7 +7,7 @@ import { useApp } from '../state/AppContext';
  * layout direction (`rtl` or `ltr`).
  *
  * Pre-root lifecycle gates (`LanguageStep`, `SignInScreen`, `EmailAuthScreen`,
- * `AccountDeletedScreen`, and `OnboardingFlow`) mount above `src/Root.tsx`.
+ * `AccountDeletedScreen`, and `FirstRunStep`) mount above `src/Root.tsx`.
  * Without a direction-aware wrapper here, their flex layouts and text alignment
  * default to LTR even when Arabic or Hebrew is selected.
  *

@@ -30,6 +30,7 @@ import { SeedsScreen } from './features/seeds/SeedsScreen';
 import { UnhandledScreen } from './features/unhandled/UnhandledScreen';
 import { FeedbackHistoryScreen } from './features/settings/FeedbackHistoryScreen';
 import { ActivityScreen } from './features/activity/ActivityScreen';
+import { AboutYouFlow } from './features/onboarding/AboutYouFlow';
 import { RoutineSettingsScreen } from './features/settings/RoutineSettingsScreen';
 import { ReadinessSettingsScreen } from './features/settings/ReadinessSettingsScreen';
 import { FinancialContextScreen } from './features/settings/FinancialContextScreen';
@@ -227,6 +228,7 @@ export function Root() {
           {s.screen === 'activity' && (
             <ActivityScreen key="activity" onBack={() => latest.current.back()} />
           )}
+          {s.screen === 'aboutYou' && <AboutYouFlow key="aboutYou" onClose={() => latest.current.back()} />}
           {s.screen === 'routineSettings' && (
             <RoutineSettingsScreen key="routineSettings" onBack={() => latest.current.back()} />
           )}

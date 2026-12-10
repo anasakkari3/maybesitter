@@ -122,9 +122,8 @@ Arabic screen. `evidenceLabels` travel in the same response as the codes the
 card renders, so `assertNotVisible: 'overdue'` is what catches a fallback to
 them.
 
-It needs recommendation consent granted **in onboarding** (the launch consent),
-not the Trust switch. Without it the card does not appear at all, which is
-correct, and the flow then fails for the right reason.
+It needs an account that has not turned next-step suggestions off. Onboarding no
+longer asks (2026-12): never asked counts as allowed.
 
 ## `capture.yaml` (UC-2.R2, #172)
 
