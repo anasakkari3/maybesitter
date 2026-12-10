@@ -96,3 +96,9 @@ on the account instead.
   monitoring upgrade notice on this phone: one instant per account. Losing it
   asks the question once more; nothing changes without a tap. The header
   makes the argument.
+
+- **`returnVisit.ts`** (launch lane `return`) — when this account last used
+  the app on this phone, and for the rest of a return day the ids it set
+  aside with one tap: instants and ids, never anything the person wrote. It
+  is about this phone and must not become a record of absence on the server.
+  Keyed by account; best effort. The header makes the full argument.
