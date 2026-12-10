@@ -104,9 +104,11 @@ export { SWAP_GUARD_MS } from './useSmallStepFlow';
  * the arrow: the owner struck it from the face in 2026-10, and the card is no
  * place for it.
  */
-export function NextStepCard({ lookup }: {
+export function NextStepCard({ lookup, onEnough }: {
   /** Today's items by id, so the card can show the time and importance of the thing it names. */
   lookup?: ReadonlyMap<string, CommitmentView> | undefined;
+  /** «يكفي الآن» was recorded: the step is back at `until`. */
+  onEnough?: ((until: string) => void) | undefined;
 }) {
   const { t, tr, lang, actions } = useApp();
   const p = useReferencePalette();
@@ -195,6 +197,7 @@ export function NextStepCard({ lookup }: {
         onSuccess: () => {
           if (decision === 'accept') setStartedProposal(recommendation.proposalId);
           if (decision === 'defer' && sayWhen && extra.deferUntil) {
+            onEnough?.(extra.deferUntil);
             actions.toast(fill(t.todayStepBackAt, { when: whenLine(extra.deferUntil, lang, timezone) }));
           }
           // «تمّت بالفعل» says it is done, with «استرجاع» (QA v3 V3-F12-01): the

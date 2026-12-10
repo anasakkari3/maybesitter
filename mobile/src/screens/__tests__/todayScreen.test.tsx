@@ -1214,3 +1214,36 @@ describe('a refresh that fails after the day loaded', () => {
     expect(screen.queryByTestId('today-refresh-failed')).toBeNull();
   });
 });
+
+describe('«يكفي الآن» rests the card (launch, 2026-12-10)', () => {
+  it('suggests nothing in its place, keeps every row, and offers another step when asked', async () => {
+    jest.spyOn(nextStepEndpoints, 'getNextStep').mockResolvedValue({
+      success: true, participantId: USER.uid,
+      recommendation: {
+        version: 'v1', proposalId: 'p-1', state: 'ready', locale: 'en',
+        primaryStep: { commitmentId: 'a', title: 'a', smallStep: { id: 's-1', title: 'Open chapter one' } },
+        explanation: { summary: '', evidenceLabels: [], evidenceCodes: [], sensitiveInferenceUsed: false },
+        availableActions: ['accept', 'edit', 'defer', 'dismiss', 'done'],
+        persistence: { occurred: false, confirmationRequired: true },
+      },
+    } as never);
+    jest.spyOn(nextStepEndpoints, 'requestSmallStep').mockResolvedValue({ success: true, smallStep: { id: 's-2', title: 'Read page one' }, reason: null } as never);
+    const decide = jest.spyOn(nextStepEndpoints, 'recordNextStepDecision').mockResolvedValue({ success: true, replayed: false, participantId: USER.uid } as never);
+    await show([withPriority('a', 'high'), withPriority('b', 'high')]);
+
+    await waitFor(() => expect(screen.queryByTestId('next-step-done')).not.toBeNull());
+    expect(screen.queryByTestId('today-group-must')).not.toBeNull();
+    await fireEvent.press(screen.getByTestId('next-step-done'));
+    await waitFor(() => expect(screen.queryByTestId('next-step-enough')).not.toBeNull());
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    await fireEvent.press(screen.getByTestId('next-step-enough'));
+
+    await waitFor(() => expect(screen.queryByTestId('today-resting')).not.toBeNull());
+    expect((decide.mock.calls[0]![0] as { decision: string }).decision).toBe('defer');
+    expect(screen.queryByTestId('next-step-card')).toBeNull();
+    for (const id of ['a', 'b']) expect(screen.queryAllByText(id).length).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByTestId('today-resting-another'));
+    await waitFor(() => expect(screen.queryByTestId('today-resting')).toBeNull());
+  });
+});

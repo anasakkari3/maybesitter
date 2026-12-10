@@ -51,6 +51,7 @@ import { UnhandledEntry } from '../features/unhandled/UnhandledScreen';
 import { RescheduleCard } from '../features/reschedule/RescheduleCard';
 import { useFreshM4bCapability, useM4bCapabilities } from '../features/m4b/capabilities';
 import { TodayHabits } from '../features/today/HabitsToday';
+import { ReturnCard, useReturnVisit } from '../features/return';
 import { SuggestionsOffer } from '../features/today/SuggestionsOffer';
 
 /**
@@ -106,6 +107,7 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
   const { t, tr, lang, actions } = useApp();
   const p = useReferencePalette();
   const timezone = useTimeZone();
+  const { showing: returning } = useReturnVisit();
   const today = useToday();
   const next = useNextStep();
   // Asked alongside the next step, so its energy line arrives with the card (M5b-1).
@@ -189,6 +191,9 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
   const sessionDeferred = useDeferredNextSteps();
   const serverDeferred = next.data?.deferredSteps;
   const deferredSteps = useMemo(() => mergeDeferredSteps(sessionDeferred, serverDeferred), [sessionDeferred, serverDeferred]);
+  // «يكفي الآن» rests the card until the step's own time, or until the person
+  // asks. In memory: opening the app again is asking.
+  const [restUntil, setRestUntil] = useState<string | null>(null);
   const nextEnd = useMemo(() => nextRecomposeAt({
     open: [...groups.must, ...groups.should, ...groups.nice], upcoming: upcomingViews, deferredSteps, nowMs: clockMs,
   }), [groups, upcomingViews, clockMs, deferredSteps]);
@@ -228,7 +233,8 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
     listsLoaded,
     records,
     deferredSteps,
-  }), [groups, recommendationsAllowed, deciding, next.data, next.isPending, next.isError, next.error, plan.data, plan.isPending, plan.isError, upcomingViews, clockMs, listsLoaded, records, deferredSteps]);
+    resting: restUntil !== null && Date.parse(restUntil) > clockMs,
+  }), [groups, recommendationsAllowed, deciding, next.data, next.isPending, next.isError, next.error, plan.data, plan.isPending, plan.isError, upcomingViews, clockMs, listsLoaded, records, deferredSteps, restUntil]);
 
   const byId = useMemo(() => {
     const all = [...groups.must, ...groups.should, ...groups.nice, ...groups.finished];
@@ -345,7 +351,7 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
           </View>
         </View>
 
-        {/* slot: launch cards */}
+        <ReturnCard />
 
         {/* A refresh that fails after the day loaded keeps the day (V3-F08-02):
             the failure is said above the rows, which stay. Only a first load
@@ -368,7 +374,7 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
           ) : (
             <>
               {/* FIRST · the one step. */}
-              <PrimaryCard primary={model.primary} quietEndsAt={quietEndsAt} holding={holding} lookup={byId} strings={strings} timezone={timezone} lang={lang} busy={busy} onPostpone={setPostponeId} />
+              <PrimaryCard primary={model.primary} quietEndsAt={quietEndsAt} holding={holding} lookup={byId} strings={strings} timezone={timezone} lang={lang} busy={busy} onPostpone={setPostponeId} onEnough={setRestUntil} />
 
               {/* Asked once of somebody who turned suggestions off. */}
               <SuggestionsOffer />
@@ -387,7 +393,7 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
                   moved (lane E4: a suggestion until «اقبل»), tomorrow's deadline. */}
               {conflict ? <ConflictLine conflict={conflict} onOpen={() => setConflictOpen(true)} /> : null}
               <WeeklyToday items={weeklyToday} />
-              <RescheduleCard />
+              {returning ? null : <RescheduleCard />}
               {insight ? <DeadlineContext item={insight} /> : null}
 
               {/* What is open, in the user's own groups. */}
@@ -422,6 +428,8 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
                   </ReferenceCard>
                 </View>
               ) : null}
+              {/* Lower, not gone, on the day somebody comes back after an absence. */}
+              {returning ? <RescheduleCard /> : null}
               {restGroups.finished.length > 0 ? <FinishedGroup items={restGroups.finished} /> : null}
             </>
           )}
@@ -550,7 +558,7 @@ const cardStyle = (p: ReturnType<typeof useReferencePalette>) => ({
   backgroundColor: p.sf, borderWidth: 1, borderColor: p.ln, borderRadius: 20, padding: 18, gap: 10,
 });
 
-function PrimaryCard({ primary, quietEndsAt, holding, lookup, strings, timezone, lang, busy, onPostpone }: {
+function PrimaryCard({ primary, quietEndsAt, holding, lookup, strings, timezone, lang, busy, onPostpone, onEnough }: {
   primary: Primary;
   /** When quiet hours (or a weekly block) end, as an instant; null until it is known on which clock. */
   quietEndsAt: Date | null;
@@ -562,6 +570,8 @@ function PrimaryCard({ primary, quietEndsAt, holding, lookup, strings, timezone,
   lang: Lang;
   busy: readonly DeviceBusyBlock[];
   onPostpone: (id: string) => void;
+  /** «يكفي الآن» until an instant; null asks for a step again. */
+  onEnough: (until: string | null) => void;
 }) {
   const { t, actions } = useApp();
   const p = useReferencePalette();
@@ -602,7 +612,15 @@ function PrimaryCard({ primary, quietEndsAt, holding, lookup, strings, timezone,
         </View>
       );
     case 'next':
-      return <NextStepCard lookup={lookup} />;
+      return <NextStepCard lookup={lookup} onEnough={onEnough} />;
+    case 'resting':
+      return (
+        <View style={cardStyle(p)} testID="today-resting">
+          <Txt size={13} weight={600} color={p.mu}>{t.nextStepLabel}</Txt>
+          <Txt size={15} lh={1.5}>{t.intRestBody}</Txt>
+          <TextLink role="button" label={t.intRestAnother} onPress={() => onEnough(null)} testID="today-resting-another" />
+        </View>
+      );
     case 'fallback':
       return <FallbackCard item={primary.item} strings={strings} timezone={timezone} lang={lang} busy={busy} onPostpone={onPostpone} />;
     case 'pending':

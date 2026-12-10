@@ -56,6 +56,27 @@ describe('which quiet it is (UAT round 3, N12)', () => {
   });
 });
 
+describe('after «يكفي الآن» (launch, 2026-12-10)', () => {
+  const day = groups({ must: [item('a', 'must'), item('b', 'must')] });
+  const resting = (over: Partial<Parameters<typeof composeToday>[0]> = {}) =>
+    composeToday({ groups: day, next: next({ recommendation: rec('b') }), plan: plan(), upcoming: [], resting: true, ...over });
+
+  it('suggests nothing else, and every item keeps its row', () => {
+    const m = resting();
+    expect(m.primary).toEqual({ kind: 'resting' });
+    expect(m.groups.must.map((c) => c.id)).toEqual(['a', 'b']);
+  });
+
+  it('gives way to quiet hours and to a finished day', () => {
+    expect(resting({ next: next({ silenced: true }) }).primary.kind).toBe('quiet');
+    expect(resting({ groups: groups({ finished: [item('a', 'must', 'completed')] }) }).primary.kind).toBe('allDone');
+  });
+
+  it('is the suggestion again once the rest is over', () => {
+    expect(resting({ resting: false }).primary).toMatchObject({ kind: 'next' });
+  });
+});
+
 describe('while the first suggestion is on its way (launch, 2026-12-10)', () => {
   const day = groups({ must: [item('a', 'must'), item('b', 'must')] });
   const asked = (over: Partial<NextStepInput>) => composeToday({ groups: day, next: next(over), plan: plan(), upcoming: [] });

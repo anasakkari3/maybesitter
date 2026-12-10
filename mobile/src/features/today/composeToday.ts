@@ -46,6 +46,8 @@ export type Primary =
   | { kind: 'fallback'; item: CommitmentView }
   /** The step is still being asked for the first time: a quiet placeholder, never the list's own item for a moment. */
   | { kind: 'pending' }
+  /** «يكفي الآن» was said: nothing is suggested until the person asks or the time comes. */
+  | { kind: 'resting' }
   | { kind: 'none' };
 
 export type PlanRow =
@@ -236,6 +238,8 @@ export function composeToday(input: {
    * The suggestion is hidden until then; so is the same item as the fallback.
    */
   deferredSteps?: ReadonlyMap<string, string>;
+  /** «يكفي الآن» on the next-step card: no other step takes its place straight away. */
+  resting?: boolean;
 }): TodayModel {
   const { next, plan, laterLimit = 3 } = input;
   const nowMs = (input.now ?? new Date()).getTime();
@@ -284,6 +288,9 @@ export function composeToday(input: {
       : next.silencedReason === 'weekly_block' ? 'block'
         : next.silencedReason === undefined || next.silencedReason === 'quiet_mode' ? 'mode' : 'paused';
     primary = { kind: 'quiet', why, until: why === 'hours' || why === 'block' ? next.quietUntil ?? null : null };
+  } else if (input.resting) {
+    // Every item keeps its row: nothing is on the card to take out of them.
+    primary = { kind: 'resting' };
   } else if (ready && rec.primaryStep) {
     primary = { kind: 'next', recommendation: rec, item: byId.get(rec.primaryStep.commitmentId) ?? null };
   } else {

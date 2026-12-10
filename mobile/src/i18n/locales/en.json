@@ -2412,5 +2412,7 @@
   "todayOfferBody": "We pick your next step from your commitments, goals and deadlines, sometimes with Gemini's help, and show suggestions from your watches. You can turn it off in Settings.",
   "todayOfferOn": "Turn on suggestions",
   "todayOfferNo": "No thanks",
-  "todayOfferOnToast": "Suggestions are on."
+  "todayOfferOnToast": "Suggestions are on.",
+  "intRestBody": "We'll stop here for now. Your step is saved.",
+  "intRestAnother": "Suggest another step"
 }
