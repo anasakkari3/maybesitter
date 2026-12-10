@@ -211,8 +211,9 @@ export function createSmallStepModel(uid: string, options: SmallStepModelOptions
           responseSchema: toVertexSchema(SMALL_STEP_SCHEMA),
           maxOutputTokens: SMALL_STEP_MAX_OUTPUT_TOKENS,
           timeoutMs: Math.max(1, Math.min(options.timeoutMs ?? SMALL_STEP_ATTEMPT_TIMEOUT_MS, remaining())),
+          // The provider's one retry stays on: it goes to the fallback model, and
+          // the deadline above bounds it.
           signal: controller.signal,
-          retry: false,
         }), deadline]);
         text = response.text;
       } catch (error) {
