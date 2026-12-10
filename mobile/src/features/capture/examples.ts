@@ -22,6 +22,23 @@ export const EXAMPLE_KEYS: readonly ExampleKey[] = ['doctor', 'report', 'sami', 
  */
 export const COMPOSER_EXAMPLE_KEYS: readonly ExampleKey[] = ['report', 'sami', 'study'];
 
+/**
+ * The three the first chat after the first screen offers (2026-12): a student,
+ * a home with children, paperwork. Each is several things said at once, the
+ * way a person says them, so the first try already shows the list being made.
+ * They only fill the field, like the others.
+ */
+export type FirstRunExampleKey = 'student' | 'home' | 'paperwork';
+export const FIRST_RUN_EXAMPLE_KEYS: readonly FirstRunExampleKey[] = ['student', 'home', 'paperwork'];
+
+export function firstRunExampleText(key: FirstRunExampleKey, t: Strings): string {
+  switch (key) {
+    case 'student': return t.onbExStudent;
+    case 'home': return t.onbExHome;
+    case 'paperwork': return t.onbExPaperwork;
+  }
+}
+
 export function exampleText(key: ExampleKey, t: Strings): string {
   switch (key) {
     case 'doctor': return t.exDoctor;
