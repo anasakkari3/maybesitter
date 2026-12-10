@@ -53,6 +53,7 @@ import { WidgetSnapshotHost } from './features/widget/useWidgetSnapshotSync';
 import { googleCalendarDemoEnabled, icsFeedsEnabled } from './config/env';
 import { RemindersMount } from './features/reminders/RemindersMount';
 import { PlaceRemindersMount } from './features/places/PlaceRemindersMount';
+import { ReturnVisitMount } from './features/return/ReturnVisitMount';
 import { PlacesScreen } from './features/places/PlacesScreen';
 
 import { WeekScreen } from './features/plan/WeekScreen';
@@ -166,6 +167,10 @@ export function Root() {
               on this phone — and clears it before a sign-out and when this
               signed-in tree unmounts. */}
           <WidgetSnapshotHost />
+          {/* Draws nothing (launch lane `return`). It records that the app is
+              in use, whatever screen is open, so the return card on Today
+              knows when somebody has been away for days. */}
+          <ReturnVisitMount />
           {s.screen === 'myMaybeSitter' && <MyMaybeSitterScreen />}
 {s.screen === 'integrations' && <IntegrationsScreen />}
 {s.screen === 'googleIntegration' && <GoogleIntegrationScreen />}

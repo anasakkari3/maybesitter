@@ -10,6 +10,8 @@ import { parseRecord, recordLeft, recordUse, type AsideEntry, type ReturnRecord,
 const records = new Map<string, ReturnRecord>();
 const loading = new Map<string, Promise<ReturnRecord | null>>();
 const listeners = new Set<() => void>();
+/** Accounts whose set-aside or undo is on its way. Here and not in the card, which a tab switch takes down. */
+const working = new Set<string>();
 
 export function subscribe(listener: () => void): () => void {
   listeners.add(listener);
@@ -21,9 +23,30 @@ export function peekVisit(uid: string | null): ReturnVisit | null {
   return uid === null ? null : records.get(uid)?.visit ?? null;
 }
 
+export function isWorking(uid: string | null): boolean {
+  return uid !== null && working.has(uid);
+}
+
+/** Runs `task` unless one is already running for this account. */
+export async function whileWorking(uid: string, task: () => Promise<void>): Promise<void> {
+  if (working.has(uid)) return;
+  working.add(uid);
+  tell();
+  try {
+    await task();
+  } finally {
+    working.delete(uid);
+    tell();
+  }
+}
+
+function tell(): void {
+  listeners.forEach((listener) => listener());
+}
+
 function put(uid: string, record: ReturnRecord): Promise<void> {
   records.set(uid, record);
-  listeners.forEach((listener) => listener());
+  tell();
   return saveReturnRecord(uid, JSON.stringify(record));
 }
 
@@ -66,11 +89,12 @@ export async function forgetAccount(uid: string): Promise<void> {
   records.delete(uid);
   loading.delete(uid);
   await clearReturnRecord(uid);
-  listeners.forEach((listener) => listener());
+  tell();
 }
 
 export function resetReturnVisitForTests(): void {
   records.clear();
   loading.clear();
   listeners.clear();
+  working.clear();
 }
