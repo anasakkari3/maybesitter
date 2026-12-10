@@ -3,10 +3,8 @@ name: The next step, accepted and dismissed
 ---
 # UC-2.9 (#170) and UC-2.R3 (#173) step 4, on a device.
 #
-# Needs a signed-in build with recommendation consent granted in onboarding —
-# the launch consent, not the Trust switch. Without it the card does not appear
-# at all, which is the correct behaviour and would make this flow fail for the
-# right reason.
+# Needs a signed-in build whose account has not turned next-step suggestions
+# off. Onboarding does not ask about them (2026-12): never asked is allowed.
 - launchApp
 
 - assertVisible: 'يومك'

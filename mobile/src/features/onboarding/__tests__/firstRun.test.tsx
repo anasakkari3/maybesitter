@@ -18,7 +18,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
-import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
+import { QueryClient, onlineManager } from '@tanstack/react-query';
 import { resetAuthForTests, setAuthRepository } from '../../../api/auth';
 import { NetworkError, NotFoundError } from '../../../api/errors';
 import { ApiProvider } from '../../../api/ui/ApiProvider';
@@ -412,7 +412,7 @@ describe('signing out', () => {
 });
 
 describe('every language and size', () => {
-  it.each([['ar', ar], ['he', he], ['en', en]] as const)('reads in %s', async (lang, copy) => {
+  it.each<['ar' | 'he' | 'en', typeof en]>([['ar', ar], ['he', he], ['en', en]])('reads in %s', async (lang, copy) => {
     await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
     await mount();
     await onScreen();

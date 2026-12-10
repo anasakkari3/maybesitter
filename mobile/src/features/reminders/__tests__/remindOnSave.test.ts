@@ -2,14 +2,15 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadRemindAsk, saveRemindAsk } from '../../../lib/deviceSettings/reminderAsk';
-import { EMPTY_REMIND_ASK, remindView, type RemindAskRecord } from '../remindOnSave';
+import type { NotificationPermission } from '../../../notifications/permission';
+import { EMPTY_REMIND_ASK, remindView, type RemindAskRecord, type RemindView } from '../remindOnSave';
 
 const TODAY = '2026-12-10';
 const view = (record: Partial<RemindAskRecord> = {}, over: Partial<Parameters<typeof remindView>[0]> = {}) =>
   remindView({ record: { ...EMPTY_REMIND_ASK, ...record }, today: TODAY, permission: 'undetermined', wanted: true, ...over });
 
 describe('the phone\'s answer', () => {
-  it.each([['undetermined', 'ask'], ['denied', 'blocked'], ['granted', 'none'], ['provisional', 'none']] as const)(
+  it.each<[NotificationPermission, RemindView]>([['undetermined', 'ask'], ['denied', 'blocked'], ['granted', 'none'], ['provisional', 'none']])(
     '%s → %s', (permission, expected) => expect(view({}, { permission })).toBe(expected));
 
   it('asks nothing of an account that turned reminders off', () => {

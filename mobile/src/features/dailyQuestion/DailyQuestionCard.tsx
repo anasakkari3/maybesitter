@@ -151,7 +151,7 @@ function Question({ uid, day, question, said, onDone }: Moment & {
       </LiveRegion>
       {question !== null && said === null ? <>
         <Txt size={13} color={p.mu} lh={1.5}>{t.obRoutineSync}</Txt>
-        <Pill testID="daily-not-now" label={t.notNow} onPress={() => void notNow()} disabled={busy} kind="ghost" size={15} weight={500} pad={10} style={{ alignSelf: 'flex-start' }} />
+        <Pill testID="daily-not-now" label={t.notNow} onPress={() => void notNow()} disabled={busy} kind="ghost" size={15} weight={500} pad={10} style={{ alignSelf: 'flex-start', paddingHorizontal: 0, minWidth: 88, alignItems: 'flex-start' }} />
       </> : null}
     </Card>
   );

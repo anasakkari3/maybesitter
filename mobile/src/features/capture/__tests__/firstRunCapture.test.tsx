@@ -108,7 +108,7 @@ async function saveOne() {
 }
 
 describe('how it opens', () => {
-  it.each([['en', en], ['ar', ar], ['he', he]] as const)('on tasks, with three examples from real life (%s)', async (lang, copy) => {
+  it.each<['en' | 'ar' | 'he', typeof en]>([['en', en], ['ar', ar], ['he', he]])('on tasks, with three examples from real life (%s)', async (lang, copy) => {
     await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
     await openFirstRun();
     await waitFor(() => expect(opening()).toContain(copy.onbChatOpen));

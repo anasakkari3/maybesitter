@@ -430,8 +430,8 @@ describe('Android hardening', () => {
   /**
    * POST_NOTIFICATIONS reaches the manifest through expo-notifications' own
    * `AndroidManifest.xml`, which the merger brings in (see `app.config.ts`).
-   * Onboarding's reminders step asks for it at runtime (audit 2026-10-03,
-   * #7), and Android 13+ shows no prompt for a permission the merged manifest
+   * The card under a timed save asks for it at runtime (2026-12; before that,
+   * audit 2026-10-03 #7), and Android 13+ shows no prompt for a permission the merged manifest
    * does not declare — so it must never land in `blockedPermissions`, and the
    * library must still declare it.
    */

@@ -1,12 +1,13 @@
 appId: com.maybesitter.app
 name: MaybeSitter onboarding
 ---
-# UC-2.R1 (#171): a signed-in user who has not been through onboarding cannot
-# reach the product, and every consent starts off.
+# One screen between signing in and the capture chat (2026-12), and never
+# twice for the same account.
 #
 # Run this against a **development** build with EXPO_PUBLIC_DEV_BEARER_TOKEN
 # set, so the app starts signed in and this flow is about onboarding rather
-# than about sign-in. `.maestro/auth-gate.yaml` covers the other half.
+# than about sign-in. `.maestro/auth-gate.yaml` covers the other half. The
+# account must not have finished onboarding already.
 #
 # Maestro cannot type into a secure field, so nothing here signs in by hand.
 
@@ -22,83 +23,39 @@ name: MaybeSitter onboarding
 - tapOn:
     id: 'language-continue'
 
-# ── Welcome ────────────────────────────────────────────────────────
-# Arabic is the default language.
-- assertVisible: 'MaybeSitter يحفظ ما تقوله'
-# And the product is not reachable behind it.
-- assertNotVisible: 'احكيها'
-- assertVisible: 'لا يُحفظ شيء قبل أن تؤكّده.'
-- tapOn: 'متابعة'
-
-# ── Consent ────────────────────────────────────────────────────────
-- assertVisible: 'ما الذي يُسمح لـMaybeSitter باستخدامه؟'
-# Nothing is chosen: the screen says what it is waiting for.
-- assertVisible: 'اختار وحدة من الجوابين فوق عشان تكمّل.'
-# The AI card names what is sent, to whom, and what never is.
+# ── The one screen ─────────────────────────────────────────────────
 - assertVisible:
-    text: 'لوين: Google Cloud Vertex AI .*'
+    id: 'onboarding-first'
+- assertVisible: 'قُل كل ما عليك، وخُذ خطوة واحدة'
+- assertVisible: 'يقترح، وأنت تقرّر'
+# Who reads what the person says, before the first capture.
 - assertVisible:
-    text: 'ما بينبعث أبداً: .*'
-
-# Declining is an equal choice and says what still works.
-- tapOn: 'مش هلّق (قواعد بس)'
-- assertVisible: 'التقاط الالتزامات بيضل شغّال. بيقرا كلامك بالقواعد، وبيقلّك.'
-# Changing your mind is allowed, both ways.
-- tapOn: 'اسمح للذكاء الاصطناعي'
-- assertNotVisible: 'اختار وحدة من الجوابين فوق عشان تكمّل.'
-
-# The two switches start off; turn one on so the survey step is reached with a
-# mixed set of answers rather than all-or-nothing.
-- tapOn:
-    id: 'اقتراح خطوة تالية واحدة'
-- tapOn: 'متابعة'
-
-# ── Routine ────────────────────────────────────────────────────────
-- assertVisible: 'كيف يمضي يومك عادة؟'
-# The one notice that these answers leave the device.
-- assertVisible:
-    id: 'routine-sync-disclosure'
-- tapOn: 'كالمعتاد — حوالي 23:30'
-- tapOn: 'من 22:30'
-- tapOn: 'متابعة'
-
-# ── Guided setup (#469) ────────────────────────────────────────────
-# AI was allowed above, so the setup opens on the life narrative: an
-# invitation to talk, not a form. "Not now" is at the top end from the first
-# frame. An inspiration prompt is not an answer, so the CTA waits for words.
-- assertVisible:
-    id: 'onboarding-setup'
-- assertVisible: 'لنتعرّف إليك قليلًا'
-- assertVisible: 'مش هلق'
+    id: 'onboarding-ai-disclosure'
+# The product is not reachable behind it.
 - assertNotVisible:
-    id: 'setup-question-of'
-- tapOn:
-    id: 'setup-life-prompt-1'
-- tapOn:
-    id: 'setup-life-input'
-- inputText: 'بدرس وبشتغل بالليل'
-- hideKeyboard
-- tapOn: 'تعرّف إليّ'
-- assertVisible: 'كيف يبدو يومك المعتاد؟'
-- tapOn: 'التالي'
-- tapOn: 'التالي'
-- tapOn: 'التالي'
-- assertVisible: 'عادات تحافظ عليها، أو تريد أن تحافظ عليها؟'
-- tapOn: 'قراءة إجاباتي'
-# The review: nothing is ticked, and saving nothing is a first-class answer.
-- assertVisible: 'هل يصحّ شيء من هذا؟'
-- tapOn: 'عدم الحفظ'
-
-# ── Notifications, education only ──────────────────────────────────
-- assertVisible: 'تذكيرات في الوقت الذي يناسبك'
-# No OS permission dialog appears here: the request belongs to S3 reminders.
-- assertNotVisible: 'Allow'
+    id: 'tab-capture'
 - tapOn: 'بدء الاستخدام'
 
-# ── Today ──────────────────────────────────────────────────────────
-- assertVisible: 'احكيها'
+# ── Straight into the chat ─────────────────────────────────────────
+# Three examples; the opening is about things to do. The phone's own
+# notification prompt is not raised here.
+- assertVisible:
+    id: 'first-example-student'
+- assertVisible:
+    id: 'first-example-home'
+- assertVisible:
+    id: 'first-example-paperwork'
+- assertNotVisible: 'Allow'
 
-# And a relaunch goes straight there: onboarding is not shown twice.
+# ── Leaving without saying anything ends on Today ──────────────────
+- tapOn:
+    id: 'capture-cancel'
+- assertVisible:
+    id: 'tab-capture'
+
+# And a relaunch goes straight there: the screen is not shown twice.
 - launchApp
-- assertVisible: 'احكيها'
-- assertNotVisible: 'MaybeSitter يحفظ ما تقوله'
+- assertVisible:
+    id: 'tab-capture'
+- assertNotVisible:
+    id: 'onboarding-first'

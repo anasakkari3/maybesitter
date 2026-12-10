@@ -125,7 +125,8 @@ export function RemindOnSaveCard({ count, saveKey }: {
           <Txt size={14} color={p.mu} lh={1.5}>{t.onbRemindBody}</Txt>
         </View>
         <View testID="remind-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Pill testID="remind-yes" label={t.onbRemindYes} onPress={() => void yes()} disabled={asking} size={15} pad={12} />
+          {/* Outlined: the way on from a save is the accent button on both screens. */}
+          <Pill testID="remind-yes" label={t.onbRemindYes} onPress={() => void yes()} disabled={asking} kind="outline" size={15} pad={12} />
           <Pill testID="remind-not-now" label={t.notNow} onPress={() => void notNow()} disabled={asking} kind="ghost" size={15} weight={500} pad={12} />
         </View>
       </> : null}

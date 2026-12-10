@@ -221,7 +221,7 @@ describe('a screen left open overnight', () => {
 });
 
 describe('how it reads', () => {
-  it.each([['en', en], ['ar', ar], ['he', he]] as const)('in %s, with options a thumb can hit at any text size', async (lang, copy) => {
+  it.each<['en' | 'ar' | 'he', typeof en]>([['en', en], ['ar', ar], ['he', he]])('in %s, with options a thumb can hit at any text size', async (lang, copy) => {
     await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
     jest.spyOn(textScale, 'useTextScale').mockReturnValue(3);
     await today();

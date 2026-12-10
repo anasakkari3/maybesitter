@@ -92,7 +92,7 @@ function renderableTestIdPatterns(): { source: string; pattern: RegExp }[] {
 /**
  * Every localised string, for the one thing the patterns above cannot cover.
  *
- * `onboarding.yaml` matches a row by its Arabic label rather than by a
+ * A flow may match a row by its Arabic label rather than by a
  * `testID`, which Maestro's `id` allows. That is weaker — a label is copy and
  * copy gets reworded — but it is a real and working match, so it is accepted
  * here rather than pretending the flow is broken.
