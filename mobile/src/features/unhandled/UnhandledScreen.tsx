@@ -169,20 +169,21 @@ function UnhandledAction({ label, item, onPress, disabled, testID }: {
 
 /**
  * Today's quiet door into the place: one row, and only when there is
- * something in it. Not a badge, not a colour, not a number in the tab bar.
+ * something in it. Not a badge, not a colour, not a number in the tab bar —
+ * and since the launch copy audit not a number in the row either: «12 شيئًا»
+ * on Today reads as a debt, to the person least able to pay it.
  */
 export function UnhandledEntry() {
-  const { tr, actions } = useApp();
+  const { t, actions } = useApp();
   const unhandled = useUnhandled();
-  const n = unhandled.data?.items.length ?? 0;
-  if (n === 0) return null;
+  if (!unhandled.data?.items.length) return null;
   return (
     <HubRow
       testID="today-unhandled"
       icon="clipboard"
       tone="neutral"
       compact
-      title={tr('unhandledEntry', { n })}
+      title={t.unhandledEntry}
       onPress={() => actions.go('unhandled')}
     />
   );
