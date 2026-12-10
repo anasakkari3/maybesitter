@@ -1,6 +1,9 @@
+import { AccountUnavailableError, accountUnavailableResponse } from '../../../../../lib/account/accountLiveness';
 import { mobileAuthErrorResponse, requireMobileUser } from '../../../../../lib/auth/mobileAuth';
 import { allConsentsView } from '../../../../../lib/consents/consentService';
-import { mobileCaughtError } from '../../../../../lib/services/mobile/response';
+import { onboardingCompleted, recordOnboardingCompleted } from '../../../../../lib/consents/onboardingCompletion';
+import { RequestBodyTooLargeError, readJsonBody, requestBodyTooLargeResponse } from '../../../../../lib/net/requestBody';
+import { mobileCaughtError, mobileError } from '../../../../../lib/services/mobile/response';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +22,10 @@ export const dynamic = 'force-dynamic';
  * onboarding screen cannot end up rendering one toggle from the server and
  * another from a guess. `currentVersion` is kept alongside `currentVersions`
  * so a client written against #161's shape keeps working.
+ *
+ * `onboardingCompleted` is not a consent: it is whether this account has
+ * finished first run, which the phone's gate needs at the same moment
+ * (`lib/consents/onboardingCompletion`).
  */
 export async function GET(request: Request) {
   let user;
@@ -29,9 +36,45 @@ export async function GET(request: Request) {
   }
 
   try {
-    const view = await allConsentsView(user.uid);
-    return Response.json({ ...view, currentVersion: view.currentVersions.aiProcessing });
+    const [view, completed] = await Promise.all([allConsentsView(user.uid), onboardingCompleted(user.uid)]);
+    return Response.json({
+      ...view,
+      currentVersion: view.currentVersions.aiProcessing,
+      onboardingCompleted: completed,
+    });
   } catch (error) {
     return mobileCaughtError(error, 'could not read consents', 500);
+  }
+}
+
+/**
+ * The phone saying first run is finished: `{ "onboardingCompleted": true }`.
+ *
+ * Only `true`. There is no way to un-finish it, and nothing here is an answer
+ * to any consent question.
+ */
+export async function POST(request: Request) {
+  let user;
+  try {
+    user = await requireMobileUser(request);
+  } catch (error) {
+    return mobileAuthErrorResponse(error);
+  }
+
+  let body: { onboardingCompleted?: unknown } | null;
+  try {
+    body = await readJsonBody(request) as typeof body;
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) return requestBodyTooLargeResponse(error);
+    return mobileError('Invalid JSON request body');
+  }
+  if (body?.onboardingCompleted !== true) return mobileError('onboardingCompleted must be true');
+
+  try {
+    await recordOnboardingCompleted(user.uid);
+    return Response.json({ success: true, onboardingCompleted: true });
+  } catch (error) {
+    if (error instanceof AccountUnavailableError) return accountUnavailableResponse();
+    return mobileCaughtError(error, 'could not record onboarding', 500);
   }
 }

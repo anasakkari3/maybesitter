@@ -335,6 +335,7 @@ const CASES: [string, z.ZodType][] = [
   ['consents.aiRecorded', aiConsentUpdatedSchema],
   ['consents.recommendationsRecorded', recommendationConsentUpdatedSchema],
   ['consents.unsupportedVersion', errorBodySchema],
+  ['consents.onboardingRecorded', z.object({ success: z.literal(true), onboardingCompleted: z.literal(true) })],
   ['profile.empty', profileResponseSchema],
   ['profile.one', profileResponseSchema],
   ['profile.saved', routineSavedSchema],

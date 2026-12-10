@@ -92,7 +92,7 @@ import { GET as feedbackHistoryGet } from '../../src/app/api/mobile/feedback/his
 import { POST as feedbackRevokePost } from '../../src/app/api/mobile/feedback/[id]/revoke/route.ts';
 import { POST as alphaFeedbackPost } from '../../src/app/api/mobile/alpha/feedback/route.ts';
 import { POST as analyticsPost } from '../../src/app/api/mobile/analytics/route.ts';
-import { GET as consentsGet } from '../../src/app/api/mobile/consents/route.ts';
+import { GET as consentsGet, POST as consentsPost } from '../../src/app/api/mobile/consents/route.ts';
 import { PUT as aiConsentPut } from '../../src/app/api/mobile/consents/ai-processing/route.ts';
 import { PUT as recommendationConsentPut } from '../../src/app/api/mobile/consents/recommendations/route.ts';
 import { GET as profileGet } from '../../src/app/api/mobile/profile/route.ts';
@@ -2638,8 +2638,11 @@ test('exports a fixture for every /api/mobile call the React Native client makes
     // `consents.view` is the composer's "AI: off" chip (UC-2.R2 #172 step 4),
     // which has to get "never asked" right because it must not read as a
     // decision. `consents.unanswered` is the same shape for #161's schema.
-    await record('consents.view', 200, await consentsGet(request('/api/mobile/consents')));
-    await record('consents.unanswered', 200, await consentsGet(request('/api/mobile/consents')));
+    // Asked by an account of its own (launch 2026-12-10): this fixture user
+    // turned analytics on earlier, so for it `onboardingCompleted` is true.
+    const fresh = request('/api/mobile/consents', { uid: uidFor('FreshFixtureUser') });
+    await record('consents.view', 200, await consentsGet(fresh.clone()));
+    await record('consents.unanswered', 200, await consentsGet(fresh));
 
     await applyTrustAction(USER, { type: 'grant_recommendation_consent', at: new Date().toISOString() });
     // The launch consent too: onboarding writes this one, and since #170 it is
@@ -2740,6 +2743,11 @@ test('exports a fixture for every /api/mobile call the React Native client makes
     ));
 
     await record('consents.answered', 200, await consentsGet(request('/api/mobile/consents')));
+
+    // First run finished (launch 2026-12-10).
+    await record('consents.onboardingRecorded', 200, await consentsPost(request('/api/mobile/consents', {
+      body: { onboardingCompleted: true },
+    })));
 
     // The refusal the onboarding screen has to be able to render: a version
     // this server does not know is not consent to anything.
