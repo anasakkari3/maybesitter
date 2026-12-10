@@ -38,7 +38,7 @@ import {
   type PlanEdit,
   type WeekDecisions,
 } from './endpoints/plans';
-import { getNextStep, recordNextStepDecision } from './endpoints/nextStep';
+import { getNextStep, recordNextStepDecision, requestSmallStep } from './endpoints/nextStep';
 import { getGoalPlan, listUpcomingPlans } from './endpoints/goalPlan';
 import { getTrust, reportPilotIncident, updateTrust } from './endpoints/trust';
 import { flagAlphaFeedback, getFeedbackHistory, revokeFeedback } from './endpoints/feedback';
@@ -103,7 +103,7 @@ import type { ImportAssistant } from './schemas/aiContextImport';
 import type { RoutineProfilePayload } from '../features/routine/routineProfile';
 import { applyEditLocally } from '../features/plan/optimisticEdit';
 import type { DailyPlan } from './schemas/plan';
-import type { NextStepDecisionKind, NextStepRecommendation } from './schemas/nextStep';
+import type { NextStepDecisionKind, NextStepRecommendation, SmallStep, SmallStepResponse } from './schemas/nextStep';
 import type { PilotIncidentInput, TrustAction, TrustResponse } from './schemas/trust';
 import type { MemoryItem, MemorySuggestion } from './schemas/profile';
 import type { AlphaFeedbackCategory } from './schemas/feedback';
@@ -179,6 +179,13 @@ export const queryKeys = {
   nextStep: (uid: string, locale: string) => ['user', uid, 'nextStep', locale] as const,
   /** Steps the person put off with «مش هلّق», by commitment id → until (V3-F11-04). Memory only. */
   nextStepDeferred: (uid: string) => ['user', uid, 'nextStepDeferred'] as const,
+  /**
+   * The small step asked for one commitment (owner decision 2026-12-10). Not
+   * under `nextStep`: every decision invalidates that, and asking again would
+   * call the model again. Keyed by the title too, so a renamed commitment
+   * never keeps the step written for its old words.
+   */
+  smallStep: (uid: string, locale: string, commitmentId: string, title: string) => ['user', uid, 'smallStep', commitmentId, locale, title] as const,
   trust: (uid: string) => ['user', uid, 'trust'] as const,
   feedbackHistory: (uid: string) => ['user', uid, 'feedbackHistory'] as const,
   profile: (uid: string) => ['user', uid, 'profile'] as const,
@@ -1217,6 +1224,89 @@ export function useNextStepDecision() {
       } else {
         void client.invalidateQueries({ queryKey: ['user', uid, 'nextStep'] });
       }
+    },
+  });
+}
+
+/**
+ * The small step to show for the recommended commitment (owner decision
+ * 2026-12-10), or null when there is none.
+ *
+ * What the next-step read says wins. When it says nothing (`undefined`: none
+ * was written yet) it is asked for, once: a query rather than an effect, so
+ * two mounts share one request, it belongs to the account, and it goes with
+ * the cache on an account change. `staleTime: Infinity` and no retry — a
+ * refusal or a failure leaves the card as it was, and is not asked again and
+ * again while the person looks at it.
+ */
+export function useSmallStep(
+  step: { commitmentId: string; title: string; smallStep?: SmallStep | null | undefined },
+  eligible: boolean,
+): { step: SmallStep | null; asking: boolean } {
+  const client = useQueryClient();
+  const uid = useUid();
+  const locale = apiLocale();
+  const unknown = step.smallStep === undefined;
+  const asked = useQuery({
+    queryKey: queryKeys.smallStep(uid, locale, step.commitmentId, step.title),
+    queryFn: () => requestSmallStep({ commitmentId: step.commitmentId, action: 'ensure', locale }).catch((error: unknown) => {
+      rereadMovedNextStep(client, uid, error);
+      throw error;
+    }),
+    enabled: uid !== 'signed-out' && eligible && unknown,
+    staleTime: Infinity,
+    retry: false,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
+  });
+  if (!eligible) return { step: null, asking: false };
+  if (!unknown) return { step: step.smallStep ?? null, asking: false };
+  return { step: asked.data?.smallStep ?? null, asking: asked.isFetching };
+}
+
+/** A 409 (the commitment or its step moved) or a 403 (suggestions went off): the card is read again. */
+function rereadMovedNextStep(client: QueryClient, uid: string, error: unknown): void {
+  if (!(error instanceof ConflictError) && !(error instanceof ForbiddenError)) return;
+  void client.invalidateQueries({ queryKey: ['user', uid, 'nextStep'] });
+}
+
+/**
+ * «تمّت الخطوة» and «خطوة أصغر» on the small step. Never the commitment itself.
+ *
+ * What comes back is put where `useSmallStep` reads it, so no second read is
+ * needed and the card moves once. `smaller` with nothing back keeps the step
+ * on screen (`unavailable`); `done` with nothing back clears it. A 409 means
+ * the step moved under the tap: what was held is dropped and read again.
+ */
+export function useSmallStepAction() {
+  const client = useQueryClient();
+  const uid = useUid();
+  const locale = apiLocale();
+  return useMutation({
+    retry: false,
+    mutationFn: (input: { commitmentId: string; action: 'smaller' | 'done'; stepId: string }) =>
+      requestSmallStep({ ...input, locale }),
+    onSuccess: async (result, input) => {
+      if (input.action === 'smaller' && result.smallStep === null && result.reason !== 'not_eligible') return;
+      // A read already on its way was answered before this one: landing after,
+      // it would put the finished step back.
+      // By prefix, not by this render's locale: the stored language can arrive
+      // between the draw and the press.
+      const reads = { queryKey: ['user', uid, 'nextStep'] };
+      await client.cancelQueries(reads);
+      client.setQueriesData<Awaited<ReturnType<typeof getNextStep>>>(reads, (held) => {
+        const primary = held?.recommendation.primaryStep;
+        if (!held || !primary || primary.commitmentId !== input.commitmentId) return held;
+        return { ...held, recommendation: { ...held.recommendation, primaryStep: { ...primary, smallStep: result.smallStep } } };
+      });
+      client.setQueriesData<SmallStepResponse>(
+        { queryKey: ['user', uid, 'smallStep', input.commitmentId] },
+        (held) => (held ? { ...held, smallStep: result.smallStep } : held),
+      );
+    },
+    onError: (error, input) => {
+      if (error instanceof ConflictError) client.removeQueries({ queryKey: ['user', uid, 'smallStep', input.commitmentId] });
+      rereadMovedNextStep(client, uid, error);
     },
   });
 }

@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
-import { growFromContent, useLayoutMode } from '../../theme/textScale';
+import React, { useEffect, useRef, useState } from 'react';
+import { TextInput, View, type ViewStyle } from 'react-native';
+import { growFromContent, useLayoutMode, useTextScale } from '../../theme/textScale';
 import { useApp } from '../../state/AppContext';
 import { useNextStep, useNextStepDecision } from '../../api/queries';
 import { useM5bOn } from '../m5b/capabilities';
@@ -9,24 +9,30 @@ import { QueryBoundary } from '../../api/ui/QueryBoundary';
 import { AccountChangedError, ConflictError } from '../../api/errors';
 import { onlineManager } from '@tanstack/react-query';
 import { deferWithUndo } from '../../state/undoWindow';
-import { useReopen } from '../commitments/useUndoableAction';
+import { useReopen, whenLine } from '../commitments/useUndoableAction';
 import { markErrorShown, userFacingMessage } from '../../api/ui/userFacingMessage';
 import { LiveRegion } from '../../ui/liveRegion';
-import { useAnnounceOnIos } from '../../ui/announce';
-import { family } from '../../theme/fonts';
+import { useAnnounceArrival, useAnnounceOnIos } from '../../ui/announce';
+import { focusForAccessibility } from '../../ui/accessibilityFocus';
+import { family, LINE_HEIGHT } from '../../theme/fonts';
 import { Btn, Pill, SaidWords, Txt } from '../../ui/primitives';
 import { Tag, TextLink, priorityTagKind } from '../../ui/chrome';
 import { evidencePhrases } from './evidence';
+import { enoughUntil } from './enoughUntil';
+import { useSmallStepFlow } from './useSmallStepFlow';
 import { deferChoices, postponeTo, type PostponePreset } from '../commitments/postpone';
 import type { CommitmentView } from '../commitments/model';
 import { useTimeZone } from '../../i18n/timezone';
 import { formatRelativeDay, formatTime } from '../../i18n/format';
-import { ltr } from '../../i18n/strings';
+import { fill, ltr } from '../../i18n/strings';
+import { isolateAuto } from '../../i18n/bidi';
 import { drawnClockAt, drawnWhenLine, dueAsideText } from '../plan/savedPlacement';
 import type { NextStepDecisionKind, NextStepRecommendation } from '../../api/schemas/nextStep';
 import { ReferenceIcon, useReferencePalette } from '../../ui/referenceDesign';
 import { BottomSheet, SheetChoice, SheetFootnote, SheetHeader } from '../../ui/bottomSheet';
 import { canPrepareFor } from '../meetings/prepTargets';
+
+export { SWAP_GUARD_MS } from './useSmallStepFlow';
 
 /**
  * The one suggestion, and the answers to it (UC-2.R3 #173, UC-2.9 #170;
@@ -77,13 +83,34 @@ import { canPrepareFor } from '../meetings/prepTargets';
  *
  * It means the commitments moved under the proposal. The card says so plainly
  * and shows the refetched one; it never resubmits.
+ *
+ * ── The small step (owner decision 2026-12-10) ───────────────────
+ *
+ * The next step used to be the commitment's own title. Now, for an ordinary
+ * task, the big words are a small first action the server wrote («افتح الفصل
+ * الأول»), and the commitment is a small line under them. The card is drawn
+ * with the commitment at once and asks for the step once; nothing waits for
+ * it (`useSmallStepFlow`, which also holds the words still under a finger).
+ *
+ * Two things can be finished, so they never share a word: «تمّت الخطوة» is
+ * the small step — the next one comes, with «يكفي الآن» beside it — and
+ * «أنهيت المهمة كلها» is the commitment, with the usual undo. No step to show
+ * (too small already, an event, the model is off) is the card as it was.
+ *
+ * ── One reason, in one line (owner decision 2026-12-10) ──────────
+ *
+ * The first reason is on the face, the list behind the arrow. A reason that
+ * reproaches — the time has passed, you often put these off — stays behind
+ * the arrow: the owner struck it from the face in 2026-10, and the card is no
+ * place for it.
  */
 export function NextStepCard({ lookup }: {
   /** Today's items by id, so the card can show the time and importance of the thing it names. */
   lookup?: ReadonlyMap<string, CommitmentView> | undefined;
 }) {
-  const { t, tr, actions } = useApp();
+  const { t, tr, lang, actions } = useApp();
   const p = useReferencePalette();
+  const timezone = useTimeZone();
   const compact = useLayoutMode() !== 'normal';
   const query = useNextStep();
   const decide = useNextStepDecision();
@@ -97,6 +124,11 @@ export function NextStepCard({ lookup }: {
   const [more, setMore] = useState(false);
   const [stale, setStale] = useState(false);
   const [startedProposal, setStartedProposal] = useState<string | null>(null);
+  // The commitment a small step of which was finished here: from then on the
+  // card offers the next one and «يكفي الآن», as it does once started.
+  const [goingWith, setGoingWith] = useState<string | null>(null);
+  // A finger is on the card: its words wait (the small step).
+  const [touching, setTouching] = useState(false);
   // A decision that did not go through, said on the card (A3 review).
   const [failed, setFailed] = useState<unknown>(null);
   const failedLine = failed == null ? null : userFacingMessage(failed, t);
@@ -111,6 +143,8 @@ export function NextStepCard({ lookup }: {
   const send = (
     decision: NextStepDecisionKind,
     extra: { editedTitle?: string; deferUntil?: string } = {},
+    /** «يكفي الآن» picks the time itself, so it says which. */
+    sayWhen = false,
   ) => {
     if (!recommendation || inFlight.current) return;
     setStale(false);
@@ -160,6 +194,9 @@ export function NextStepCard({ lookup }: {
       {
         onSuccess: () => {
           if (decision === 'accept') setStartedProposal(recommendation.proposalId);
+          if (decision === 'defer' && sayWhen && extra.deferUntil) {
+            actions.toast(fill(t.todayStepBackAt, { when: whenLine(extra.deferUntil, lang, timezone) }));
+          }
           // «تمّت بالفعل» says it is done, with «استرجاع» (QA v3 V3-F12-01): the
           // decision already completed the commitment, so taking it back
           // reopens it on the server.
@@ -187,6 +224,9 @@ export function NextStepCard({ lookup }: {
         <>
         <View
           testID="next-step-card"
+          onTouchStart={() => setTouching(true)}
+          onTouchEnd={() => setTouching(false)}
+          onTouchCancel={() => setTouching(false)}
           style={{
             gap: compact ? 9 : 12, padding: compact ? 14 : 18, borderRadius: compact ? 18 : 22, borderWidth: 1, borderColor: p.heroEdge, backgroundColor: p.sf,
             // The one card with a halo (Stitch): coral, soft, below it.
@@ -215,6 +255,12 @@ export function NextStepCard({ lookup }: {
               stale={stale}
               onSend={send}
               busy={decide.isPending}
+              touching={touching}
+              going={goingWith === recommendation.primaryStep.commitmentId}
+              onStepStart={() => { setStale(false); setFailed(null); }}
+              onStepDone={() => setGoingWith(recommendation.primaryStep?.commitmentId ?? null)}
+              onStepStale={() => setStale(true)}
+              onStepFailed={setFailed}
             />
           ) : (
             <>
@@ -250,6 +296,9 @@ const ACTION_LABEL = (t: Record<string, string>): Record<NextStepDecisionKind, s
 
 const DECISIONS: readonly NextStepDecisionKind[] = ['accept', 'edit', 'defer', 'dismiss', 'done'];
 
+/** Reasons kept behind the arrow: the first two read as a reproach on the card's face, the third has its own line. */
+const NOT_ON_THE_FACE: ReadonlySet<string> = new Set(['overdue', 'often_set_aside', 'evening_plan_before_event']);
+
 const DEFER_LABEL = (t: Record<string, string>): Record<PostponePreset, string> => ({
   oneHour: t.postponeOneHour!,
   threeHours: t.postponeThreeHours!,
@@ -275,8 +324,39 @@ function NextStepBadge({ suggested = false }: { suggested?: boolean }) {
   );
 }
 
+/** «تمّت الخطوة»: the small step's own done. One element in both arrangements, so it is named once. */
+function StepDone({ off, accent = false, onPress, style }: {
+  off: boolean; accent?: boolean; onPress: () => void; style: ViewStyle;
+}) {
+  const { t } = useApp();
+  const p = useReferencePalette();
+  const color = off ? p.disTx : accent ? p.onAccent : p.tx;
+  return (
+    <Btn testID="next-step-done" label={t.todayStepDone} disabled={off} onPress={onPress} style={{ ...style, flexGrow: 1, flexBasis: accent ? 140 : 120 }}>
+      {accent ? <ReferenceIcon name="check" size={17} color={color} /> : null}
+      <Txt size={15} weight={600} color={color} align="center" style={{ flexShrink: 1 }}>{t.todayStepDone}</Txt>
+    </Btn>
+  );
+}
+
+/** The two quiet ones under a small step's answers: make it smaller, or the whole thing is finished. And what wrote it. */
+function StepLinks({ whole, onSmaller, onWhole }: { whole: boolean; onSmaller: () => void; onWhole: () => void }) {
+  const { t } = useApp();
+  const p = useReferencePalette();
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 16 }}>
+        <TextLink role="button" label={t.todayStepSmaller} onPress={onSmaller} testID="next-step-smaller" />
+        {whole ? <TextLink role="button" label={t.todayStepWholeDone} onPress={onWhole} testID="next-step-whole-done" /> : null}
+      </View>
+      <Txt size={12} color={p.mu} testID="next-step-by-ai">{t.todayStepByAi}</Txt>
+    </View>
+  );
+}
+
 function Ready({
   recommendation, item, strings, translateCount, showWhy, onToggleWhy, editing, onEdit, deferring, onDefer, onCloseDefer, more, onMore, started, stale, onSend, busy,
+  touching, going, onStepStart, onStepDone, onStepStale, onStepFailed,
 }: {
   recommendation: NextStepRecommendation;
   item: CommitmentView | null;
@@ -293,10 +373,18 @@ function Ready({
   onMore: () => void;
   started: boolean;
   stale: boolean;
-  onSend: (decision: NextStepDecisionKind, extra?: { editedTitle?: string; deferUntil?: string }) => void;
+  onSend: (decision: NextStepDecisionKind, extra?: { editedTitle?: string; deferUntil?: string }, sayWhen?: boolean) => void;
   busy: boolean;
+  touching: boolean;
+  /** A small step of this commitment was finished on this card. */
+  going: boolean;
+  onStepStart: () => void;
+  onStepDone: () => void;
+  onStepStale: () => void;
+  onStepFailed: (error: unknown) => void;
 }) {
   const stacked = useLayoutMode() !== 'normal';
+  const scale = useTextScale();
   const { t, rtl, script, lang, actions } = useApp();
   const p = useReferencePalette();
   const timezone = useTimeZone();
@@ -344,19 +432,75 @@ function Ready({
   const dueAside = item ? dueAsideText(item, t.plannedDueAside, lang, timezone) : null;
   const impLabel = item ? (item.importance === 'must' ? t.todayGroupMust : item.importance === 'should' ? t.todayGroupShould : t.todayGroupNice) : null;
 
+  // Why, in one line: the first reason that is not a reproach, and not the
+  // evening question, which has its own line.
+  const whyFirst = evidence
+    .filter((e) => !NOT_ON_THE_FACE.has(e.code))
+    .map((e) => evidencePhrases([e], strings, translateCount, formatWhen)[0])
+    .find((phrase) => phrase !== undefined) ?? null;
+
+  // A preparation has no small step, and neither does a thing that happens at
+  // its hour or on its day: those are not tasks to begin.
+  const eligible = step.purpose === undefined && item?.timedEvent !== true && item?.allDayEvent !== true;
+  const flow = useSmallStepFlow({
+    primary: step, eligible, touching, onStart: onStepStart, onDone: onStepDone, onStale: onStepStale, onFailed: onStepFailed,
+  });
+  const small = flow.shown;
+  const { arrivals, markSwap } = flow;
+  useEffect(markSwap);
+  useAnnounceArrival(arrivals, small ? fill(t.todayStepAnnounce, { title: small.title }) : null);
+  const stepLine = flow.sending === 'done' ? t.todayStepNextComing
+    : flow.sending === 'smaller' ? t.todayStepShrinking
+      : flow.note === 'smallest' ? t.todayStepSmallest
+        : flow.note === 'notSmaller' ? t.todayStepNotSmaller
+          : flow.note === 'noMore' ? fill(t.todayStepNoMore, { done: t.nextStepDone })
+            : flow.note === 'recorded' ? t.todayStepRecorded : null;
+  useAnnounceOnIos(stepLine);
+
+  // Under way: the next step and «يكفي الآن» rather than «البدء بها». The
+  // first time a done brings this about, its button gives way to another, so
+  // a screen reader is taken to the new step rather than left on nothing.
+  const underWay = started || going;
+  const heading = useRef<View>(null);
+  const wasGoing = useRef(going);
+  useEffect(() => {
+    if (going && !wasGoing.current && !started) focusForAccessibility(heading.current);
+    wasGoing.current = going;
+  }, [going, started]);
+
+  // The room the step takes (two lines of title, one of «من: …»), kept from
+  // the first draw when one is being asked for, so the buttons under it are
+  // where they were when it arrives (and stay there if none does).
+  const [asked] = useState(eligible && step.smallStep === undefined);
+  const titleSize = stacked ? 17 : 20;
+  const titleRoom = asked || small
+    ? Math.ceil((2 * Math.round(titleSize * LINE_HEIGHT[script]) + 4 + Math.round(13 * LINE_HEIGHT[script])) * scale)
+    : undefined;
+
+  const fromLine = fill(t.todayStepFrom, { title: isolateAuto(step.title) });
+  const minutes = small?.minutes !== undefined && Number.isFinite(small.minutes) && small.minutes >= 1
+    ? translateCount('evidenceEffort', { minutes: Math.round(small.minutes) }) : null;
+  const smallLine = small ? (minutes ? `${minutes} · ${fromLine}` : fromLine) : null;
+
+  const answerStep = (action: 'done' | 'smaller') => { if (!flow.justSwapped()) flow.send(action); };
+  const enough = () => {
+    if (!flow.justSwapped()) onSend('defer', { deferUntil: enoughUntil(new Date(), timezone, item) }, true);
+  };
+
   const run = (decision: NextStepDecisionKind) => {
+    if (flow.justSwapped()) return undefined;
     if (decision === 'edit') return onEdit();
     if (decision === 'defer') return onDefer();
     return onSend(decision);
   };
 
-  const button = (kind: 'primary' | 'secondary' | 'tertiary') => ({
+  const button = (kind: 'primary' | 'secondary' | 'tertiary', off = busy) => ({
     // `growFromContent`, not `flex: 1` (theme/textScale): the primary sits in
     // a column of unknown height, where `flex: 1` measures its content anyway.
     ...(stacked ? {} : kind === 'primary' ? growFromContent : {}),
     minHeight: 48, paddingVertical: 10, paddingHorizontal: kind === 'primary' ? 14 : 16, borderRadius: 999,
     flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6,
-    backgroundColor: busy ? p.dis : kind === 'primary' ? p.ac : p.sf2,
+    backgroundColor: off ? p.dis : kind === 'primary' ? p.ac : p.sf2,
     borderWidth: kind === 'primary' ? 0 : 1, borderColor: p.ln,
   });
 
@@ -382,10 +526,23 @@ function Ready({
 
       {stale ? <Txt size={13} color={p.wm} testID="next-step-stale">{t.nextStepStale}</Txt> : null}
 
-      <Btn label={dueAside ? `${step.title}, ${dueAside}` : step.title} onPress={() => actions.openDetail(step.commitmentId)} scaleTo={0.99} testID="next-step-open" style={{ alignItems: 'flex-start', gap: 4 }}>
-        <Txt role="section" size={stacked ? 17 : 20} weight={700} color={p.tx} lines={2} testID="next-step-title">{step.title}</Txt>
+      {/* The small step in big words, the commitment it belongs to under it.
+          Either way the block opens the commitment's details. */}
+      <Btn nativeRef={heading} label={[small?.title, smallLine ?? step.title, dueAside].filter(Boolean).join(', ')} onPress={() => actions.openDetail(step.commitmentId)} scaleTo={0.99} testID="next-step-open"
+        style={{ alignItems: 'flex-start', gap: 4, ...(titleRoom !== undefined ? { minHeight: titleRoom } : {}) }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+          {flow.sending === 'done' ? <View style={{ paddingTop: 6 }}><ReferenceIcon name="check" size={18} color={p.success} /></View> : null}
+          <Txt role="section" size={titleSize} weight={700} color={flow.sending === 'done' ? p.mu : p.tx} lines={small ? undefined : 2} style={{ flexShrink: 1 }} testID="next-step-title">{small?.title ?? step.title}</Txt>
+        </View>
+        {smallLine ? <Txt size={13} color={p.mu} lines={stacked ? undefined : 1} testID="next-step-from">{smallLine}</Txt> : null}
         {dueAside ? <Txt size={13} color={p.mu} testID="next-step-due">{dueAside}</Txt> : null}
       </Btn>
+
+      {/* What an answer about the step came to. Beside the step, above the
+          buttons' rule, and said aloud. */}
+      <LiveRegion>{stepLine ? <Txt size={14} color={p.mu} lh={1.5} testID="next-step-step-line">{stepLine}</Txt> : null}</LiveRegion>
+
+      {whyFirst ? <Txt size={14} color={p.mu} lh={1.5} lines={stacked ? 2 : 1} testID="next-step-why-line">{fill(t.todayWhyLead, { reasons: whyFirst })}</Txt> : null}
 
       {eveningNote ? (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: p.sf2, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 12 }} testID="next-step-evening-note">
@@ -404,10 +561,10 @@ function Ready({
 
       {editing ? (
         <View style={{ gap: 10 }}>
-          <Txt size={13} color={p.mu}>{t.nextStepEditTitle}</Txt>
+          <Txt size={13} color={p.mu}>{small ? t.todayStepRename : t.nextStepEditTitle}</Txt>
           <TextInput
             testID="next-step-edit-input"
-            accessibilityLabel={t.nextStepEditTitle}
+            accessibilityLabel={small ? t.todayStepRename : t.nextStepEditTitle}
             value={draft}
             onChangeText={setDraft}
             multiline
@@ -419,6 +576,19 @@ function Ready({
             disabled={busy || draft.trim().length === 0}
             onPress={() => onSend('edit', { editedTitle: draft.trim() })}
           />
+        </View>
+      ) : small && underWay ? (
+        <View style={{ gap: 8, borderTopWidth: 1, borderTopColor: p.ln, paddingTop: 12 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <StepDone off={busy || flow.sending !== null} accent onPress={() => answerStep('done')} style={button('primary', busy || flow.sending !== null)} />
+            {offers('defer') ? (
+              <Btn testID="next-step-enough" label={t.todayStepEnough} disabled={busy} onPress={enough}
+                style={{ ...button('secondary'), flexGrow: 1, flexBasis: 120 }}>
+                <Txt size={15} weight={600} color={busy ? p.disTx : p.tx} align="center">{t.todayStepEnough}</Txt>
+              </Btn>
+            ) : null}
+          </View>
+          <StepLinks whole={offers('done')} onSmaller={() => answerStep('smaller')} onWhole={() => run('done')} />
         </View>
       ) : started ? (
         <View style={{ gap: 10, borderTopWidth: 1, borderTopColor: p.ln, paddingTop: 12 }}>
@@ -468,7 +638,9 @@ function Ready({
             </Btn>
           ) : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-            {offers('done') ? (
+            {small ? (
+              <StepDone off={busy || flow.sending !== null} onPress={() => answerStep('done')} style={button('secondary', busy || flow.sending !== null)} />
+            ) : offers('done') ? (
               <Btn testID="next-step-done" label={ACTION_LABEL(strings).done} disabled={busy} onPress={() => run('done')}
                 style={{ ...button('secondary'), flexGrow: 1, flexBasis: 120 }}>
                 <Txt size={15} weight={600} color={busy ? p.disTx : p.tx} align="center">{ACTION_LABEL(strings).done}</Txt>
@@ -487,6 +659,8 @@ function Ready({
               </Btn>
             ) : null}
           </View>
+          {small ? <StepLinks whole={offers('done')} onSmaller={() => answerStep('smaller')} onWhole={() => run('done')} />
+            : flow.asking ? <View testID="next-step-links-room" style={{ minHeight: stacked ? 96 : 60 }} /> : null}
           {/* Preparing has a planner of its own: «حضّرني» finds the time. */}
           {prepTarget ? (
             <Pill testID="next-step-prepare" label={t.xPrepare} kind="outline" size={15} pad={12} onPress={() => actions.openMeetingPrep(prepTarget)} />
@@ -494,7 +668,7 @@ function Ready({
           {more ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }} testID="next-step-more-actions">
               {folded.map((decision) => (
-                <Pill key={decision} testID={`next-step-${decision}`} label={ACTION_LABEL(strings)[decision]} kind="outline" size={14} pad={12} disabled={busy} onPress={() => run(decision)} />
+                <Pill key={decision} testID={`next-step-${decision}`} label={small && decision === 'edit' ? t.todayStepRename : ACTION_LABEL(strings)[decision]} kind="outline" size={14} pad={12} disabled={busy} onPress={() => run(decision)} />
               ))}
             </View>
           ) : null}
