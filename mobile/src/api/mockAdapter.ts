@@ -126,6 +126,8 @@ const ROUTES: [string, RegExp, MockResponse][] = [
 
   ['GET', /^\/api\/mobile\/recommendations\/next-step$/, { status: 200, body: nextStepRecommendation }],
   ['POST', /^\/api\/mobile\/recommendations\/next-step\/actions$/, { status: 200, body: nextStepDecision }],
+  // No fixture for it: a small step is the model's words, so mock mode shows the card without one.
+  ['POST', /^\/api\/mobile\/recommendations\/next-step\/small-step$/, { status: 200, body: { success: true, smallStep: null, reason: 'not_eligible' } }],
 
   /*
    * The activity fixtures answer `nextCursor: null` (#201). That is not an

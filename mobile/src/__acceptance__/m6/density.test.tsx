@@ -51,9 +51,10 @@ describe('M6 dense account at default text size', () => {
 
       const must = within(screen.getByTestId('today-group-must'));
       expect(must.queryAllByTestId(/^today-item-/)).toHaveLength(3);
-      expect(
+      // The card waits for the first answer about the step (launch, 2026-12-10).
+      await waitFor(() => expect(
         screen.queryByTestId('today-primary-complete') ?? screen.queryByTestId('next-step-accept'),
-      ).not.toBeNull();
+      ).not.toBeNull());
       expectUserTextUnclamped();
 
       await view.rerender(<Providers harness={harness}><CalendarScreen /></Providers>);

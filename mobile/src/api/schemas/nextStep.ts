@@ -8,6 +8,19 @@ const assignmentSchema = z.object({
   enabled: z.boolean(),
 });
 
+/**
+ * A small first action for the recommended commitment (owner decision
+ * 2026-12-10): «أدرس للامتحان» → «افتح الفصل الأول». Never a commitment of its
+ * own: the one it belongs to stays open until the person says it is finished.
+ */
+export const smallStepSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  minutes: z.number().optional(),
+});
+
+export type SmallStep = z.infer<typeof smallStepSchema>;
+
 const exposureSchema = z.object({
   allowed: z.boolean(),
   reason: z.string(),
@@ -44,6 +57,12 @@ export const nextStepRecommendationSchema = z.object({
        * as an ordinary step rather than failing the response.
        */
       purpose: z.string().optional(),
+      /**
+       * An object: the small step to show. `null`: the server knows none
+       * applies. Absent: none was written yet, so the card asks for one
+       * (`ensure`). The read itself never calls the model.
+       */
+      smallStep: smallStepSchema.nullable().optional(),
     })
     .nullable()
     .optional(),
@@ -109,6 +128,20 @@ export const nextStepResponseSchema = z.object({
    */
   deferredSteps: z.array(z.object({ commitmentId: z.string(), until: isoDateTime })).optional(),
 });
+
+/**
+ * `reason` stays a plain string, as `evidenceCodes` does: a server that learns
+ * a new one must not make the answer unreadable. The ones the card words are
+ * `smallest`, `no_more` and `unavailable`; the rest say nothing.
+ */
+export const smallStepResponseSchema = z.object({
+  success: z.boolean(),
+  smallStep: smallStepSchema.nullable(),
+  reason: z.string().nullable(),
+});
+
+export type SmallStepResponse = z.infer<typeof smallStepResponseSchema>;
+export type SmallStepAction = 'ensure' | 'smaller' | 'done';
 
 export const nextStepDecisionResponseSchema = z.object({
   success: z.boolean(),

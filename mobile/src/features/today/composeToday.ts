@@ -18,6 +18,7 @@ import { hasEventEnded, nextEventEndAfter } from '../commitments/eventEnded';
  *
  *   PRIMARY   exactly one of: quiet · all done · the recommended step · the
  *             list's own top item (when there is no recommendation to show) ·
+ *             a placeholder (while the first answer is on its way) ·
  *             nothing (an empty day). The recommendation wins when the server
  *             offers one; the list's ranking is the fallback, never a rival.
  *   REST      the day's open items, in the user's own groups (Must → Should →
@@ -43,6 +44,8 @@ export type Primary =
   | { kind: 'allDone' }
   | { kind: 'next'; recommendation: NextStepRecommendation; item: CommitmentView | null }
   | { kind: 'fallback'; item: CommitmentView }
+  /** The step is still being asked for the first time: a quiet placeholder, never the list's own item for a moment. */
+  | { kind: 'pending' }
   | { kind: 'none' };
 
 export type PlanRow =
@@ -107,6 +110,13 @@ export interface NextStepInput {
    * against the real backend, 2026-09-22).
    */
   unavailable?: boolean;
+  /**
+   * The first answer is on its way and nothing has gone wrong: the list's top
+   * item is not put on the card only to be replaced a moment later (launch,
+   * owner decision 2026-12-10). It keeps its row meanwhile. A failed try or a
+   * paused one (no signal) is not deciding: the fallback is the answer then.
+   */
+  deciding?: boolean;
 }
 
 export interface PlanInput {
@@ -295,7 +305,7 @@ export function composeToday(input: {
       return until !== undefined && Date.parse(until) > nowMs;
     };
     const top = open.find((c) => !c.allDayEvent && !eventNotYetClose(c, nowMs) && !isPostponedAway(c, nowMs) && !putOff(c)) ?? null;
-    primary = top ? { kind: 'fallback', item: top } : { kind: 'none' };
+    primary = !top ? { kind: 'none' } : next.deciding && !rec ? { kind: 'pending' } : { kind: 'fallback', item: top };
   }
 
   // The recommended commitment is on the card wherever it lives — on the day

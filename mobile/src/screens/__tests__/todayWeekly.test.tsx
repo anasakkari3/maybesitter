@@ -131,8 +131,10 @@ describe('the day\'s blocks', () => {
       { occurrenceId: 'o1', weeklyBlockId: 'train', title: 'Training', startAt, endAt },
     ]);
     await show();
-    // Folded to one line that names it (Stitch); open, it is the row.
-    await waitFor(() => expect(screen.queryByTestId('today-weekly-toggle')).not.toBeNull());
+    // Open (owner decision 2026-12-10); folded, one line that names it (Stitch).
+    await waitFor(() => expect(screen.queryByTestId('today-weekly-train')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('today-weekly-toggle'));
+    expect(screen.queryByTestId('today-weekly-train')).toBeNull();
     expect(screen.getByTestId('today-weekly-toggle').props.accessibilityLabel).toContain('Training');
     await fireEvent.press(screen.getByTestId('today-weekly-toggle'));
     await waitFor(() => expect(screen.queryByTestId('today-weekly-train')).not.toBeNull());
@@ -159,8 +161,6 @@ describe('a commitment inside a weekly block (Codex M6B-R3-002)', () => {
     const calendar = en.calendarBusyConflict.split('{range}')[0]!.trim();
     const chip = `today-busy-${commitmentFixture.id}`;
     await waitFor(() => expect(screen.queryByTestId('today-conflict')).not.toBeNull());
-    // The row sits in its folded group: open it to reach the row's own chip.
-    await fireEvent.press(screen.getByTestId('today-group-should-toggle'));
     await waitFor(() => expect(screen.queryByTestId(chip)).not.toBeNull());
     const labels = [String(screen.getByTestId(chip).props.children), String(screen.getByTestId('today-conflict').props.accessibilityLabel)];
     for (const label of labels) {

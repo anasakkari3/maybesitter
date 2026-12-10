@@ -56,6 +56,27 @@ describe('which quiet it is (UAT round 3, N12)', () => {
   });
 });
 
+describe('while the first suggestion is on its way (launch, 2026-12-10)', () => {
+  const day = groups({ must: [item('a', 'must'), item('b', 'must')] });
+  const asked = (over: Partial<NextStepInput>) => composeToday({ groups: day, next: next(over), plan: plan(), upcoming: [] });
+
+  it('holds a placeholder, and the top item keeps its row', () => {
+    const m = asked({ isPending: true, deciding: true });
+    expect(m.primary).toEqual({ kind: 'pending' });
+    expect(m.groups.must.map((c) => c.id)).toEqual(['a', 'b']);
+    expect(m.openTotal).toBe(2);
+    expect(m.isEmpty).toBe(false);
+  });
+
+  it('is the list\'s own item once the try failed or is waiting for a signal', () => {
+    expect(asked({ isPending: true, deciding: false }).primary).toMatchObject({ kind: 'fallback', item: { id: 'a' } });
+  });
+
+  it('is nothing, not a placeholder, when the day holds nothing to put there', () => {
+    expect(composeToday({ groups: groups({}), next: next({ isPending: true, deciding: true }), plan: plan(), upcoming: [] }).primary).toEqual({ kind: 'none' });
+  });
+});
+
 describe('a postponed item is away until it comes back (CA2.1)', () => {
   const NOW = new Date('2026-11-12T09:00:00.000Z');
   const away = (id: string, until: string, importance: CommitmentView['importance'] = 'must'): CommitmentView =>

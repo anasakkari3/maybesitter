@@ -102,3 +102,7 @@ on the account instead.
   aside with one tap: instants and ids, never anything the person wrote. It
   is about this phone and must not become a record of absence on the server.
   Keyed by account; best effort. The header makes the full argument.
+- **`suggestionsOffer.ts`** (launch, owner decision 2026-12-10) — that this
+  account answered Today's one-time offer to turn the next step back on: one
+  instant per account. Unreadable counts as answered, so nobody is asked
+  twice. The header makes the argument.

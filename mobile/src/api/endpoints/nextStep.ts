@@ -2,8 +2,10 @@ import { apiRequest } from '../client';
 import {
   nextStepDecisionResponseSchema,
   nextStepResponseSchema,
+  smallStepResponseSchema,
   type NextStepDecisionKind,
   type NextStepRecommendation,
+  type SmallStepAction,
 } from '../schemas/nextStep';
 
 export function getNextStep(locale: string) {
@@ -44,5 +46,32 @@ export function recordNextStepDecision(input: {
       ...(input.deferUntil ? { deferUntil: input.deferUntil } : {}),
     },
     schema: nextStepDecisionResponseSchema,
+  });
+}
+
+/** The model writes the step while the person waits, so it gets longer than a plain read. */
+const SMALL_STEP_TIMEOUT_MS = 20_000;
+
+/**
+ * The small step of one commitment (owner decision 2026-12-10): `ensure` asks
+ * for the first, `smaller` shrinks the one on screen, `done` records it and
+ * asks for the next. None of them touches the commitment. A `stepId` that is
+ * no longer the active one is refused with a 409.
+ */
+export function requestSmallStep(input: {
+  commitmentId: string;
+  action: SmallStepAction;
+  stepId?: string;
+  locale: string;
+}) {
+  return apiRequest('POST', '/api/mobile/recommendations/next-step/small-step', {
+    body: {
+      commitmentId: input.commitmentId,
+      action: input.action,
+      ...(input.stepId ? { stepId: input.stepId } : {}),
+      locale: input.locale,
+    },
+    schema: smallStepResponseSchema,
+    timeoutMs: SMALL_STEP_TIMEOUT_MS,
   });
 }

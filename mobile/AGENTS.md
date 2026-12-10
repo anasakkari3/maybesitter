@@ -70,7 +70,14 @@ Rules the design fixes, which code must keep:
   noise on 2026-10-06.
 - An explanation that is not needed to make the decision goes behind an arrow
   (`ui/Disclosure.tsx`, or `ProductSection`'s `why`), not in a paragraph under
-  the title (owner decision 2026-10-06).
+  the title (owner decision 2026-10-06). One exception, newer (owner decision
+  2026-12-10): the next-step card shows its first reason in one line; the rest
+  stay behind the arrow, and so does any reason that reproaches («الوقت راح»).
+- Today is one step, then «باقي اليوم» over everything else, all of it open
+  (owner decision 2026-12-10): nothing is removed from Today or folded by
+  default to make it calmer; only the order is. The step itself is a small
+  first action (`primaryStep.smallStep`), and its «تمّت الخطوة» never finishes
+  the commitment.
 - Arabic copy is simplified Modern Standard Arabic, one voice (owner decision
   2026-12-08; `src/i18n/ARABIC_STYLE_GUIDE.md` is binding and
   `arabicRegister.test.ts` refuses dialect). Contract words for actions:
