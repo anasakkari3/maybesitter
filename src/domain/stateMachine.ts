@@ -363,6 +363,18 @@ export type Reopen = {
   now: string;
 };
 
+/**
+ * «تراجع» after the return card set old items aside: the reverse of one
+ * Postpone, named by the instant it set. A commitment the person has since put
+ * off to another day is not touched — that day is theirs.
+ */
+export type Unpostpone = {
+  type: 'Unpostpone';
+  commitmentId: string;
+  postponedUntil: string;
+  now: string;
+};
+
 export type Deprioritize = {
   type: 'Deprioritize';
   commitmentId: string;
@@ -428,6 +440,7 @@ export type Command =
   | Drop
   | Delete
   | Reopen
+  | Unpostpone
   | Deprioritize
   | UpdateCommitment
   | ReminderTriggered
@@ -1013,6 +1026,38 @@ export function applyCommand(state: DomainState, command: Command): StateTransit
       }
       ensureEscalationState(newState, commitment.id).status = 'none';
       events.push(makeEvent('commitment_reopened', command.now, commitment.id, { from: reopenedFrom, closedAt }));
+      didChange = true;
+      break;
+    }
+
+    case 'Unpostpone': {
+      const commitment = requireCommitment(newState, command.commitmentId);
+      ensureCommitmentStatus(commitment, ['active', 'deferred', 'missed'], command.type);
+      ensureValidDate(command.postponedUntil, 'postponedUntil');
+      if (
+        commitment.currentAckState !== 'postponed' ||
+        !commitment.postponedUntil ||
+        Date.parse(commitment.postponedUntil) !== Date.parse(command.postponedUntil)
+      ) {
+        throw new InvalidStateTransitionError(
+          `${command.type} is not allowed for commitment ${commitment.id}: it is not postponed to that instant`
+        );
+      }
+      commitment.currentAckState = 'aware';
+      commitment.postponedUntil = null;
+      commitment.updatedAt = command.now;
+      // The check-in the postpone planned goes with it. Postpone also cancelled
+      // the item's own reminder; the one still ahead is planned again, and one
+      // whose time went by meanwhile is not fired late (as in Reopen).
+      cancelOpenReminders(newState, commitment.id, command.now);
+      sideEffects.push({ type: 'cancel_reminders', commitmentId: commitment.id });
+      const remindAt = commitment.timeSpec.remindAt;
+      if (remindAt && Date.parse(remindAt) > Date.parse(command.now)) {
+        const reminderId = `rem_${commitment.id}_unpostponed_${Date.parse(command.now)}`;
+        addReminder(newState, commitment.id, { id: reminderId, reminderType: 'check_in', scheduledFor: remindAt, requiresAction: true }, command.now);
+        sideEffects.push({ type: 'schedule_reminder', reminderId, runAt: remindAt });
+      }
+      events.push(makeEvent('commitment_unpostponed', command.now, commitment.id, { postponedUntil: command.postponedUntil }));
       didChange = true;
       break;
     }

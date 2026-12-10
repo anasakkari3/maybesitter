@@ -885,12 +885,28 @@ export async function reopenCommitment(
   return commitment;
 }
 
+/**
+ * «تراجع» on the return card: the postpone to `postponedUntil` is lifted. An
+ * item that is no longer postponed to that instant is refused (409).
+ */
+export async function unpostponeCommitment(
+  id: string,
+  postponedUntil: unknown,
+  now: Date = new Date(),
+  options: CommitmentMutationOptions = {},
+): Promise<Commitment> {
+  await applyCommitmentCommand(id, commandFor(id, 'unpostpone', postponedUntil, now), options, 'Could not unpostpone commitment');
+  const commitment = await getCommitment(id, options);
+  if (!commitment) throw new Error('Commitment not found');
+  return commitment;
+}
+
 /** Deleted (`archived`): no screen reads it again, Details included. */
 export function isDeletedCommitment(commitment: Pick<Commitment, 'status'>): boolean {
   return commitment.status === 'archived';
 }
 
-export type CommitmentActionName = 'complete' | 'postpone' | 'cancel' | 'aware' | 'reopen';
+export type CommitmentActionName = 'complete' | 'postpone' | 'cancel' | 'aware' | 'reopen' | 'unpostpone';
 
 /** The notification's Later default (mobile `DEFAULT_DEFER_MS`), applied to a late-arriving tap. */
 export const LATE_TAP_DEFER_MS = 60 * 60 * 1000;
@@ -931,7 +947,9 @@ export async function applyCommitmentAction(
           ? await dropCommitment(id, now, scope)
           : action === 'reopen'
             ? await reopenCommitment(id, now, scope)
-            : await acknowledgeReminder(id, now, scope);
+            : action === 'unpostpone'
+              ? await unpostponeCommitment(id, input.postponedUntil, now, scope)
+              : await acknowledgeReminder(id, now, scope);
     return { commitment, replayed: false };
   }
 
@@ -974,6 +992,9 @@ function commandFor(
   if (action === 'aware') return { type: 'MarkAware', commitmentId: id, now: now.toISOString(), source: 'reminder' };
   if (action === 'reopen') return { type: 'Reopen', commitmentId: id, now: now.toISOString() };
   let parsed = parseIsoInstant(postponedUntil, 'postponedUntil');
+  // Which postpone to lift, so an instant already behind us is still the right
+  // name for it: an undo delivered late is an undo.
+  if (action === 'unpostpone') return { type: 'Unpostpone', commitmentId: id, postponedUntil: parsed.toISOString(), now: now.toISOString() };
   if (isPastOrNow(parsed, now)) {
     // A Later pressed offline and delivered after its own instant (#200). The
     // person asked for "later", not for nothing: defer from now by the button's
