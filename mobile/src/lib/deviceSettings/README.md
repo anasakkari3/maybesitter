@@ -96,3 +96,8 @@ on the account instead.
   monitoring upgrade notice on this phone: one instant per account. Losing it
   asks the question once more; nothing changes without a tap. The header
   makes the argument.
+
+- **`suggestionsOffer.ts`** (launch, owner decision 2026-12-10) — that this
+  account answered Today's one-time offer to turn the next step back on: one
+  instant per account. Unreadable counts as answered, so nobody is asked
+  twice. The header makes the argument.
