@@ -255,10 +255,18 @@ async function claimStep(uid: string, input: TakeSmallStepInput, now: Date): Pro
     // «Done» wins over a generation in flight: the person has moved on from
     // the step it was about.
     if (input.action === 'done') {
-      return take({ state: 'active', step: null, done: [...base.done, step.title].slice(-SMALL_STEP_DONE_MAX) });
+      const done = [...base.done, step.title].slice(-SMALL_STEP_DONE_MAX);
+      // Enough small steps for one commitment: what is left is the thing
+      // itself, and one commitment does not use up the day's model calls.
+      if (done.length >= SMALL_STEP_DONE_MAX) {
+        tx.set<StoredSmallSteps>(path, { ...base, state: 'no_more', step: null, done, lease: null, updatedAt: now.toISOString() });
+        return { kind: 'answer', answer: answer(null, 'no_more') };
+      }
+      return take({ state: 'active', step: null, done });
     }
     if (step.shrinks >= SMALL_STEP_MAX_SHRINKS) return { kind: 'answer', answer: answer(step, 'smallest') };
     if (!passed(doc?.lease?.until)) return { kind: 'busy', answer: answer(step, 'unavailable') };
+    if (!passed(doc?.cooldownUntil)) return { kind: 'answer', answer: answer(step, 'unavailable') };
     return take({});
   });
 }

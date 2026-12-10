@@ -278,7 +278,11 @@ export async function handleDonePress(data: unknown, deps: WidgetDoneDeps): Prom
     return;
   }
   const said = await deliver(account, session, deps);
-  if (said !== 'notSaved') await deps.silenceReminders(account, press.id);
+  // Only once the server answered for this one: a Done still waiting for a
+  // connection keeps its reminders.
+  if (said !== null && said !== 'notSaved' && !(await isPending(account, press.id))) {
+    await deps.silenceReminders(account, press.id);
+  }
   await deps.redraw();
   if (said !== 'saved') return;
 

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import * as Crypto from 'expo-crypto';
-import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { onlineManager, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { actOnCommitment } from '../../api/endpoints/commitments';
 import { NotFoundError } from '../../api/errors';
 import { invalidateCommitments, useFootballSettings, usePlan, useSavedWeek, useToday, useUid } from '../../api/queries';
@@ -52,6 +52,9 @@ export function useOldAside(): {
   const { refetch } = today;
   const aside = useCallback(() => whileWorking(uid, async () => {
     setTrouble(null);
+    // Offline a read waits for a connection instead of failing, and this would
+    // move things by itself hours later.
+    if (!onlineManager.isOnline()) { setTrouble('aside'); return; }
     // Read again first: the list on screen may be hours old, and something in
     // it may have been given a day on another phone since.
     const fresh = await refetch();

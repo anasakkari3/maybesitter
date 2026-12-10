@@ -325,6 +325,8 @@ describe('not sent yet', () => {
     answer = () => new NetworkError('offline');
     await handleDonePress(press('a'), deps());
     await notSent();
+    // Not done on the server yet, so its reminder still rings.
+    expect(silenced).toEqual([]);
 
     answer = () => null;
     clock += 30 * 60 * 1000;
@@ -338,6 +340,7 @@ describe('not sent yet', () => {
     signedIn = null;
     await handleDonePress(press('a'), deps());
     expect(sent).toEqual([]);
+    expect(silenced).toEqual([]);
     await notSent();
   });
 

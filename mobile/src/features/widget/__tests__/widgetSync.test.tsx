@@ -355,11 +355,13 @@ describe('the widget snapshot in the running app', () => {
     await settled();
     const offered = () => lastWrite().items.map((i: { canComplete: boolean }) => i.canComplete);
     expect(offered()).toEqual([false, false]);
+    await openWidgetSettings();
+    await fireEvent(screen.getByTestId('widget-titles-toggle'), 'valueChange', true);
+    await waitFor(() => expect(offered()).toEqual([true, true]));
+    // The matches are read after the list: the widget hears of them by itself.
     await act(async () => {
       client.setQueryData(queryKeys.football(USER.uid), { fixtures: [{ commitmentId: 'c-today' }] });
     });
-    await openWidgetSettings();
-    await fireEvent(screen.getByTestId('widget-titles-toggle'), 'valueChange', true);
     await waitFor(() => expect(offered()).toEqual([true, false]));
   });
 

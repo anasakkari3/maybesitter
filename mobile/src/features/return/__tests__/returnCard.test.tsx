@@ -7,7 +7,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { AppState, Dimensions, StyleSheet, Text } from 'react-native';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from '../../../state/AppContext';
@@ -261,6 +261,20 @@ describe('«set the old aside»', () => {
     expect(send).not.toHaveBeenCalled();
     expect(said('return-title')).toBe(t.retTitle);
     expect(screen.queryByTestId('return-undo')).toBeNull();
+  });
+
+  it('a phone that knows it is offline says so at once, and nothing moves by itself later', async () => {
+    today = [item('a')];
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('return-aside')).not.toBeNull());
+    try {
+      await act(async () => onlineManager.setOnline(false));
+      await press('return-aside');
+      await waitFor(() => expect(said('return-status')).toBe(t.retAsideTrouble));
+    } finally {
+      await act(async () => onlineManager.setOnline(true));
+    }
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('an undo that did not finish says so and stays', async () => {

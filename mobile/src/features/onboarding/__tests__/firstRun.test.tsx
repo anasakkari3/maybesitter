@@ -262,6 +262,7 @@ describe('what the screen says and asks', () => {
     updateTrust.mockRejectedValueOnce(new NetworkError('no signal'));
     await mount();
     await onScreen();
+    await fireEvent(screen.getByRole('switch'), 'valueChange', true);
     await start();
     await waitFor(() => expect(screen.queryByText(en.obConsentFailed)).not.toBeNull());
     expect(theApp()).toBeNull();
@@ -271,11 +272,34 @@ describe('what the screen says and asks', () => {
     await inApp();
   });
 
+  it('with analytics off, no signal keeps nobody out', async () => {
+    updateTrust.mockRejectedValue(new NetworkError('no signal'));
+    await mount();
+    await onScreen();
+    await start();
+    await inApp();
+    expect(screen.queryByText(en.obConsentFailed)).toBeNull();
+  });
+
+  it('a yes that did not land can be turned back off, and the app opens', async () => {
+    updateTrust.mockRejectedValue(new NetworkError('no signal'));
+    await mount();
+    await onScreen();
+    await fireEvent(screen.getByRole('switch'), 'valueChange', true);
+    await start();
+    await waitFor(() => expect(screen.queryByText(en.obConsentFailed)).not.toBeNull());
+    await fireEvent(screen.getByRole('switch'), 'valueChange', false);
+    expect(screen.queryByText(en.obConsentFailed)).toBeNull();
+    await start();
+    await inApp();
+  });
+
   it('answers one press, not two', async () => {
     let land: () => void = () => {};
     updateTrust.mockReturnValue(new Promise(resolve => { land = () => resolve({} as never); }));
     await mount();
     await onScreen();
+    await fireEvent(screen.getByRole('switch'), 'valueChange', true);
     await start();
     await waitFor(() => expect(screen.queryByLabelText(en.obConsentSaving)).not.toBeNull());
     await fireEvent.press(screen.getByLabelText(en.obConsentSaving));

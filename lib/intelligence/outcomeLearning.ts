@@ -10,6 +10,18 @@ import { resolveMemoryLearning } from '../release/m5bCapabilities';
 const OUTCOME_TYPES = new Set<string>(Object.values(COMMITMENT_OUTCOME_EVENT_TYPES));
 
 /**
+ * A postpone of two weeks or more is «وضع القديم جانبًا» after an absence, or
+ * something put away on purpose: a whole list moved by one press says nothing
+ * about the person's habits, so it is not learned as putting things off.
+ */
+const PUT_AWAY_MS = 13 * 24 * 60 * 60_000;
+export function putAway(event: Pick<DomainEvent, 'type' | 'at' | 'payload'>): boolean {
+  const until = event.payload?.postponedUntil;
+  return event.type === 'commitment_postponed' && typeof until === 'string'
+    && Date.parse(until) - Date.parse(event.at) >= PUT_AWAY_MS;
+}
+
+/**
  * Records only what an action proves: completed, postponed, dropped or
  * deleted (CA2.3: a deletion is remembered and learned, owner decision).
  * Postponing is not proof of failure, and an email is never proof of completion.
@@ -27,7 +39,7 @@ export async function learnFromCommitmentEvents(
   if (!(await personalizationGrowthAllowed(uid, { storage }))) return [];
   const rows = await storage.list<DomainEvent>(userCol(uid, EVENTS), { orderBy: { field: 'at', direction: 'desc' }, limit: 100 });
   const scanned = rows.map(row => row.data).filter(event => event.id && Number.isFinite(Date.parse(event.at)));
-  const considered = scanned.filter(event => OUTCOME_TYPES.has(event.type));
+  const considered = scanned.filter(event => OUTCOME_TYPES.has(event.type) && !putAway(event));
   if (considered.length === 0) return [];
   // What is already recorded, read only as far back as the oldest outcome in
   // this scan: an outcome observation is stamped with its event's time, so

@@ -438,6 +438,19 @@ describe('stopping, and finishing', () => {
     await waitFor(() => expect(reopen).toHaveBeenCalledWith('c-1', 'reopen', expect.anything()));
   });
 
+  it('a card that took another\'s place takes no press for a moment: the second tap never finishes the next thing', async () => {
+    const decide = decisions();
+    await show(response(FIRST));
+    const other = response({ id: 's-9', title: 'Find the form' }, { proposalId: 'p-2' }, { commitmentId: 'c-2', title: 'Renew passport' });
+    await act(async () => { client.setQueriesData({ predicate: (query) => query.queryKey.includes('nextStep') || JSON.stringify(query.queryKey).includes('next') }, other); });
+    await waitFor(() => expect(title()).toBe('Find the form'));
+    await fireEvent.press(screen.getByTestId('next-step-whole-done'));
+    expect(decide).not.toHaveBeenCalled();
+    await settle();
+    await fireEvent.press(screen.getByTestId('next-step-whole-done'));
+    await waitFor(() => expect(decide).toHaveBeenCalledTimes(1));
+  });
+
   it('is not offered when the server does not offer done', async () => {
     await show(response(FIRST, { availableActions: ['accept', 'defer'] }));
     expect(screen.queryByTestId('next-step-whole-done')).toBeNull();

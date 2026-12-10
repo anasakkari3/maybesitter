@@ -19,7 +19,7 @@ import { Btn, Pill, SaidWords, Txt } from '../../ui/primitives';
 import { Tag, TextLink, priorityTagKind } from '../../ui/chrome';
 import { evidencePhrases } from './evidence';
 import { enoughUntil } from './enoughUntil';
-import { useSmallStepFlow } from './useSmallStepFlow';
+import { SWAP_GUARD_MS, useSmallStepFlow } from './useSmallStepFlow';
 import { deferChoices, postponeTo, type PostponePreset } from '../commitments/postpone';
 import type { CommitmentView } from '../commitments/model';
 import { useTimeZone } from '../../i18n/timezone';
@@ -142,6 +142,18 @@ export function NextStepCard({ lookup, onEnough }: {
   const strings = t as unknown as Record<string, string>;
   const started = !!recommendation && startedProposal === recommendation.proposalId;
 
+  // One card replaced by another under the finger takes no press for a moment
+  // either: the second tap of a double tap on one thing's «تمّت» would finish
+  // the thing that came after it. Kept here because `Ready` is remounted.
+  const cardKey = recommendation?.state === 'ready' && recommendation.primaryStep
+    ? `${recommendation.proposalId}:${recommendation.primaryStep.commitmentId}` : null;
+  const drawn = useRef<{ key: string | null; at: number }>({ key: null, at: 0 });
+  useEffect(() => {
+    if (cardKey === null || cardKey === drawn.current.key) return;
+    drawn.current = { key: cardKey, at: drawn.current.key === null ? 0 : Date.now() };
+  }, [cardKey]);
+  const justReplaced = () => Date.now() - drawn.current.at < SWAP_GUARD_MS;
+
   const send = (
     decision: NextStepDecisionKind,
     extra: { editedTitle?: string; deferUntil?: string } = {},
@@ -240,7 +252,7 @@ export function NextStepCard({ lookup, onEnough }: {
             <Ready
               // One card per proposal (CA2.2): its edit draft is the title of
               // the step on screen, never the one before it.
-              key={`${recommendation.proposalId}:${recommendation.primaryStep.commitmentId}`}
+              key={cardKey}
               recommendation={recommendation}
               item={lookup?.get(recommendation.primaryStep.commitmentId) ?? null}
               strings={strings}
@@ -259,6 +271,7 @@ export function NextStepCard({ lookup, onEnough }: {
               onSend={send}
               busy={decide.isPending}
               touching={touching}
+              justReplaced={justReplaced}
               going={goingWith === recommendation.primaryStep.commitmentId}
               onStepStart={() => { setStale(false); setFailed(null); }}
               onStepDone={() => setGoingWith(recommendation.primaryStep?.commitmentId ?? null)}
@@ -359,7 +372,7 @@ function StepLinks({ whole, onSmaller, onWhole }: { whole: boolean; onSmaller: (
 
 function Ready({
   recommendation, item, strings, translateCount, showWhy, onToggleWhy, editing, onEdit, deferring, onDefer, onCloseDefer, more, onMore, started, stale, onSend, busy,
-  touching, going, onStepStart, onStepDone, onStepStale, onStepFailed,
+  touching, justReplaced, going, onStepStart, onStepDone, onStepStale, onStepFailed,
 }: {
   recommendation: NextStepRecommendation;
   item: CommitmentView | null;
@@ -379,6 +392,8 @@ function Ready({
   onSend: (decision: NextStepDecisionKind, extra?: { editedTitle?: string; deferUntil?: string }, sayWhen?: boolean) => void;
   busy: boolean;
   touching: boolean;
+  /** True for a moment after this card took another's place. Read in a press. */
+  justReplaced: () => boolean;
   /** A small step of this commitment was finished on this card. */
   going: boolean;
   onStepStart: () => void;
@@ -485,15 +500,18 @@ function Ready({
     ? translateCount('evidenceEffort', { minutes: Math.round(small.minutes) }) : null;
   const smallLine = small ? (minutes ? `${minutes} · ${fromLine}` : fromLine) : null;
 
-  const answerStep = (action: 'done' | 'smaller') => { if (!flow.justSwapped()) flow.send(action); };
+  const tooSoon = () => justReplaced() || flow.justSwapped();
+  const answerStep = (action: 'done' | 'smaller') => { if (!tooSoon()) flow.send(action); };
   const enough = () => {
-    if (!flow.justSwapped()) onSend('defer', { deferUntil: enoughUntil(new Date(), timezone, item) }, true);
+    if (!tooSoon()) onSend('defer', { deferUntil: enoughUntil(new Date(), timezone, item) }, true);
   };
 
   const run = (decision: NextStepDecisionKind) => {
     if (flow.justSwapped()) return undefined;
+    // These two only open something, which a stray tap cannot harm.
     if (decision === 'edit') return onEdit();
     if (decision === 'defer') return onDefer();
+    if (justReplaced()) return undefined;
     return onSend(decision);
   };
 

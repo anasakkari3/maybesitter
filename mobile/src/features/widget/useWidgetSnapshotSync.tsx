@@ -36,8 +36,7 @@ import { AppState, Platform } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../auth/AuthProvider';
 import { onBeforeSignOut } from '../../auth/beforeSignOut';
-import { queryKeys, useNextStep, useToday, useUpcoming } from '../../api/queries';
-import type { FootballSettingsResponse } from '../../api/schemas/football';
+import { useFootballSettings, useNextStep, useToday, useUpcoming } from '../../api/queries';
 import { formatTime } from '../../i18n/format';
 import { useTimeZone } from '../../i18n/timezone';
 import { useApp } from '../../state/AppContext';
@@ -90,6 +89,8 @@ export function useWidgetSnapshotSync(options: { bridge?: WidgetBridge; now?: ()
   const today = useToday();
   const upcoming = useUpcoming();
   const nextStep = useNextStep();
+  // A match is not ticked off, here or on Today.
+  const matches = useFootballSettings().data?.fixtures;
   const queryClient = useQueryClient();
   const { allowed, resolved } = useWidgetTitlesAllowed(uid);
   const [defaultBridge] = useState(createNativeWidgetBridge);
@@ -112,15 +113,12 @@ export function useWidgetSnapshotSync(options: { bridge?: WidgetBridge; now?: ()
       if (resolved && !allowed) void bridge.clear();
       return;
     }
-    // Read, not subscribed: Today already asks for the matches, and a widget
-    // is not a reason to ask again. A match is not ticked off on Today either.
-    const matches = queryClient.getQueryData<FootballSettingsResponse>(queryKeys.football(uid))?.fixtures ?? [];
     const snapshot = buildSnapshot({
       today: todayItems,
       ...(upcomingItems ? { upcoming: upcomingItems } : {}),
       nextStep: primaryStep,
       titlesAllowed: allowed,
-      notCompletable: new Set(matches.map((match) => match.commitmentId)),
+      notCompletable: new Set((matches ?? []).map((match) => match.commitmentId)),
       // The Android widget acts for this account (Done). The iOS one only opens
       // the app, so its App Group is not told who it is.
       ...(Platform.OS === 'android' ? { account: uid } : {}),
@@ -132,7 +130,7 @@ export function useWidgetSnapshotSync(options: { bridge?: WidgetBridge; now?: ()
       formatTime: (date) => formatTime(date, { locale: lang, timeZone }),
     });
     void bridge.write(JSON.stringify(snapshot));
-  }, [uid, todayItems, upcomingItems, primaryStep, allowed, resolved, lang, themePref, t, timeZone, bridge, backgrounded, queryClient]);
+  }, [uid, todayItems, upcomingItems, primaryStep, matches, allowed, resolved, lang, themePref, t, timeZone, bridge, backgrounded]);
 
   // A Done pressed on the widget while the app is alive in the background: the
   // lists it was finished on are read again, and the snapshot with them.

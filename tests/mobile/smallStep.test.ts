@@ -188,6 +188,17 @@ test('a failed shrink keeps the step that was there', async () => {
   assert.equal((await ensure({ model: silent })).smallStep!.id, first);
 });
 
+test('a shrink that failed is not paid for again until the cooldown has passed', async () => {
+  const at = new Date('2026-12-10T10:00:00.000Z');
+  const first = await firstStep();
+  await act('smaller', first, { ...script(FAILED), now: () => at });
+  const again = await act('smaller', first, { model: silent, now: () => new Date(at.getTime() + 60_000) });
+  assert.equal(again.reason, 'unavailable');
+  assert.equal(again.smallStep!.id, first);
+  const later = await act('smaller', first, { ...script(step('Find chapter one')), now: () => new Date(at.getTime() + SMALL_STEP_COOLDOWN_MS) });
+  assert.equal(later.smallStep!.title, 'Find chapter one');
+});
+
 // ── done ────────────────────────────────────────────────────────
 
 test('done records the step, brings the next, and never completes the commitment', async () => {
@@ -216,15 +227,19 @@ test('done is kept when the model fails: the next ensure asks for the one after 
   assert.deepEqual(later.requests[0]!.doneTitles, ['Open chapter one']);
 });
 
-test('the newest ten done steps are remembered, and a new step may be shrunk again', async () => {
-  let id = await firstStep('Step number zero');
-  for (let index = 1; index <= 12; index += 1) {
-    id = (await act('done', id, script(step(`Step number ${index}`)))).smallStep!.id;
+test('after ten done steps there are no more, the model is not asked, and the commitment is still open', async () => {
+  let id = await firstStep('Step number 1');
+  for (let index = 2; index <= 10; index += 1) {
+    const answer = await act('done', id, script(step(`Step number ${index}`)));
+    id = answer.smallStep!.id;
+    assert.equal((await stored())!.step!.shrinks, 0);
   }
+  assert.deepEqual(await act('done', id, { model: silent }), { success: true, smallStep: null, reason: 'no_more' });
+  assert.deepEqual(await ensure({ model: silent }), { success: true, smallStep: null, reason: 'no_more' });
   const doc = (await stored())!;
   assert.equal(doc.done.length, 10);
-  assert.equal(doc.done[9], 'Step number 11');
-  assert.equal(doc.step!.shrinks, 0);
+  assert.equal(doc.done[9], 'Step number 10');
+  assert.equal(await status(), 'active');
 });
 
 // ── stale, changed, closed ──────────────────────────────────────

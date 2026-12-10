@@ -12,6 +12,7 @@ import { ServerToggle } from '../settings/ServerToggle';
 import { AvailabilityBadge } from '../../ui/product';
 import { monitorTitleFor } from '../product/WatcherScreens';
 import { useBackgroundActivity, useSetBackgroundActivityPaused } from '../product/useWatchers';
+import { SuggestionsOffer } from '../today/SuggestionsOffer';
 import { IntelligencePanel } from '../goals/IntelligencePanel';
 import { useIntelligenceDecided } from '../../api/queries';
 import { AvoidKeyboard } from '../../ui/keyboard';
@@ -98,6 +99,9 @@ export function WatchingScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?
             {mixed ? <TextLink label={t.icsFeedsTitle} testID="watching-held-open-ics" onPress={() => actions.go('calendarFeeds')} /> : null}
           </View>
         ) : null}
+
+        {/* Nothing from a watch or from email without a yes; a new account was never asked for one. */}
+        <SuggestionsOffer ask="never" />
 
         <IntelligencePanel
           autoGenerate

@@ -26,8 +26,16 @@ import { useAnnounceOnIos } from '../../ui/announce';
  * Settings (`TrustScreen`). Yes is the Settings switch's own write: the same
  * endpoint, the same version the server named, and nothing is drawn as on
  * until the server has said so.
+ *
+ * ── `ask="never"`, on «يتابع لك» ─────────────────────────────────
+ *
+ * Today's step needs no answer, but what comes from a watch or from email
+ * does: the server suggests nothing from either without a recorded yes. The
+ * first run no longer asks for it, so it is asked here, where those
+ * suggestions are shown — otherwise somebody who connects email or adds a
+ * watch gets silence, and nothing says why.
  */
-export function SuggestionsOffer() {
+export function SuggestionsOffer({ ask = 'declined' }: { ask?: 'declined' | 'never' }) {
   const { t, lang, actions } = useApp();
   const p = useReferencePalette();
   const uid = useOptionalAuth()?.user?.uid ?? '';
@@ -41,16 +49,17 @@ export function SuggestionsOffer() {
   const sending = useRef(false);
   useAnnounceOnIos(failure ? t[failure] : null);
 
-  const declined = consents.data?.recommendations.asked === true && consents.data.recommendations.state === 'declined';
+  const answer = consents.data?.recommendations;
+  const asking = answer !== undefined && answer.state === 'declined' && answer.asked === (ask === 'declined');
   useEffect(() => {
-    if (!uid || !declined) return undefined;
+    if (!uid || !asking) return undefined;
     let gone = false;
     void loadSuggestionsOfferAnswered(uid).then((answered) => { if (!gone) setUnanswered(answered ? null : uid); });
     return () => { gone = true; };
-  }, [uid, declined]);
+  }, [uid, asking]);
 
   const version = consents.data?.currentVersions?.recommendations;
-  if (!declined || !version || unanswered !== uid || !uid) return null;
+  if (!asking || !version || unanswered !== uid || !uid) return null;
 
   const no = () => {
     if (sending.current) return;
@@ -73,15 +82,15 @@ export function SuggestionsOffer() {
     }).finally(() => { sending.current = false; });
   };
 
-  const answer = stacked ? { alignSelf: 'stretch' as const } : { flexGrow: 1, flexBasis: 140 };
+  const button = stacked ? { alignSelf: 'stretch' as const } : { flexGrow: 1, flexBasis: 140 };
   return (
     <ReferenceCard testID="today-suggestions-offer" style={{ gap: 10 }}>
-      <Txt role="section" size={17} weight={600}>{t.todayOfferTitle}</Txt>
-      <Txt size={14} color={p.mu} lh={1.5}>{isolateLatinRuns(t.todayOfferBody)}</Txt>
+      <Txt role="section" size={17} weight={600}>{ask === 'never' ? t.watchOfferTitle : t.todayOfferTitle}</Txt>
+      <Txt size={14} color={p.mu} lh={1.5}>{isolateLatinRuns(ask === 'never' ? t.watchOfferBody : t.todayOfferBody)}</Txt>
       <LiveRegion>{failure ? <Txt size={13} color={p.wm} testID="today-suggestions-offer-failed">{t[failure]}</Txt> : null}</LiveRegion>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Pill testID="today-suggestions-offer-on" label={t.todayOfferOn} size={15} pad={12} disabled={turnOn.isPending} onPress={yes} style={answer} kind="outline" />
-        <Pill testID="today-suggestions-offer-no" label={t.todayOfferNo} size={15} pad={12} disabled={turnOn.isPending} onPress={no} style={answer} kind="outline" />
+        <Pill testID="today-suggestions-offer-on" label={t.todayOfferOn} size={15} pad={12} disabled={turnOn.isPending} onPress={yes} style={button} kind="outline" />
+        <Pill testID="today-suggestions-offer-no" label={t.todayOfferNo} size={15} pad={12} disabled={turnOn.isPending} onPress={no} style={button} kind="outline" />
       </View>
     </ReferenceCard>
   );

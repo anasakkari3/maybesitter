@@ -28,12 +28,14 @@ import { OnboardingChrome } from './OnboardingChrome';
  * recorded: the question was not asked, so the account must not say it was
  * answered. The line in the card says what happens and where to stop it.
  *
- * ── Start waits for the one answer it records ────────────────────
+ * ── Start waits only for a yes ───────────────────────────────────
  *
- * Analytics, on or off, is written before the screen leaves: a person who
+ * Analytics turned on is written before the screen leaves: a person who
  * turned it on must not be told it was when the write never landed. On a
  * failure nothing moves, the footer says nothing changed, and the button
- * becomes Retry.
+ * becomes Retry — or the switch goes back off. Left off, it is what the
+ * account already says, so it is sent and nothing waits for it: no signal
+ * must not keep anybody out of the app over a switch they did not touch.
  */
 export function FirstRunStep({ onFinished }: { onFinished: () => void }) {
   const { t, p } = useApp();
@@ -54,13 +56,18 @@ export function FirstRunStep({ onFinished }: { onFinished: () => void }) {
     if (saving) return;
     setSaving(true);
     setFailed(false);
-    try {
-      await trustAction.mutateAsync({ type: 'set_analytics_consent', granted: analytics });
-    } catch (error) {
-      markErrorShown(error);
-      setSaving(false);
-      setFailed(true);
-      return;
+    const answer = trustAction.mutateAsync({ type: 'set_analytics_consent', granted: analytics });
+    if (analytics) {
+      try {
+        await answer;
+      } catch (error) {
+        markErrorShown(error);
+        setSaving(false);
+        setFailed(true);
+        return;
+      }
+    } else {
+      void answer.catch(markErrorShown);
     }
     replayEvent('onboarding_completed');
     // Fire-and-forget, and only with the grant just recorded (QA CA1.1).
@@ -100,7 +107,7 @@ export function FirstRunStep({ onFinished }: { onFinished: () => void }) {
             accessibilityRole="switch"
             accessibilityLabel={t.obAnalyticsTitle}
             value={analytics}
-            onValueChange={setAnalytics}
+            onValueChange={(on) => { setAnalytics(on); setFailed(false); }}
             disabled={saving}
             trackColor={{ false: p.ln, true: p.ac }}
           />

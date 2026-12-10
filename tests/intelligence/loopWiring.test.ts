@@ -157,6 +157,17 @@ test('completed, postponed and dropped become outcome evidence as they happen, w
   } finally { h.restore(); }
 });
 
+test('an old list put away after an absence is not learned as putting things off', async () => {
+  const h = begin();
+  try {
+    await grantPersonalization(h.storage);
+    await seedCommitment(ID_MOVED, 'Renew the passport');
+    const away = new Date(Date.now() + 14 * 24 * 3_600_000).toISOString();
+    assert.equal((await act(ID_MOVED, 'postpone', { postponedUntil: away })).status, 200);
+    assert.deepEqual(await outcomes(h.storage), []);
+  } finally { h.restore(); }
+});
+
 test('CA2.3 owner decision: a deletion is learned as its own outcome, not a drop', async () => {
   const h = begin();
   try {
