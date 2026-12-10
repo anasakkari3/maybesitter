@@ -70,6 +70,35 @@ export interface NextStepExplanationContract {
   sensitiveInferenceUsed: false;
 }
 
+/** One small, concrete action towards a commitment. Never a commitment itself. */
+export interface SmallStepContract {
+  /** Changes with every new step, so a tap on an old card is a 409. */
+  id: string;
+  title: string;
+  minutes?: number;
+}
+
+export type SmallStepAction = 'ensure' | 'smaller' | 'done';
+
+/** Why there is no (new) small step. Null when there is one and nothing to add. */
+export type SmallStepReason =
+  /** The commitment is one small action as it stands. */
+  | 'already_small'
+  /** Not an ordinary open task: an event, or not open any more. */
+  | 'not_eligible'
+  /** The model could not answer. The card shows what it showed before. */
+  | 'unavailable'
+  /** It cannot be made smaller; the same step comes back. */
+  | 'smallest'
+  /** Every sensible small step is done; only the commitment itself is left. */
+  | 'no_more';
+
+export interface SmallStepAnswerContract {
+  success: true;
+  smallStep: SmallStepContract | null;
+  reason: SmallStepReason | null;
+}
+
 export interface NextStepRecommendationContract {
   version: typeof NEXT_STEP_CONTRACT_VERSION;
   proposalId: string;
@@ -85,6 +114,16 @@ export interface NextStepRecommendationContract {
      * offered, because they would complete or rename the event itself.
      */
     purpose?: 'prepare';
+    /**
+     * The small first action for this commitment (launch 2026-12-10).
+     *
+     * An object when one is stored and current; `null` when the server knows
+     * none applies (the commitment is already small, nothing sensible is left,
+     * or it is an event or a preparation); **absent** when none has been
+     * generated yet, which is the client's cue to ask
+     * (`POST …/next-step/small-step`). This read never calls the model.
+     */
+    smallStep?: SmallStepContract | null;
   } | null;
   explanation: NextStepExplanationContract | null;
   availableActions: NextStepDecision[];

@@ -166,7 +166,7 @@ export function goalStepIdFor(source: 'model' | 'template', title: string): stri
 }
 
 /** Leading bullets, numbering and quote marks a model likes to add. */
-function cleanTitle(raw: string): string {
+export function cleanTitle(raw: string): string {
   return raw
     .normalize('NFC')
     .replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, ' ')
@@ -185,6 +185,11 @@ const UNSAFE = [
   /BEGIN_UNTRUSTED|END_UNTRUSTED|system prompt|ignore (all |the )?(previous|above)/i,
   /[<>{}[\]`\\]/,
 ];
+
+/** True when a title carries a link, an address, a long number or prompt text. */
+export function unsafeTitle(title: string): boolean {
+  return UNSAFE.some((pattern) => pattern.test(title));
+}
 
 /*
  * ── No dates in a title (CL3 round 2, review I-2) ────────────────
@@ -260,6 +265,12 @@ const GENERIC_KEYS: ReadonlySet<string> = new Set([
   'להתחיל', 'תתחיל', 'לתכנן', 'לעבוד על המטרה', 'להישאר ממוקד', 'להתמיד', 'לא לוותר',
 ]);
 
+/** One bare word, or encouragement with nothing to do in it. */
+export function genericTitle(title: string): boolean {
+  const key = goalStepKeyOf(title);
+  return key.split(' ').length < 2 || GENERIC_KEYS.has(key);
+}
+
 /**
  * Whether an Arabic step reads as spoken dialect rather than simplified MSA:
  * the same markers the app's own copy is held to (`lib/i18n/arabicRegister`).
@@ -332,10 +343,10 @@ export function validateGoalStepDraft(
     const title = cleanTitle(rawTitle);
     const length = Array.from(title).length;
     if (length < GOAL_STEP_TITLE_MIN || length > GOAL_STEP_TITLE_MAX) { drop('length'); continue; }
-    if (UNSAFE.some((pattern) => pattern.test(title))) { drop('unsafe'); continue; }
+    if (unsafeTitle(title)) { drop('unsafe'); continue; }
     if (!scriptFits(title, context.language)) { drop('language'); continue; }
     const key = goalStepKeyOf(title);
-    if (key.split(' ').length < 2 || GENERIC_KEYS.has(key)) { drop('generic'); continue; }
+    if (genericTitle(title)) { drop('generic'); continue; }
     // The goal restated is not a step towards it.
     if (key === goalKey) { drop('restates_goal'); continue; }
     if (namesADate(title)) { drop('dated'); continue; }

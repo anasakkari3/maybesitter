@@ -56,6 +56,16 @@ export const EXTERNAL_TASK_ACTION_RECEIPTS = 'externalTaskActionReceipts';
  * starts meaning something to the other.
  */
 export const NEXT_STEP_DECISIONS = 'nextStepDecisions';
+/**
+ * The small first action for a commitment (launch 2026-12-10),
+ * `users/{uid}/smallSteps/{commitmentId}`: the step now on the card, the ones
+ * done so far (at most ten), how often it was made smaller, and the
+ * commitment's title when it was written — a changed title makes the document
+ * worth nothing. A model's wording of one of the person's own tasks, so the
+ * transaction that closes the commitment removes it
+ * (`lib/services/mobile/smallStepStore.ts`).
+ */
+export const SMALL_STEPS = 'smallSteps';
 export const AUDIT_EVENTS = 'auditEvents';
 
 /**
@@ -646,6 +656,7 @@ export const USER_SCOPED_COLLECTIONS = [
   RESCHEDULE_PROPOSALS,
   EXTERNAL_TASK_ACTION_RECEIPTS,
   NEXT_STEP_DECISIONS,
+  SMALL_STEPS,
   AUDIT_EVENTS,
   ACTION_GATEWAY_AUDIT_EVENTS,
   MEMORY,
