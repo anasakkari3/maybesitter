@@ -384,7 +384,7 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
               <View style={{ gap: 2, paddingHorizontal: 4, paddingTop: 10, alignItems: 'flex-start' }}>
                 <Txt role="section" size={stacked ? 16 : 17} weight={700} color={p.tx} testID="today-rest-title">{t.todayRestTitle}</Txt>
                 <Txt size={13} color={p.mu} testID="today-count">
-                  {progress ? tr('todayProgressCompact', progress) : tr('todayCountOpen', { n: model.openTotal })}
+                  {progress ? tr('todayProgressCompact', progress) : tr('todayCountOpen', { n: model.openInGroups })}
                 </Txt>
               </View>
 

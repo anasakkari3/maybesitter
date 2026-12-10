@@ -67,7 +67,8 @@ function Body({ visit, working, onSeeStep }: { visit: ReturnVisit; working: bool
         {status ? <Txt size={14} color={p.tx} lh={1.6} testID="return-status">{status}</Txt> : null}
       </LiveRegion>
       <View style={{ gap: 8 }}>
-        <CardButton primary testID="return-see-step" label={t.retSeeStep} disabled={working} onPress={onSeeStep} />
+        {/* Quiet: the step's own card is right below, and its «البدء بها» is the one accent. */}
+        <CardButton testID="return-see-step" label={t.retSeeStep} disabled={working} onPress={onSeeStep} />
         {canAside ? (
           <CardButton testID="return-aside" label={done ? t.errorsRetry : t.retAside} hint={done ? undefined : t.retAsideNote} disabled={working} onPress={() => { void aside(); }} />
         ) : null}
@@ -83,8 +84,8 @@ function Body({ visit, working, onSeeStep }: { visit: ReturnVisit; working: bool
   );
 }
 
-function CardButton({ testID, label, hint, onPress, primary = false, disabled = false }: {
-  testID: string; label: string; hint?: string | undefined; onPress: () => void; primary?: boolean; disabled?: boolean;
+function CardButton({ testID, label, hint, onPress, disabled = false }: {
+  testID: string; label: string; hint?: string | undefined; onPress: () => void; disabled?: boolean;
 }) {
   const p = useReferencePalette();
   const roomy = useLayoutMode() !== 'normal';
@@ -98,11 +99,11 @@ function CardButton({ testID, label, hint, onPress, primary = false, disabled = 
       onPress={disabled ? undefined : onPress}
       style={{
         minHeight: 48, paddingVertical: roomy ? 14 : 10, paddingHorizontal: 18, borderRadius: roomy ? 24 : 999,
-        borderWidth: 1, borderColor: primary ? p.ac : p.ln, backgroundColor: primary ? p.ac : p.sf2,
+        borderWidth: 1, borderColor: p.ln, backgroundColor: p.sf2,
         alignItems: 'center', justifyContent: 'center',
       }}
     >
-      <Txt size={15} weight={600} align="center" color={primary ? p.onAccent : p.tx}>{label}</Txt>
+      <Txt size={15} weight={600} align="center" color={p.tx}>{label}</Txt>
     </Btn>
   );
 }

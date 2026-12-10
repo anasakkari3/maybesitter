@@ -347,9 +347,9 @@ describe('finished items', () => {
     expect(screen.queryByTestId('today-finished-done')).toBeNull();
   });
 
-  it('do not count towards the open total', async () => {
-    await show([item({ id: 'done', status: 'completed' }), withPriority('live', 'normal')]);
-    expect(screen.getByTestId('today-count').props.children).toContain('1');
+  it('do not count towards the open total, and neither does the step already on top', async () => {
+    await show([item({ id: 'done', status: 'completed' }), withPriority('top', 'high'), withPriority('b', 'normal'), withPriority('c', 'low')]);
+    expect(screen.getByTestId('today-count').props.children).toContain('2');
   });
 });
 
