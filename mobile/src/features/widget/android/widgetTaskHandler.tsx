@@ -8,15 +8,34 @@
  * the current time, which is how an expired snapshot becomes "stale" on the
  * 30-minute `updatePeriodMillis` tick without the app running.
  *
- * It never fetches. #203: "The widget never makes network calls."
+ * It never fetches. #203: "The widget never makes network calls." The one thing
+ * that leaves it is a Done the person pressed on it (launch10,
+ * `widgetDone.ts`): sent after its undo, or on a later half-hourly tick when
+ * there was no signal then. Nothing is ever read back into the widget.
  */
 import React from 'react';
-import type { WidgetTaskHandlerProps } from 'react-native-android-widget';
+import { PixelRatio } from 'react-native';
+import {
+  getWidgetInfo,
+  requestWidgetUpdateById,
+  type WidgetInfo,
+  type WidgetTaskHandlerProps,
+} from 'react-native-android-widget';
 import { loadAndroidWidgetSnapshot } from '../../../lib/deviceSettings/widget';
 import { loadLanguagePref, resolveLanguage } from '../../../i18n/language';
 import { isRtl } from '../../../i18n/locale';
 import { strings } from '../../../i18n/strings';
-import { parseSnapshot, type WidgetLabels } from '../snapshot';
+import type { WidgetLabels } from '../snapshot';
+import {
+  WIDGET_DONE_ACTION,
+  WIDGET_UNDO_ACTION,
+  flushWaitingDone,
+  handleDonePress,
+  handleUndoPress,
+  loadWidgetState,
+  type WidgetDoneDeps,
+} from '../widgetDone';
+import { widgetDoneDeps } from '../widgetDoneEffects';
 import { widgetLabelsFor } from '../labels';
 import { ANDROID_WIDGET_NAME, NextStepWidget } from './NextStepWidget';
 
@@ -37,27 +56,67 @@ export const defaultWidgetTaskDeps: WidgetTaskDeps = {
   fallback: defaultFallback,
 };
 
-export async function renderNextStepWidget(deps: WidgetTaskDeps = defaultWidgetTaskDeps) {
+export async function renderNextStepWidget(
+  deps: WidgetTaskDeps = defaultWidgetTaskDeps,
+  info?: Pick<WidgetInfo, 'width' | 'height'>,
+) {
   const [raw, fallback] = await Promise.all([deps.loadSnapshot(), deps.fallback()]);
-  const snapshot = parseSnapshot(raw);
   const now = deps.now();
+  const { snapshot, done } = await loadWidgetState(raw, now);
+  const size = info ? { width: info.width, height: info.height, fontScale: PixelRatio.getFontScale() } : null;
+  const props = { snapshot, now, fallback, done, size };
   return {
-    light: <NextStepWidget snapshot={snapshot} now={now} scheme="light" fallback={fallback} />,
-    dark: <NextStepWidget snapshot={snapshot} now={now} scheme="dark" fallback={fallback} />,
+    light: <NextStepWidget {...props} scheme="light" />,
+    dark: <NextStepWidget {...props} scheme="dark" />,
   };
 }
 
-export function createWidgetTaskHandler(deps: WidgetTaskDeps = defaultWidgetTaskDeps) {
+/**
+ * Draws the pressed widget, then any other one placed: each would otherwise
+ * keep a Done for something already finished. Never throws.
+ */
+async function redrawAll(deps: WidgetTaskDeps, props: WidgetTaskHandlerProps): Promise<void> {
+  try {
+    props.renderWidget(await renderNextStepWidget(deps, props.widgetInfo));
+    const placed = await getWidgetInfo(ANDROID_WIDGET_NAME);
+    await Promise.all(placed
+      .filter((other) => other.widgetId !== props.widgetInfo.widgetId)
+      .map((other) => requestWidgetUpdateById({
+        widgetName: ANDROID_WIDGET_NAME,
+        widgetId: other.widgetId,
+        renderWidget: (info) => renderNextStepWidget(deps, info),
+      })));
+  } catch {
+    // A widget that cannot be drawn is not a reason to lose the press.
+  }
+}
+
+export function createWidgetTaskHandler(
+  deps: WidgetTaskDeps = defaultWidgetTaskDeps,
+  doneDeps: (redraw: () => Promise<void>) => WidgetDoneDeps = widgetDoneDeps,
+) {
   return async function widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<void> {
     if (props.widgetInfo.widgetName !== ANDROID_WIDGET_NAME) return;
+    const redraw = () => redrawAll(deps, props);
     switch (props.widgetAction) {
       case 'WIDGET_ADDED':
-      case 'WIDGET_UPDATE':
       case 'WIDGET_RESIZED':
-        props.renderWidget(await renderNextStepWidget(deps));
+        props.renderWidget(await renderNextStepWidget(deps, props.widgetInfo));
         break;
-      // Clicks are `OPEN_URI`, which the library handles natively without
-      // waking this task; deletion leaves nothing of the widget's own to clean.
+      case 'WIDGET_UPDATE':
+        props.renderWidget(await renderNextStepWidget(deps, props.widgetInfo));
+        if (await flushWaitingDone(doneDeps(redraw)).catch(() => false)) await redraw();
+        break;
+      // Links are `OPEN_URI`, which the library opens natively without waking
+      // this task; only Done and its undo arrive here.
+      case 'WIDGET_CLICK':
+        if (props.clickAction === WIDGET_DONE_ACTION) {
+          await handleDonePress(props.clickActionData, doneDeps(redraw)).catch(redraw);
+        } else if (props.clickAction === WIDGET_UNDO_ACTION) {
+          await handleUndoPress(props.clickActionData, doneDeps(redraw)).catch(redraw);
+        }
+        break;
+      // Deletion leaves nothing of the widget's own to clean.
       default:
         break;
     }

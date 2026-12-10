@@ -2373,5 +2373,14 @@
   "goalDeleteKeepHabits": "מחיקה והשארת ההרגלים",
   "goalDeadline": "מועד אחרון: {date}",
   "goalDeleteLoading": "בודקים מה קשור למטרה…",
-  "goalDeleteLoadFailed": "לא הצלחנו לבדוק מה קשור למטרה. שום דבר לא נמחק."
+  "goalDeleteLoadFailed": "לא הצלחנו לבדוק מה קשור למטרה. שום דבר לא נמחק.",
+  "widDone": "בוצע במלואו",
+  "widDoneA11y": "לסמן את ״{title}״ כבוצע במלואו",
+  "widSaving": "שומר…",
+  "widSaved": "בוצע, ונשמר.",
+  "widQueued": "רק בטלפון הזה. עדיין לא נשמר בחשבון שלך.",
+  "widChanged": "זה כבר השתנה. אפשר לפתוח את MaybeSitter כדי לראות.",
+  "widNotSaved": "לא הצלחנו לשמור. אפשר לפתוח את MaybeSitter ולנסות שם.",
+  "widMore": "אפשר לפתוח את MaybeSitter כדי לראות מה הלאה.",
+  "widDoneHint": "כשהכותרות מוצגות, אפשר לסיים את הפריט הראשון ישירות מהווידג׳ט."
 }

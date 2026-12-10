@@ -11,7 +11,7 @@
  * answer lives on the phone — see `lib/deviceSettings/widget.ts` for why.
  */
 import React from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { useApp } from '../../state/AppContext';
 import { useAuth } from '../../auth/AuthProvider';
 import { useNextStep, useToday, useUpcoming } from '../../api/queries';
@@ -65,6 +65,7 @@ export function WidgetSettingsScreen({ onBack }: { onBack: () => void }) {
             onChange={setAllowed}
           />
         </Card>
+        {Platform.OS === 'android' ? <Txt testID="widget-done-hint" size={13} color={p.mu}>{t.widDoneHint}</Txt> : null}
         <Txt size={13} color={p.mu}>{t.widgetPreviewHeading}</Txt>
         <Card testID="widget-preview" style={{ gap: 10 }}>
           <Txt size={13} color={p.mu}>{t.widgetNextStep}</Txt>
