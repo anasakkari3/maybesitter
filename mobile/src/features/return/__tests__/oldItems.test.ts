@@ -78,6 +78,12 @@ describe('oldItems', () => {
     expect(isOld(item(), { placements: placed('2026-12-08') })).toBe(true);
   });
 
+  it('leaves what is written in the phone calendar: putting it off would move that event too', () => {
+    const link = { writerId: 'w', calendarId: 'c', eventId: 'e', contentHash: 'h', writtenAt: '2026-11-01T08:00:00.000Z' };
+    expect(oldItems([item({ deviceCalendarLink: { ...link, state: 'linked' } })], ctx())).toEqual([]);
+    expect(oldItems([item({ deviceCalendarLink: { ...link, state: 'detached' } })], ctx())).toHaveLength(1);
+  });
+
   it('leaves a match', () => {
     expect(isOld(item(), { keep: new Set(['c']) })).toBe(false);
   });

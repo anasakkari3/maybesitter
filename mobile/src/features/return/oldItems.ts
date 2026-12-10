@@ -38,6 +38,8 @@ export function oldItems(items: readonly Commitment[], ctx: OldItemsContext): Co
 
 function isOld(item: Commitment, { now, timeZone, placements, keep }: OldItemsContext): boolean {
   if (!OPEN.has(item.status) || keep.has(item.id) || item.locationTrigger) return false;
+  // Postponing it would move the event in the person's own calendar too.
+  if (item.deviceCalendarLink?.state === 'linked') return false;
   if (isEventView(toViewModel(item, now.toISOString()))) return false;
 
   const placed = placements.get(item.id);
