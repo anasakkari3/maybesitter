@@ -28,6 +28,9 @@
  * is exactly what `buildSnapshot` produced — so with the default setting it
  * holds no commitment title at all — and it is deleted on sign-out.
  *
+ * Since the Done button (launch10) it also names the account it was written
+ * for, and which of its items were finished from the widget.
+ *
  * iOS does not use this: its snapshot goes to the App Group through
  * `@bacons/apple-targets`' `ExtensionStorage`, because the widget extension is
  * a separate process that cannot read this app's AsyncStorage.
@@ -36,6 +39,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const TITLES_KEY_PREFIX = 'widget.showTitles.v1.';
 export const ANDROID_WIDGET_SNAPSHOT_KEY = 'widget.androidSnapshot.v1';
+export const ANDROID_WIDGET_NOTE_KEY = 'widget.androidDoneNote.v1';
 
 const memory = new Map<string, boolean>();
 const listeners = new Set<(uid: string, allowed: boolean) => void>();
@@ -95,7 +99,20 @@ export function resetWidgetSettingsForTests(): void {
   listeners.clear();
 }
 
-export async function saveAndroidWidgetSnapshot(json: string | null): Promise<void> {
+/*
+ * One snapshot writer at a time. The app replaces the snapshot; the widget's
+ * Done button marks an item in the one that is there (load, change, save).
+ * Interleaved, the second could write back a snapshot the app had just
+ * redacted or cleared at sign-out — the titles with it.
+ */
+let snapshotChain: Promise<unknown> = Promise.resolve();
+function snapshotSerial<T>(work: () => Promise<T>): Promise<T> {
+  const next = snapshotChain.then(work, work);
+  snapshotChain = next.catch(() => undefined);
+  return next;
+}
+
+async function writeSnapshot(json: string | null): Promise<void> {
   try {
     if (json === null) await AsyncStorage.removeItem(ANDROID_WIDGET_SNAPSHOT_KEY);
     else await AsyncStorage.setItem(ANDROID_WIDGET_SNAPSHOT_KEY, json);
@@ -105,9 +122,56 @@ export async function saveAndroidWidgetSnapshot(json: string | null): Promise<vo
   }
 }
 
+export function saveAndroidWidgetSnapshot(json: string | null): Promise<void> {
+  return snapshotSerial(async () => {
+    await writeSnapshot(json);
+    if (json === null) await saveWidgetDoneNote(null);
+  });
+}
+
+/** Rewrites the stored snapshot from itself. `change` answers null to leave it alone. */
+export function updateAndroidWidgetSnapshot(change: (json: string) => string | null): Promise<void> {
+  return snapshotSerial(async () => {
+    const stored = await loadAndroidWidgetSnapshot();
+    const next = stored === null ? null : change(stored);
+    if (next !== null) await writeSnapshot(next);
+  });
+}
+
 export async function loadAndroidWidgetSnapshot(): Promise<string | null> {
   try {
     return await AsyncStorage.getItem(ANDROID_WIDGET_SNAPSHOT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What came of the last Done pressed on the widget, for the line it shows a
+ * moment (launch10). A word, an account and an instant; never a title.
+ */
+export type WidgetDoneNoteKind = 'saved' | 'changed' | 'notSaved';
+export type WidgetDoneNote = { readonly account: string; readonly kind: WidgetDoneNoteKind; readonly at: number };
+
+const NOTE_KINDS: readonly unknown[] = ['saved', 'changed', 'notSaved'];
+
+export async function saveWidgetDoneNote(note: WidgetDoneNote | null): Promise<void> {
+  try {
+    if (note === null) await AsyncStorage.removeItem(ANDROID_WIDGET_NOTE_KEY);
+    else await AsyncStorage.setItem(ANDROID_WIDGET_NOTE_KEY, JSON.stringify(note));
+  } catch {
+    // Only a passing line on the widget.
+  }
+}
+
+export async function loadWidgetDoneNote(): Promise<WidgetDoneNote | null> {
+  try {
+    const value: unknown = JSON.parse((await AsyncStorage.getItem(ANDROID_WIDGET_NOTE_KEY)) ?? 'null');
+    if (!value || typeof value !== 'object') return null;
+    const { account, kind, at } = value as Record<string, unknown>;
+    return typeof account === 'string' && typeof at === 'number' && NOTE_KINDS.includes(kind)
+      ? { account, kind: kind as WidgetDoneNoteKind, at }
+      : null;
   } catch {
     return null;
   }

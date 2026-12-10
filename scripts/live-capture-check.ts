@@ -30,8 +30,8 @@
  */
 process.env.MAYBESITTER_STORAGE_BACKEND ??= 'memory';
 process.env.MAYBESITTER_LLM_PROVIDER ??= 'gemini';
-process.env.MAYBESITTER_LLM_MODEL ??= 'gemini-2.5-flash';
-process.env.MAYBESITTER_VERTEX_LOCATION ??= 'europe-west1';
+process.env.MAYBESITTER_LLM_MODEL ??= 'gemini-3.5-flash-lite';
+process.env.MAYBESITTER_VERTEX_LOCATION ??= 'eu';
 process.env.MAYBESITTER_GCP_PROJECT ??= 'maybesitter-app';
 
 const ENABLED = process.env.MAYBESITTER_LIVE_CAPTURE_CHECK === '1';

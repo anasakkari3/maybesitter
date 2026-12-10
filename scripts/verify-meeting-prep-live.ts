@@ -2,8 +2,8 @@
  * «حضّرني» against the real model (closure lane CL5a). Opt-in, paid, local.
  *
  *   MAYBESITTER_LIVE_MEETING_PREP=1 MAYBESITTER_LLM_PROVIDER=gemini \
- *   MAYBESITTER_GCP_PROJECT=maybesitter-app MAYBESITTER_VERTEX_LOCATION=europe-west1 \
- *   MAYBESITTER_LLM_MODEL=gemini-2.5-flash \
+ *   MAYBESITTER_GCP_PROJECT=maybesitter-app MAYBESITTER_VERTEX_LOCATION=eu \
+ *   MAYBESITTER_LLM_MODEL=gemini-3.5-flash-lite \
  *   node --no-warnings --loader ./scripts/ts-resolver.mjs scripts/verify-meeting-prep-live.ts ["<notes>"]
  *
  * Application Default Credentials, in-memory storage, one throwaway uid. The

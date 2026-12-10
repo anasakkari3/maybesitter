@@ -41,6 +41,12 @@ export type AppState = {
   captureInput: CaptureInputMode;
   /** The page the chat was opened from (M3b): «ضيف هدف», «ضيف عادة», «احكي فكرة»; null otherwise. */
   captureEntry: CaptureEntry | null;
+  /**
+   * The capture chat is open straight after the first screen (2026-12): it
+   * opens on tasks, with three real-life examples, and a save points at the
+   * next step. Derived away (`withNav`) the first time the chat is closed.
+   */
+  firstRun: boolean;
   sheet: Sheet;
   /** The meeting the «حضّرني» sheet is open for (CL5a). Set with the sheet, and only read by it. */
   meetingPrep: MeetingPrepTarget | null;
@@ -81,12 +87,12 @@ function onToday(screen: Screen): Partial<AppState> | undefined {
 /** Recompute the derived fields from the history. Every nav change goes through here. */
 function withNav(st: AppState, next: nav.Nav): AppState {
   const d = nav.derive(next);
-  return { ...st, nav: next, screen: d.screen, detailId: d.detailId, planDate: d.planDate, goalId: d.goalId, startPlan: d.startPlan, memoryFocusId: d.memoryFocusId, taskResumed: d.taskResumed, showTabs: d.showTabs };
+  return { ...st, nav: next, screen: d.screen, detailId: d.detailId, planDate: d.planDate, goalId: d.goalId, startPlan: d.startPlan, memoryFocusId: d.memoryFocusId, taskResumed: d.taskResumed, showTabs: d.showTabs, firstRun: st.firstRun && next.task?.name === 'capture' };
 }
 
 const initial: AppState = {
   nav: nav.initialNav, screen: 'today', showTabs: true,
-  captureSource: 'tab', captureInput: 'text', captureEntry: null,
+  captureSource: 'tab', captureInput: 'text', captureEntry: null, firstRun: false,
   sheet: null, meetingPrep: null, toast: null,
   selDate: null, detailId: null, planDate: null, goalId: null, startPlan: false, memoryFocusId: null, taskResumed: false,
 };
@@ -239,7 +245,10 @@ function useAppModel() {
      * here.
      */
     goCapture: (source: CaptureSource = 'tab', inputMode: CaptureInputMode = 'text', entry: CaptureEntry | null = null) =>
-      move(n => nav.openTask(n, { name: 'capture' }), { captureSource: source, captureInput: inputMode, captureEntry: entry }),
+      move(n => nav.openTask(n, { name: 'capture' }), { captureSource: source, captureInput: inputMode, captureEntry: entry, firstRun: false }),
+    /** The first screen is done: the capture chat, over Today, as a first run (2026-12). */
+    startFirstRun: () =>
+      move(n => nav.openTask(n, { name: 'capture' }), { captureSource: 'tab', captureInput: 'text', captureEntry: null, firstRun: true }),
     /** Leave the flow. The tab underneath is exactly as it was. */
     closeCapture: () => move(nav.closeTask),
 
@@ -296,7 +305,7 @@ function useAppModel() {
         // `processing`, `nothing`, `review`, `clarify`, `readings` and `saved`
         // jumps each forced a mock sub-state directly; those states are the
         // reducer's and are reached by using the flow (UC-2.R2, #172).
-        case 'capture': move(n => nav.arrive(n, { name: 'capture' }), { captureSource: 'tab', captureInput: 'text', captureEntry: null }); return;
+        case 'capture': move(n => nav.arrive(n, { name: 'capture' }), { captureSource: 'tab', captureInput: 'text', captureEntry: null, firstRun: false }); return;
         case 'aiImport': move(n => nav.arrive(n, { name: 'aiImport' })); return;
       }
     },

@@ -22,7 +22,7 @@
  * counts only — never a title or any model text. The model run is paced to the
  * product's own per-minute cap (8 calls in one UTC minute) and stops before a
  * case that could take the spend past `--cap-usd`. Spend is priced at the
- * Vertex list price of gemini-2.5-flash ($0.30 / M input, $2.50 / M output);
+ * EU price of gemini-3.5-flash-lite ($0.33 / M input, $2.75 / M output);
  * a call that failed after it was sent is charged at a full batch call.
  *
  *   node --loader ./scripts/ts-resolver.mjs scripts/run-capture-list-eval.ts \
@@ -42,8 +42,8 @@ import { newUserDocument } from '../lib/storage/userDocument';
 import { createPilotTrustState } from '../lib/pilot/closedPilotControls';
 import { meteringLost } from './captureListEvalMetering';
 
-const INPUT_USD_PER_M = 0.3;
-const OUTPUT_USD_PER_M = 2.5;
+const INPUT_USD_PER_M = 0.33;
+const OUTPUT_USD_PER_M = 2.75;
 /** A call that was sent and failed is charged as a full batch call: 3,600 in, 2,048 out. */
 const FAILED_CALL_USD = (3_600 * INPUT_USD_PER_M + 2_048 * OUTPUT_USD_PER_M) / 1e6;
 const MINUTE_CAP = 8;

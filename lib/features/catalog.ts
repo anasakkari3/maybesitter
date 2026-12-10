@@ -69,7 +69,7 @@ export const FEATURE_CATALOG: readonly FeatureManifest[] = Object.freeze([
     id: 'assistant',
     tier: 'core',
     purposes: ['capture_extraction', 'capture_chat', 'share_extraction', 'importance_estimate',
-      'plan_explanation', 'profile_extraction', 'ai_context_import', 'semantic_observation'],
+      'plan_explanation', 'profile_extraction', 'ai_context_import', 'semantic_observation', 'next_step_small'],
     costFeature: 'capture',
     freeMonthlyCents: 18,
     grants: { base: 100 },

@@ -294,10 +294,11 @@ describe('the «ما اتصرّفت فيها» screen', () => {
 });
 
 describe('Today’s entry into the place', () => {
-  it('counts the items and opens the place', async () => {
+  it('opens the place, and says no count', async () => {
     await show(<UnhandledEntry />);
     await waitFor(() => expect(screen.queryByTestId('today-unhandled')).not.toBeNull());
-    expect(screen.getByTestId('today-unhandled').props.accessibilityLabel).toContain(`${ITEMS.length} things to look back on`);
+    expect(screen.getByTestId('today-unhandled').props.accessibilityLabel).toBe(en.unhandledEntry);
+    expect(en.unhandledEntry).not.toMatch(/\d|[{}]/);
     await fireEvent.press(screen.getByTestId('today-unhandled'));
     await waitFor(() => expect(text('probe-screen')).toBe('unhandled'));
   });
@@ -334,7 +335,7 @@ describe('the copy', () => {
   });
 
   it('the Arabic answers are the product’s own words', () => {
-    expect(ar.unhandledTitle).toBe('بانتظار مراجعتك');
+    expect(ar.unhandledTitle).toBe('نظرة على ما مضى');
     expect(ar.unhandledDontAsk).toBe('لا تسألني عنها');
     expect(ar.done).toBe('تمّت');
     expect(ar.dropIt).toBe('إلغاء عن قصد');

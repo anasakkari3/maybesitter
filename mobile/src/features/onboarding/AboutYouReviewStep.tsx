@@ -70,7 +70,7 @@ export function AboutYouReviewStep({
   if (suggestions.length === 0) {
     return (
       <OnboardingChrome
-        step="about"
+        brand={false}
         title={t.obAboutReviewTitle}
         testID="onboarding-about-review-empty"
         primary={{ label: t.obContinue, onPress: () => onSave([]), disabled: saving }}
@@ -89,7 +89,7 @@ export function AboutYouReviewStep({
 
   return (
     <OnboardingChrome
-      step="about"
+      brand={false}
       title={t.obAboutReviewTitle}
       testID="onboarding-about-review"
       primary={{

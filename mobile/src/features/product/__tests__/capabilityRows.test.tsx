@@ -483,6 +483,7 @@ describe('no reachable screen says «قريبًا» (council: COMING_SOON = FAIL
     m5CalNoneChosen: 'the user has not chosen a calendar yet (M5a D8)',
     m5CalOtherPhoneNotFinished: "another of the user's phones has not finished its first upload",
     zReadyNo: "the user's own answer: not ready for the exam yet (M4b «حاضر؟»)",
+    widQueued: "the user's own Done, waiting on this phone to be sent",
     planRowProposalSub: 'the proposal is not saved until the user accepts',
   };
 

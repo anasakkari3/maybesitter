@@ -10,18 +10,23 @@
  *
  * ── Region ───────────────────────────────────────────────────────
  *
- * A pinned EU region, never `global`. Capture text is what a person typed
- * about their life; where it is processed is a promise the consent screen
- * (UC-2.1, #161) makes on our behalf, and `global` routes to wherever has
- * capacity.
+ * The EU multi-region endpoint (`eu`), never `global`. Capture text is what a
+ * person typed about their life; the app tells them it is processed in the
+ * European Union, and `global` routes to wherever has capacity. A single
+ * European region is accepted too (the 2.5 models answer only there), so a
+ * rollback is two environment values; anything outside the EU is refused.
  *
  * ── The model ────────────────────────────────────────────────────
  *
- * `gemini-2.5-flash`, verified by calling it: as of 2026-09-12 it and
- * `gemini-2.5-flash-lite` answer in `europe-west1`, while `gemini-2.0-flash`
- * and `gemini-3-flash` return NOT_FOUND there. Structured output and
- * `thinkingBudget: 0` were confirmed on the same endpoint rather than assumed
- * from documentation.
+ * `gemini-3.5-flash-lite`, verified by calling it on 2026-12-10: it and
+ * `gemini-3.1-flash-lite` answer on `eu` and return NOT_FOUND in
+ * `europe-west1`, `-west3` and `-west4`; `gemini-2.5-flash` is the reverse.
+ * 2.5 Flash passed Google's retirement date (2026-10-20), so it may stop
+ * without notice. The model and the location move together.
+ *
+ * `gemini-3.1-flash-lite` is the second attempt when the first is throttled,
+ * down or gone (`withSingleRetry` in `index.ts`): it draws on a different
+ * capacity pool of the same EU endpoint.
  *
  * ── Every failure is one failure ─────────────────────────────────
  *
@@ -39,8 +44,9 @@ import {
   type LlmStructuredRequest,
 } from './llmProvider';
 
-export const DEFAULT_VERTEX_LOCATION = 'europe-west1';
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+export const DEFAULT_VERTEX_LOCATION = 'eu';
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const DEFAULT_GEMINI_FALLBACK_MODEL = 'gemini-3.1-flash-lite';
 export const DEFAULT_TIMEOUT_MS = 8000;
 /**
  * The ceiling on an ordinary extraction's answer.
@@ -76,12 +82,39 @@ function toInlinePart(part: Extract<LlmPart, { kind: 'inlineData' }>): { inlineD
   return { inlineData: { mimeType: part.mediaType, data } };
 }
 
-/** `global` sends the request wherever there is capacity. That is the point. */
-function requireRegionalLocation(location: string): string {
-  if (location === 'global' || location.trim() === '') {
-    throw new Error('MAYBESITTER_VERTEX_LOCATION must be a region, never "global": capture text is processed where we said it would be');
+/**
+ * The app says the text is processed in the European Union, so only `eu` and
+ * the `europe-*` regions inside it pass. `europe-west2` (London) and
+ * `europe-west6` (Zurich) carry the name but are outside the Union.
+ */
+const NON_EU_EUROPEAN_REGIONS = new Set(['europe-west2', 'europe-west6']);
+function requireEuLocation(location: string): string {
+  const inEu = location === 'eu' || (/^europe-[a-z]+\d+$/.test(location) && !NON_EU_EUROPEAN_REGIONS.has(location));
+  if (!inEu) {
+    throw new Error('MAYBESITTER_VERTEX_LOCATION must be an EU location, never "global": capture text is processed where we said it would be');
   }
   return location;
+}
+
+/**
+ * Extraction is a transcription task, not a reasoning one: thinking tokens
+ * here are latency and cost for no accuracy. 2.5 turns thinking off with a
+ * budget of zero; 3.x takes a level, and `MINIMAL` is its lowest.
+ */
+export function thinkingConfigFor(model: string): Record<string, unknown> {
+  return model.startsWith('gemini-2.5') ? { thinkingBudget: 0 } : { thinkingLevel: 'MINIMAL' };
+}
+
+/**
+ * The model the one retry goes to, or null to retry the same model. Only a
+ * 3.x primary has one: the fallback answers on `eu`, where a 2.5 rollback
+ * does not run. `MAYBESITTER_LLM_FALLBACK_MODEL=none` turns it off.
+ */
+export function fallbackModelFor(env: NodeJS.ProcessEnv = process.env): string | null {
+  const primary = env.MAYBESITTER_LLM_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+  const fallback = env.MAYBESITTER_LLM_FALLBACK_MODEL?.trim() || DEFAULT_GEMINI_FALLBACK_MODEL;
+  if (fallback === 'none' || fallback === primary || !primary.startsWith('gemini-3')) return null;
+  return fallback;
 }
 
 export interface GeminiProviderOptions {
@@ -101,7 +134,7 @@ export type GenerateContent = (input: {
 }) => Promise<{
   text?: string;
   modelVersion?: string;
-  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
+  usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; thoughtsTokenCount?: number };
   candidates?: Array<{ finishReason?: string }>;
 }>;
 
@@ -134,13 +167,13 @@ async function resolveGenerate(options: GeminiProviderOptions): Promise<Generate
   const client = new GoogleGenAI({
     vertexai: true,
     project: options.project ?? process.env.MAYBESITTER_GCP_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT,
-    location: requireRegionalLocation(options.location ?? process.env.MAYBESITTER_VERTEX_LOCATION ?? DEFAULT_VERTEX_LOCATION),
+    location: requireEuLocation(options.location ?? (process.env.MAYBESITTER_VERTEX_LOCATION?.trim() || DEFAULT_VERTEX_LOCATION)),
   });
   return (input) => client.models.generateContent(input as never) as never;
 }
 
 export function createGeminiProvider(options: GeminiProviderOptions = {}): LlmProvider {
-  const model = options.model ?? process.env.MAYBESITTER_LLM_MODEL ?? DEFAULT_GEMINI_MODEL;
+  const model = options.model ?? (process.env.MAYBESITTER_LLM_MODEL?.trim() || DEFAULT_GEMINI_MODEL);
   const configuredTimeout = Number.parseInt(process.env.MAYBESITTER_LLM_TIMEOUT_MS ?? '', 10);
   const timeoutMs = options.timeoutMs
     ?? (Number.isFinite(configuredTimeout) && configuredTimeout > 0 ? configuredTimeout : DEFAULT_TIMEOUT_MS);
@@ -188,9 +221,7 @@ export function createGeminiProvider(options: GeminiProviderOptions = {}): LlmPr
           responseSchema: request.responseSchema,
           temperature: 0,
           maxOutputTokens,
-          // Extraction is a transcription task, not a reasoning one. Thinking
-          // tokens here are latency and cost for no accuracy.
-          thinkingConfig: { thinkingBudget: 0 },
+          thinkingConfig: thinkingConfigFor(model),
           abortSignal: controller.signal,
         },
       });
@@ -209,7 +240,10 @@ export function createGeminiProvider(options: GeminiProviderOptions = {}): LlmPr
         model: response.modelVersion ?? model,
         latencyMs: Date.now() - startedAt,
         promptTokens: response.usageMetadata?.promptTokenCount ?? 0,
-        outputTokens: response.usageMetadata?.candidatesTokenCount ?? 0,
+        // Thinking bills as output. `MINIMAL` may still think, and uncounted
+        // tokens would be spend the caps never see.
+        outputTokens: (response.usageMetadata?.candidatesTokenCount ?? 0)
+          + (response.usageMetadata?.thoughtsTokenCount ?? 0),
       };
     } catch (error) {
       if (error instanceof LLMUnavailableError) throw error;
@@ -263,4 +297,9 @@ export function createGeminiProvider(options: GeminiProviderOptions = {}): LlmPr
 export function isRetryable(error: unknown): boolean {
   if (!(error instanceof LLMUnavailableError)) return false;
   return ['timeout', 'rate_limited', 'server_error', 'unavailable'].includes(error.reason);
+}
+
+/** A model Google has withdrawn answers 404: only a different model can help. */
+export function isModelGone(error: unknown): boolean {
+  return error instanceof LLMUnavailableError && error.reason === 'provider_error:404';
 }

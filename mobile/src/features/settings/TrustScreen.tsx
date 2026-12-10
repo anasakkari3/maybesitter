@@ -31,6 +31,7 @@ import { useCalendarConnection } from '../calendar/calendarConnection';
 import { exportPhaseCopy, useExportMyData } from '../account/useExportMyData';
 import { useAuth } from '../../auth/AuthProvider';
 import { clearVisitWait } from '../../lib/deviceSettings/visitThrottle';
+import { saveSuggestionsOfferAnswered } from '../../lib/deviceSettings/suggestionsOffer';
 
 const INCIDENT_SURFACES: readonly PilotIncidentInput['surface'][] = ['capture', 'recommendation', 'calendar', 'analytics', 'account'];
 const INCIDENT_CATEGORIES: readonly PilotIncidentInput['category'][] = ['reliability', 'privacy', 'safety', 'consent', 'other'];
@@ -168,6 +169,15 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
   };
 
   /**
+   * Turned off here, a moment ago, is an answer: Today does not then ask
+   * whether they are wanted after all (`SuggestionsOffer`).
+   */
+  const answerSuggestions = (input: Parameters<typeof setRecommendations.mutateAsync>[0]) => {
+    if (input.state === 'declined' && uid) saveSuggestionsOfferAnswered(uid);
+    return setRecommendations.mutateAsync(input);
+  };
+
+  /**
    * Both answers, suggestions first: a failure between the two leaves less
    * switched on than the person asked for when stopping, and says why.
    */
@@ -178,7 +188,7 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
     setResumeOffered(state === 'granted');
     // Recording stops on this phone at the confirm, whatever the server says.
     if (state === 'declined') clarity?.setConsent(false);
-    const suggestions = () => setRecommendations.mutateAsync({ state, version: versions.recommendations, ...context });
+    const suggestions = () => answerSuggestions({ state, version: versions.recommendations, ...context });
     const learning = () => asksPersonalization
       ? setPersonalization.mutateAsync({ state, version: versions.personalization!, ...context })
       : Promise.resolve(null);
@@ -336,9 +346,12 @@ export function TrustScreen({ onBack, onKnows }: { onBack: () => void; onKnows: 
             testID="trust-recommendations"
             title={t.obRecTitle}
             body={t.obRecBody}
-            value={consents.data?.recommendations.state === 'granted'}
+            // On until the person says no (owner decision 2026-12-10): an
+            // account never asked reads `declined` with `asked: false`, and
+            // the step is on for it.
+            value={consents.data !== undefined && !answeredOff(consents.data.recommendations)}
             disabled={versions === undefined}
-            onChange={next => record(setRecommendations.mutateAsync({
+            onChange={next => record(answerSuggestions({
               state: next ? 'granted' : 'declined', version: versions!.recommendations, ...context,
             }).then((saved) => {
               // A visit refused while they were off waits six hours; a yes

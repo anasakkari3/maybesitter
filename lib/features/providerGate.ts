@@ -63,7 +63,7 @@ export function msUntilNextMonth(now: Date): number {
  * over-holding is the safe direction — the hold is settled to the real cost).
  */
 export function worstCaseCallNanoUsd(promptCharacters: number, maxOutputTokens: number): number {
-  return costNanoUsd('gemini-2.5-flash', {
+  return costNanoUsd('gemini-3.5-flash-lite', {
     promptTokens: Math.ceil(Math.max(0, promptCharacters) / 2),
     outputTokens: Math.max(0, maxOutputTokens),
   });

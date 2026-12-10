@@ -55,7 +55,6 @@ describe('Mobile Pre-Launch UI Reality Audit Regressions', () => {
 
       await wrap(
         <OnboardingChrome
-          step="welcome"
           title="Test Title"
           primary={{ label: 'Next', onPress: () => {} }}
         >

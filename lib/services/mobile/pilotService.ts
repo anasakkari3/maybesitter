@@ -41,10 +41,18 @@ import {
   replayOrRecordParticipantDecision,
 } from './participantState';
 import {
+  smallStepForCard,
+  StaleSmallStepError,
+  takeSmallStep,
+  type SmallStepOptions,
+  type TakeSmallStepInput,
+} from './smallStepService';
+import {
   NEXT_STEP_CONTRACT_VERSION,
   type NextStepDecision,
   type NextStepLocale,
   type NextStepRecommendationContract,
+  type SmallStepAnswerContract,
 } from '../../../src/contracts/v1/nextStepContracts';
 import { resolveMemoryLearning } from '../../release/m5bCapabilities';
 import { resolveFreshReadiness } from '../../integrations/readiness/freshReadiness';
@@ -355,7 +363,9 @@ async function nextStepAnswer(participantId: string, input: MobilePilotSource) {
   }
 
   const built = await nextStepContextFor(participantId, input, access, now, { emitShown: true });
-  const { recommendation, changedPick } = await getLiveNextStepWithMetadata(await readParticipantState(participantId), built.context);
+  const state = await readParticipantState(participantId);
+  const { recommendation: proposed, changedPick } = await getLiveNextStepWithMetadata(state, built.context);
+  const recommendation = await withSmallStep(participantId, proposed, state.commitments, localeFrom(input.locale));
   if (recommendation.state === 'ready' && !access.trust.firstValueAt) {
     await applyTrustAction(participantId, { type: 'record_first_value', at });
     await recordFirstValueReached(built.context, { surface: 'recommendation', reason: 'next_step_ready' });
@@ -369,6 +379,64 @@ async function nextStepAnswer(participantId: string, input: MobilePilotSource) {
     exposure: { allowed: true, reason: access.reason },
     ...(built.energy ? { energy: { ...built.energy, changedPick } } : {}),
   };
+}
+
+/**
+ * The stored small step, on the step it belongs to (launch 2026-12-10).
+ *
+ * Added after the proposal was made and never part of it: `proposalId` is
+ * what a decision is checked against, and a smaller wording of the same step
+ * must not make the card's own buttons stale. One document read, no model.
+ */
+async function withSmallStep(
+  participantId: string,
+  recommendation: NextStepRecommendationContract,
+  commitments: Awaited<ReturnType<typeof readParticipantState>>['commitments'],
+  locale: NextStepLocale,
+): Promise<NextStepRecommendationContract> {
+  const { primaryStep } = recommendation;
+  if (!primaryStep) return recommendation;
+  const smallStep = await smallStepForCard(participantId, primaryStep, commitments[primaryStep.commitmentId] ?? null, locale);
+  return smallStep === undefined ? recommendation : { ...recommendation, primaryStep: { ...primaryStep, smallStep } };
+}
+
+/**
+ * `POST …/next-step/small-step`: the small step for the card, a smaller one,
+ * or the one after it.
+ *
+ * The same gate as a decision: quiet hours that began while the card was on
+ * screen do not refuse the tap, and a thrown kill switch does. It decides
+ * nothing about the commitment itself.
+ */
+export async function requestMobileSmallStep(
+  participantId: string,
+  input: MobilePilotSource,
+  options: SmallStepOptions = {},
+): Promise<SmallStepAnswerContract> {
+  const request = smallStepInput(input);
+  const access = await nextStepAccessFor(participantId, new Date().toISOString());
+  if (!access.allowed && !stillRecordsDecision(access.reason)) {
+    throw new MobilePilotError('next step unavailable', 403, access.reason);
+  }
+  try {
+    return await takeSmallStep(participantId, request, options);
+  } catch (error) {
+    if (error instanceof StaleSmallStepError) throw new MobilePilotError('small step is stale or invalid', 409);
+    throw error;
+  }
+}
+
+function smallStepInput(input: MobilePilotSource): TakeSmallStepInput {
+  if (!input || typeof input !== 'object') throw new MobilePilotError('Invalid JSON request body', 400);
+  const commitmentId = stringValue(input, 'commitmentId');
+  if (!commitmentId || commitmentId.length > 200) throw new MobilePilotError('commitmentId is required', 400);
+  const { action, locale } = input;
+  if (action !== 'ensure' && action !== 'smaller' && action !== 'done') throw new MobilePilotError('action is invalid', 400);
+  if (locale !== 'ar' && locale !== 'en' && locale !== 'he') throw new MobilePilotError('locale is invalid', 400);
+  if (action === 'ensure') return { commitmentId, action, locale };
+  const stepId = stringValue(input, 'stepId');
+  if (!stepId) throw new MobilePilotError('stepId is required', 400);
+  return { commitmentId, action, stepId, locale };
 }
 
 /**

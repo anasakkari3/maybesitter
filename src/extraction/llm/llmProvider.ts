@@ -33,6 +33,8 @@ export type LlmPurpose =
   | 'ai_context_import'
   /** Proposing first steps for a goal the user saved (CL3). */
   | 'goal_decomposition'
+  /** One small first action for the recommended commitment (launch 2026-12-10). */
+  | 'next_step_small'
   /** Notes the person typed about one upcoming meeting, read once (CL5a). */
   | 'meeting_prep'
   /** One turn of the capture chat «احكيها»: a reply and the current items (2026-09-30). */

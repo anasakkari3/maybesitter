@@ -14,8 +14,7 @@ import { clearAwareness, markAware } from '../../lib/deviceSettings/awarenessSto
 import { clearHardReceipts } from '../../lib/deviceSettings/hardReceiptQueue';
 import { drainHardReceipts } from './receiptUpload';
 import { AppState } from 'react-native';
-import { useReminderSettings, useToday, useUpcoming } from '../../api/queries';
-import { useNotificationPromptAtFirstMoment } from '../../notifications/firstMomentPrompt';
+import { useToday, useUpcoming } from '../../api/queries';
 import { useQueryClient } from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
 import { registerReminderActions } from '../../notifications/actions';
@@ -34,7 +33,8 @@ import { forgetDeviceNotifications } from './forgetDeviceNotifications';
  * outlive whatever screen the user is on.
  *
  *  1. **Setup** — the foreground handler, the Android channels and the iOS
- *     categories. None of it prompts.
+ *     categories. None of it prompts; that follows a yes on
+ *     `RemindOnSaveCard`, or a switch in Settings.
  *  2. **Push registration** — after sign-in, and again whenever Firebase
  *     rotates the token. It reports the permission the device has; it never
  *     asks for one.
@@ -59,11 +59,6 @@ export function RemindersMount(): null {
   const upcoming = useUpcoming();
   const { resync } = useReminderSync();
   const queryClient = useQueryClient();
-  const reminderSettings = useReminderSettings();
-
-  // The OS prompt, right after the first confirmed commitment that has a time
-  // (first iPhone run, L7). See `notifications/firstMomentPrompt.ts`.
-  useNotificationPromptAtFirstMoment(queryClient, reminderSettings.data?.reminderSettings.softEnabled !== false);
 
   /*
    * The three listeners below are installed once and have to read the *current*

@@ -32,9 +32,9 @@ import { configuredProviderName } from '../src/extraction/llm';
 import { consentGatedProvider } from '../lib/llm/consentGatedProvider';
 import { splitPrompt } from '../lib/llm/captureProvider';
 
-/** Vertex list price for gemini-2.5-flash, USD per million tokens (thinking is off). */
-const INPUT_USD_PER_M = 0.3;
-const OUTPUT_USD_PER_M = 2.5;
+/** EU price for gemini-3.5-flash-lite, USD per million tokens (thinking is off). */
+const INPUT_USD_PER_M = 0.33;
+const OUTPUT_USD_PER_M = 2.75;
 const TASK_AS_EVENT_WEIGHT = 3;
 const FLOORS = [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.01];
 

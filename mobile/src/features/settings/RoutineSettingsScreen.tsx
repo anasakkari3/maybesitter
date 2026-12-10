@@ -17,14 +17,11 @@ import { markErrorShown } from '../../api/ui/userFacingMessage';
  * The routine survey, reached from Settings (UC-2.R4 #174, questions from
  * UC-2.R1 #171).
  *
- * The same five questions and the same component, in `mode='settings'` — no
- * progress bar, no Skip, and Save instead of Continue. Two copies of the
- * survey UI is how the two would eventually come to ask different questions.
- *
- * Saving here goes through the same path onboarding uses, so an edit made in
- * Settings supersedes the routine facts exactly the way a first answer creates
- * them, and the disclosure line about syncing to the account is on this screen
- * too — changing an answer here syncs it just as much.
+ * All five questions at once, with one Save. Today's small question asks the
+ * same five one a day (`features/dailyQuestion`) and saves the same way, so an
+ * edit made here supersedes the routine facts exactly as a first answer
+ * creates them — and the disclosure line about syncing to the account is on
+ * this screen too.
  */
 export function RoutineSettingsScreen({ onBack }: { onBack: () => void }) {
   // Whose answers these are (#148).
@@ -86,10 +83,8 @@ export function RoutineSettingsScreen({ onBack }: { onBack: () => void }) {
     <Screen pinned={<SettingsHeader title={t.settingsRoutine} onBack={onBack} />}>
       <ScreenScroll>
         <RoutineStep
-          mode="settings"
           answers={answers}
           onChange={setAnswers}
-          onContinue={() => void save()}
         />
         {lost ? (
           <Txt size={13} color={p.mu} testID="routine-settings-lost">{t.obRoutineSaveLost}</Txt>

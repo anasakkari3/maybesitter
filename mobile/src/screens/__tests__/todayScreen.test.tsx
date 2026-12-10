@@ -148,13 +148,13 @@ async function show(items: Commitment[], extra?: React.ReactNode) {
 }
 
 /**
- * «مهم» and «حلو» fold to one line on Today (Stitch). A case about the rows
- * inside them opens them first, the way a person would.
+ * Every group starts open (owner decision 2026-12-10). A case about the rows
+ * inside them says so here, and opens one that is not.
  */
 async function openGroups() {
   for (const kind of ['should', 'nice']) {
     const toggle = screen.queryByTestId(`today-group-${kind}-toggle`);
-    if (toggle) await fireEvent.press(toggle);
+    if (toggle?.props.accessibilityState.expanded === false) await fireEvent.press(toggle);
   }
 }
 
@@ -333,21 +333,23 @@ describe('a time that has passed', () => {
 });
 
 describe('finished items', () => {
-  it('are collapsed, and out of the live groups', async () => {
+  it('are listed without a tap, out of the live groups, and fold', async () => {
     await show([
       item({ id: 'done', status: 'completed' }),
       item({ id: 'dropped', status: 'dropped' }),
       withPriority('live', 'normal'),
     ]);
     expect(screen.queryByTestId('today-group-finished')).not.toBeNull();
-    // Collapsed: the rows are not rendered until it is opened.
-    expect(screen.queryByTestId('today-finished-done')).toBeNull();
+    // Nothing on Today starts folded (owner decision 2026-12-10).
+    expect(within(screen.getByTestId('today-group-finished')).getByTestId('today-finished-done')).toBeTruthy();
     expect(screen.queryByTestId('today-item-live')).not.toBeNull();
+    await fireEvent.press(screen.getByTestId('today-finished-toggle'));
+    expect(screen.queryByTestId('today-finished-done')).toBeNull();
   });
 
-  it('do not count towards the open total', async () => {
-    await show([item({ id: 'done', status: 'completed' }), withPriority('live', 'normal')]);
-    expect(screen.getByTestId('today-count').props.children).toContain('1');
+  it('do not count towards the open total, and neither does the step already on top', async () => {
+    await show([item({ id: 'done', status: 'completed' }), withPriority('top', 'high'), withPriority('b', 'normal'), withPriority('c', 'low')]);
+    expect(screen.getByTestId('today-count').props.children).toContain('2');
   });
 });
 
@@ -471,7 +473,6 @@ describe('done and not-now, from the row (#173 steps 3, 8)', () => {
   it('offers neither on something already finished', async () => {
     // A control that cannot succeed is worse than an absent one.
     await show([item({ id: 'done', status: 'completed' })]);
-    await fireEvent.press(screen.getByTestId('today-finished-toggle'));
     await waitFor(() => expect(screen.queryByTestId('today-finished-done')).not.toBeNull());
     expect(screen.queryByTestId('today-swipe-done-complete')).toBeNull();
   });
@@ -515,12 +516,10 @@ describe('Round 3 progressive density', () => {
     expect(screen.getAllByTestId(/^today-plan-preview-/)).toHaveLength(4);
     expect(screen.getAllByTestId(/^today-item-/).map(node => node.props.testID)).toEqual(['today-item-primary', 'today-item-overflow']);
     expect(screen.queryByTestId('today-plan-preview-overflow')).toBeNull();
-    // The plan sits above the rest of today (merge of the reference redesign):
-    // its previewed items are taken out of those groups, so under them the
-    // plan would land at the bottom, below the finished ones. Since Stitch it
-    // sits under the primary card and «لازم», which belong to the first screen.
+    // The plan comes after the open items (owner decision 2026-12-10), and
+    // before what comes later and what is finished.
     expect(screen.getAllByTestId(/^(today-primary|today-plan-card|today-group-should|today-item-overflow|today-group-finished)$/).map(node => node.props.testID))
-      .toEqual(['today-primary', 'today-plan-card', 'today-group-should', 'today-item-overflow']);
+      .toEqual(['today-primary', 'today-group-should', 'today-item-overflow', 'today-plan-card']);
   });
 });
 
@@ -815,29 +814,30 @@ describe('Stitch Today', () => {
     } as never);
   }
 
-  it('folds «مهم» and «حلو» to a line that names the first item and how many more, and really opens them', async () => {
+  it('opens «مهم» and «حلو», and folds one, on a tap, to a line that names the first item and how many more', async () => {
     await show([
       withPriority('top', 'high'),
       withPriority('s1', 'normal', { title: 'Call mum' }),
       withPriority('s2', 'normal'),
       withPriority('n1', 'low'),
     ]);
-    // «لازم» is open (here it is only the primary card); the others are one line each.
-    expect(screen.queryByTestId('today-item-s1')).toBeNull();
+    // All of it is there without a tap (owner decision 2026-12-10).
     const toggle = screen.getByTestId('today-group-should-toggle');
-    expect(toggle.props.accessibilityState.expanded).toBe(false);
-    expect(String(screen.getByTestId('today-group-should-preview').props.children)).toContain('Call mum');
-    expect(String(screen.getByTestId('today-group-should-preview').props.children)).toContain('+1');
-
-    await fireEvent.press(toggle);
-    expect(screen.getByTestId('today-group-should-toggle').props.accessibilityState.expanded).toBe(true);
+    expect(toggle.props.accessibilityState.expanded).toBe(true);
     expect(within(screen.getByTestId('today-group-should')).getByTestId('today-item-s1')).toBeTruthy();
     expect(within(screen.getByTestId('today-group-should')).getByTestId('today-item-s2')).toBeTruthy();
-    // «حلو» stays folded until it is asked for.
-    expect(screen.queryByTestId('today-item-n1')).toBeNull();
+    expect(within(screen.getByTestId('today-group-nice')).getByTestId('today-item-n1')).toBeTruthy();
+
+    await fireEvent.press(toggle);
+    expect(screen.queryByTestId('today-item-s1')).toBeNull();
+    expect(screen.getByTestId('today-group-should-toggle').props.accessibilityState.expanded).toBe(false);
+    expect(String(screen.getByTestId('today-group-should-preview').props.children)).toContain('Call mum');
+    expect(String(screen.getByTestId('today-group-should-preview').props.children)).toContain('+1');
+    // Folding one leaves the other as it was.
+    expect(screen.queryByTestId('today-item-n1')).not.toBeNull();
 
     await fireEvent.press(screen.getByTestId('today-group-should-toggle'));
-    expect(screen.queryByTestId('today-item-s1')).toBeNull();
+    expect(screen.queryByTestId('today-item-s1')).not.toBeNull();
   });
 
   it('keeps «لازم» open: its rows are on the first screen without a tap', async () => {
@@ -1212,5 +1212,38 @@ describe('a refresh that fails after the day loaded', () => {
     );
     await waitFor(() => expect(screen.queryByTestId('query-error')).not.toBeNull());
     expect(screen.queryByTestId('today-refresh-failed')).toBeNull();
+  });
+});
+
+describe('«يكفي الآن» rests the card (launch, 2026-12-10)', () => {
+  it('suggests nothing in its place, keeps every row, and offers another step when asked', async () => {
+    jest.spyOn(nextStepEndpoints, 'getNextStep').mockResolvedValue({
+      success: true, participantId: USER.uid,
+      recommendation: {
+        version: 'v1', proposalId: 'p-1', state: 'ready', locale: 'en',
+        primaryStep: { commitmentId: 'a', title: 'a', smallStep: { id: 's-1', title: 'Open chapter one' } },
+        explanation: { summary: '', evidenceLabels: [], evidenceCodes: [], sensitiveInferenceUsed: false },
+        availableActions: ['accept', 'edit', 'defer', 'dismiss', 'done'],
+        persistence: { occurred: false, confirmationRequired: true },
+      },
+    } as never);
+    jest.spyOn(nextStepEndpoints, 'requestSmallStep').mockResolvedValue({ success: true, smallStep: { id: 's-2', title: 'Read page one' }, reason: null } as never);
+    const decide = jest.spyOn(nextStepEndpoints, 'recordNextStepDecision').mockResolvedValue({ success: true, replayed: false, participantId: USER.uid } as never);
+    await show([withPriority('a', 'high'), withPriority('b', 'high')]);
+
+    await waitFor(() => expect(screen.queryByTestId('next-step-done')).not.toBeNull());
+    expect(screen.queryByTestId('today-group-must')).not.toBeNull();
+    await fireEvent.press(screen.getByTestId('next-step-done'));
+    await waitFor(() => expect(screen.queryByTestId('next-step-enough')).not.toBeNull());
+    await act(async () => { await new Promise((r) => setTimeout(r, 600)); });
+    await fireEvent.press(screen.getByTestId('next-step-enough'));
+
+    await waitFor(() => expect(screen.queryByTestId('today-resting')).not.toBeNull());
+    expect((decide.mock.calls[0]![0] as { decision: string }).decision).toBe('defer');
+    expect(screen.queryByTestId('next-step-card')).toBeNull();
+    for (const id of ['a', 'b']) expect(screen.queryAllByText(id).length).toBeGreaterThan(0);
+
+    await fireEvent.press(screen.getByTestId('today-resting-another'));
+    await waitFor(() => expect(screen.queryByTestId('today-resting')).toBeNull());
   });
 });

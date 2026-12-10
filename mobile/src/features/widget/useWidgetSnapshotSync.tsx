@@ -32,10 +32,11 @@
  * and an unmounted tree runs no effects.
  */
 import { useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../auth/AuthProvider';
 import { onBeforeSignOut } from '../../auth/beforeSignOut';
-import { useNextStep, useToday, useUpcoming } from '../../api/queries';
+import { useFootballSettings, useNextStep, useToday, useUpcoming } from '../../api/queries';
 import { formatTime } from '../../i18n/format';
 import { useTimeZone } from '../../i18n/timezone';
 import { useApp } from '../../state/AppContext';
@@ -46,6 +47,7 @@ import {
 } from '../../lib/deviceSettings/widget';
 import { buildSnapshot } from './snapshot';
 import { widgetLabelsFor } from './labels';
+import { onWidgetDoneSettled } from './widgetDone';
 import { createNativeWidgetBridge, type WidgetBridge } from './widgetBridge';
 
 /** The user's answer for this account on this phone. `false` until read, and on any doubt. */
@@ -87,6 +89,9 @@ export function useWidgetSnapshotSync(options: { bridge?: WidgetBridge; now?: ()
   const today = useToday();
   const upcoming = useUpcoming();
   const nextStep = useNextStep();
+  // A match is not ticked off, here or on Today.
+  const matches = useFootballSettings().data?.fixtures;
+  const queryClient = useQueryClient();
   const { allowed, resolved } = useWidgetTitlesAllowed(uid);
   const [defaultBridge] = useState(createNativeWidgetBridge);
   const bridge = options.bridge ?? defaultBridge;
@@ -113,6 +118,10 @@ export function useWidgetSnapshotSync(options: { bridge?: WidgetBridge; now?: ()
       ...(upcomingItems ? { upcoming: upcomingItems } : {}),
       nextStep: primaryStep,
       titlesAllowed: allowed,
+      notCompletable: new Set((matches ?? []).map((match) => match.commitmentId)),
+      // The Android widget acts for this account (Done). The iOS one only opens
+      // the app, so its App Group is not told who it is.
+      ...(Platform.OS === 'android' ? { account: uid } : {}),
       surface: 'widget',
       locale: lang,
       appearance: themePref,
@@ -121,7 +130,11 @@ export function useWidgetSnapshotSync(options: { bridge?: WidgetBridge; now?: ()
       formatTime: (date) => formatTime(date, { locale: lang, timeZone }),
     });
     void bridge.write(JSON.stringify(snapshot));
-  }, [uid, todayItems, upcomingItems, primaryStep, allowed, resolved, lang, themePref, t, timeZone, bridge, backgrounded]);
+  }, [uid, todayItems, upcomingItems, primaryStep, matches, allowed, resolved, lang, themePref, t, timeZone, bridge, backgrounded]);
+
+  // A Done pressed on the widget while the app is alive in the background: the
+  // lists it was finished on are read again, and the snapshot with them.
+  useEffect(() => onWidgetDoneSettled(() => { void queryClient.invalidateQueries(); }), [queryClient]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {

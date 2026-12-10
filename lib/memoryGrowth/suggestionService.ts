@@ -41,6 +41,7 @@ import type {
   RuntimeMemoryStore,
 } from '../../src/contracts/v1/memoryContracts';
 import { personalizationGrowthAllowed } from '../consents/personalizationConsentService';
+import { putAway } from '../intelligence/outcomeLearning';
 import type { PersonalizationConsentStore } from '../personalizationControls/consentStore';
 import { createStorageRuntimeMemoryStore, MemoryWriteRefusedError, runtimeMemoryRecordPath, runtimeMemoryRecordRetrievable } from '../runtimeMemory/runtimeMemoryStore';
 import { planSettingsOf, type PlanSettingsBearingUser } from '../services/dailyPlan/planSettings';
@@ -252,7 +253,8 @@ async function computeRuleSuggestions(
   if (postponedEvents.length < GROWTH_EVENT_READ_LIMIT) {
     postponedEvents.forEach((event) => {
       const postponedUntil = event.payload?.postponedUntil;
-      if (typeof postponedUntil !== 'string') return;
+      // Two weeks or more is put away (`outcomeLearning`), not a usual delay.
+      if (typeof postponedUntil !== 'string' || putAway(event)) return;
       defers.push({ id: event.id, at: event.at, postponedUntil });
     });
   }

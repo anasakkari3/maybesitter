@@ -27,14 +27,24 @@ export function outcomeOfError(error: unknown): SendOutcome {
   return 'retry';
 }
 
-export async function sendOutboxItem(item: OutboxItem): Promise<SendOutcome> {
+export async function sendOutboxItem(
+  item: OutboxItem,
+  options: {
+    /** Send only as this account: the widget's headless task (launch10). */
+    asUid?: string;
+    /** Hears why an attempt did not land; the outcome stays the only answer. */
+    onError?: (error: unknown) => void;
+  } = {},
+): Promise<SendOutcome> {
   try {
     await actOnCommitment(item.commitmentId, item.action, {
       clientActionId: item.clientActionId,
       ...(item.postponedUntil ? { postponedUntil: item.postponedUntil } : {}),
+      ...(options.asUid !== undefined ? { asUid: options.asUid } : {}),
     });
     return 'sent';
   } catch (error) {
+    options.onError?.(error);
     return outcomeOfError(error);
   }
 }

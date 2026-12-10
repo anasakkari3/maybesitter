@@ -33,7 +33,7 @@ import { drawnAt, drawnClockAt, drawnWhenLine, dueAsideText, laterWhen, placeVie
 import { composeToday, isPostponedAway, mergeDeferredSteps, nextRecomposeAt, type Primary } from '../features/today/composeToday';
 import { Btn, Pill, SaidWords, Txt } from '../ui/primitives';
 import { forbiddenReason, userFacingMessage } from '../api/ui/userFacingMessage';
-import { AvatarButton, SectionLabel, Tag, TextLink, priorityTagKind } from '../ui/chrome';
+import { AvatarButton, SectionLabel, Skeleton, Tag, TextLink, priorityTagKind } from '../ui/chrome';
 import { CheckIcon } from '../ui/icons';
 import { isolateAuto } from '../i18n/bidi';
 import { occurrenceCovering, occurrencesAsBusy, useWeeklyOccurrences } from '../features/weeklyBlocks/occurrences';
@@ -51,6 +51,9 @@ import { UnhandledEntry } from '../features/unhandled/UnhandledScreen';
 import { RescheduleCard } from '../features/reschedule/RescheduleCard';
 import { useFreshM4bCapability, useM4bCapabilities } from '../features/m4b/capabilities';
 import { TodayHabits } from '../features/today/HabitsToday';
+import { DailyQuestionCard } from '../features/dailyQuestion';
+import { ReturnCard, useReturnVisit } from '../features/return';
+import { SuggestionsOffer } from '../features/today/SuggestionsOffer';
 
 /**
  * Today (UC-2.R3 #173, ordering from UC-2.8 #169; Round 2, Phase C).
@@ -83,18 +86,29 @@ import { TodayHabits } from '../features/today/HabitsToday';
  *
  * The primary card, and only when it has a reason worth giving.
  *
- * ── The first screen (Stitch, 2026-10-02) ────────────────────────
+ * ── One step, then the rest of today (owner decision 2026-12-10) ─
  *
- * The conflict line when something clashes, the one next step, and «ضروري»,
- * open. «مهم» and «إضافي» fold to a line each that names their first item; the
- * plan, today's habits, the weekly fixed time and what is finished come after. «مش هلّق»
- * asks when (the postpone sheet); the conflict line explains, it never
- * postpones. A football match is drawn with a ball, not a circle to tick.
+ * The header, the one step, then «باقي اليوم» over everything else. Nothing
+ * was taken away and nothing starts folded: the order alone is the calm. What
+ * has an hour comes first (the clash, the fixed time, a new time for what
+ * moved, tomorrow's deadline), then the open items, the habits, the plan,
+ * what comes later, and last what is finished. A group's arrow still folds it
+ * for the person who wants it shorter. «مش هلّق» asks when (the postpone
+ * sheet); the conflict line explains, it never postpones. A football match is
+ * drawn with a ball, not a circle to tick.
+ *
+ * ── Suggestions are on until the person says no (2026-12-10) ─────
+ *
+ * Only an answer of no takes the step away (`asked` and `declined`): the
+ * server reports an account it never asked as `declined` with `asked: false`.
+ * It is the authority either way, and refuses with a 403. Somebody who said
+ * no is asked once more, by one card (`SuggestionsOffer`).
  */
 export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: number } = {}) {
   const { t, tr, lang, actions } = useApp();
   const p = useReferencePalette();
   const timezone = useTimeZone();
+  const { showing: returning } = useReturnVisit();
   const today = useToday();
   const next = useNextStep();
   // Asked alongside the next step, so its energy line arrives with the card (M5b-1).
@@ -102,8 +116,13 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
   const consents = useConsents();
   // A revoked answer must win over a previously cached next-step exposure.
   // The route can return 403 after revocation while React Query still holds
-  // its last successful quiet-hours card in `data`.
-  const recommendationsAllowed = consents.data?.recommendations.state === 'granted';
+  // its last successful quiet-hours card in `data`. An account never asked,
+  // or an answer not read yet, is not a no: the route says which.
+  const answer = consents.data?.recommendations;
+  const recommendationsAllowed = !(answer?.asked === true && answer.state === 'declined');
+  // Its first answer is on its way. A try that failed, or one waiting for a
+  // signal, is not: the list's own item is the card then.
+  const deciding = recommendationsAllowed && next.isPending && next.fetchStatus === 'fetching' && next.failureCount === 0;
   const plan = usePlan(dayKey(new Date(), timezone));
   const upcoming = useUpcoming();
   // Where the saved week days put things (FX1): a row shows that, and its own
@@ -173,6 +192,9 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
   const sessionDeferred = useDeferredNextSteps();
   const serverDeferred = next.data?.deferredSteps;
   const deferredSteps = useMemo(() => mergeDeferredSteps(sessionDeferred, serverDeferred), [sessionDeferred, serverDeferred]);
+  // «يكفي الآن» rests the card until the step's own time, or until the person
+  // asks. In memory: opening the app again is asking.
+  const [restUntil, setRestUntil] = useState<string | null>(null);
   const nextEnd = useMemo(() => nextRecomposeAt({
     open: [...groups.must, ...groups.should, ...groups.nice], upcoming: upcomingViews, deferredSteps, nowMs: clockMs,
   }), [groups, upcomingViews, clockMs, deferredSteps]);
@@ -201,9 +223,10 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
       quietUntil: recommendationsAllowed ? next.data?.exposure?.until : undefined,
       isPending: recommendationsAllowed && next.isPending,
       isError: recommendationsAllowed && next.isError,
-      // A 403 is the route answering, not failing: recommendations are off
-      // until the account turns them on, and every account starts that way.
+      // A 403 is the route answering, not failing: suggestions are off for
+      // this account, or for everyone.
       unavailable: !recommendationsAllowed || next.error instanceof ForbiddenError,
+      deciding,
     },
     plan: { plan: plan.data, isPending: plan.isPending, isError: plan.isError },
     upcoming: upcomingViews,
@@ -211,7 +234,8 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
     listsLoaded,
     records,
     deferredSteps,
-  }), [groups, recommendationsAllowed, next.data, next.isPending, next.isError, next.error, plan.data, plan.isPending, plan.isError, upcomingViews, clockMs, listsLoaded, records, deferredSteps]);
+    resting: restUntil !== null && Date.parse(restUntil) > clockMs,
+  }), [groups, recommendationsAllowed, deciding, next.data, next.isPending, next.isError, next.error, plan.data, plan.isPending, plan.isError, upcomingViews, clockMs, listsLoaded, records, deferredSteps, restUntil]);
 
   const byId = useMemo(() => {
     const all = [...groups.must, ...groups.should, ...groups.nice, ...groups.finished];
@@ -328,7 +352,7 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
           </View>
         </View>
 
-        {showBar ? <CategoryBar chips={chips} selected={chip} onSelect={setChip} /> : null}
+        <ReturnCard />
 
         {/* A refresh that fails after the day loaded keeps the day (V3-F08-02):
             the failure is said above the rows, which stay. Only a first load
@@ -339,6 +363,8 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
             // No capture button here: the bar's own «احكيها» is the one way in,
             // and a second one competing with it was the audit's finding.
             <>
+              {/* A chip that leaves nothing to show is undone here. */}
+              {showBar ? <CategoryBar chips={chips} selected={chip} onSelect={setChip} /> : null}
               {/* A day with only habits or a fixed block still has them on it. */}
               <TodayHabits />
               <WeeklyToday items={weeklyToday} />
@@ -348,44 +374,47 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
             </>
           ) : (
             <>
-              {/* FIRST SCREEN · the clash (if any), the one next step, «ضروري». */}
+              {/* FIRST · the one step. */}
+              <PrimaryCard primary={model.primary} quietEndsAt={quietEndsAt} holding={holding} lookup={byId} strings={strings} timezone={timezone} lang={lang} busy={busy} onPostpone={setPostponeId} onEnough={setRestUntil} />
+
+              {/* Asked once of somebody who turned suggestions off. */}
+              <SuggestionsOffer />
+
+              {/* THE REST OF TODAY · everything else, all of it open. */}
+              <View style={{ gap: 2, paddingHorizontal: 4, paddingTop: 10, alignItems: 'flex-start' }}>
+                <Txt role="section" size={stacked ? 16 : 17} weight={700} color={p.tx} testID="today-rest-title">{t.todayRestTitle}</Txt>
+                <Txt size={13} color={p.mu} testID="today-count">
+                  {progress ? tr('todayProgressCompact', progress) : tr('todayCountOpen', { n: model.openInGroups })}
+                </Txt>
+              </View>
+
+              {showBar ? <CategoryBar chips={chips} selected={chip} onSelect={setChip} /> : null}
+
+              {/* What has an hour: the clash, the fixed time, a new time for what
+                  moved (lane E4: a suggestion until «اقبل»), tomorrow's deadline. */}
               {conflict ? <ConflictLine conflict={conflict} onOpen={() => setConflictOpen(true)} /> : null}
+              <WeeklyToday items={weeklyToday} />
+              {returning ? null : <RescheduleCard />}
+              {insight ? <DeadlineContext item={insight} /> : null}
 
-              <PrimaryCard primary={model.primary} quietEndsAt={quietEndsAt} holding={holding} lookup={byId} strings={strings} timezone={timezone} lang={lang} busy={busy} onPostpone={setPostponeId} />
-
-              {/* Missed work's new plan (lane E4): a suggestion until «اقبل». */}
-              <RescheduleCard />
-
-              <Txt size={13} color={p.mu} testID="today-count" style={{ paddingHorizontal: 4 }}>
-                {progress ? tr('todayProgressCompact', progress) : tr('todayCountOpen', { n: model.openTotal })}
-              </Txt>
-
+              {/* What is open, in the user's own groups. */}
               <Group kind="must" items={restGroups.must} timezone={timezone} lang={lang} busy={busy} football={football} />
-
-              {/* The plan, always present, always honest. Under «ضروري» and
-                  above the rest: the items it previews are taken out of those
-                  groups, so below them it would land under the finished ones. */}
-              <TodayPlanRow row={model.plan} preview={preview} />
-
-              {/* The rest of today, in the user's own groups, folded to one line each. */}
               <Group kind="should" items={restGroups.should} timezone={timezone} lang={lang} busy={busy} football={football} />
               <Group kind="nice" items={restGroups.nice} timezone={timezone} lang={lang} busy={busy} football={football} />
 
-              {/* Today's habits (V3-F23-06): small rows with «تمّت», after the
-                  commitments so they never crowd them, before the fixed time. */}
+              {/* Today's habits (V3-F23-06): small rows with «تمّت». */}
               <TodayHabits />
 
-              {/* Fixed today: taken time, not things to do. */}
-              <WeeklyToday items={weeklyToday} />
+              {/* One small routine question a day; none on a return day. */}
+              {returning ? null : <DailyQuestionCard />}
 
-              {restGroups.finished.length > 0 ? <FinishedGroup items={restGroups.finished} /> : null}
-
+              {/* The plan, always present, always honest; then a plan's later
+                  week, when it is near (M3a). */}
+              <TodayPlanRow row={model.plan} preview={preview} />
+              <UpcomingPlanCard />
               <ProactiveInboxBanner />
 
-              {/* A plan's later week, when it is near (M3a). */}
-              <UpcomingPlanCard />
-
-              {/* TERTIARY · later */}
+              {/* Later · what the coming days hold. */}
               {later.length > 0 ? (
                 <View style={{ gap: 6 }}>
                   <SectionLabel testID="today-later-title">{t.todayLaterTitle}</SectionLabel>
@@ -403,7 +432,9 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
                   </ReferenceCard>
                 </View>
               ) : null}
-              {insight ? <DeadlineContext item={insight} /> : null}
+              {/* Lower, not gone, on the day somebody comes back after an absence. */}
+              {returning ? <RescheduleCard /> : null}
+              {restGroups.finished.length > 0 ? <FinishedGroup items={restGroups.finished} /> : null}
             </>
           )}
         </QueryBoundary>
@@ -440,12 +471,12 @@ const EVENT_END_MARGIN_MS = 1_000;
 /** setTimeout's ceiling (about 24.8 days). */
 const MAX_TIMER_MS = 2_147_483_647;
 
-/** Today's weekly fixed blocks («ثابت اليوم»), folded to one line that names them; open, in time order. */
+/** Today's weekly fixed blocks («ثابت اليوم»), in time order; folded, one line that names them. */
 function WeeklyToday({ items }: { items: readonly WeeklyBlockOccurrence[] }) {
   const { t, lang } = useApp();
   const p = useReferencePalette();
   const timezone = useTimeZone();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   if (items.length === 0) return null;
   const sorted = [...items].sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt));
   const summary = sorted
@@ -455,7 +486,7 @@ function WeeklyToday({ items }: { items: readonly WeeklyBlockOccurrence[] }) {
     <View style={{ gap: 8, backgroundColor: p.sf, borderWidth: 1, borderColor: p.ln, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 4 }} testID="today-weekly">
       <Btn
         testID="today-weekly-toggle"
-        label={`${t.wbTodayTitle}: ${summary}`}
+        label={open ? t.wbTodayTitle : `${t.wbTodayTitle}: ${summary}`}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
         scaleTo={0.99}
@@ -464,8 +495,7 @@ function WeeklyToday({ items }: { items: readonly WeeklyBlockOccurrence[] }) {
         <ReferenceIcon name="repeat" size={18} color={p.mu} />
         <Txt size={13} color={p.mu} style={{ flex: 1 }}>
           <Txt size={13} weight={600} color={p.mu} testID="today-weekly-title">{t.wbTodayTitle}</Txt>
-          {': '}
-          <Txt size={13} weight={600} color={p.tx}>{summary}</Txt>
+          {open ? null : <>{': '}<Txt size={13} weight={600} color={p.tx}>{summary}</Txt></>}
         </Txt>
         <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><ReferenceIcon name="chevron-down" size={18} color={p.mu} /></View>
       </Btn>
@@ -532,7 +562,7 @@ const cardStyle = (p: ReturnType<typeof useReferencePalette>) => ({
   backgroundColor: p.sf, borderWidth: 1, borderColor: p.ln, borderRadius: 20, padding: 18, gap: 10,
 });
 
-function PrimaryCard({ primary, quietEndsAt, holding, lookup, strings, timezone, lang, busy, onPostpone }: {
+function PrimaryCard({ primary, quietEndsAt, holding, lookup, strings, timezone, lang, busy, onPostpone, onEnough }: {
   primary: Primary;
   /** When quiet hours (or a weekly block) end, as an instant; null until it is known on which clock. */
   quietEndsAt: Date | null;
@@ -544,6 +574,8 @@ function PrimaryCard({ primary, quietEndsAt, holding, lookup, strings, timezone,
   lang: Lang;
   busy: readonly DeviceBusyBlock[];
   onPostpone: (id: string) => void;
+  /** «يكفي الآن» until an instant; null asks for a step again. */
+  onEnough: (until: string | null) => void;
 }) {
   const { t, actions } = useApp();
   const p = useReferencePalette();
@@ -584,9 +616,19 @@ function PrimaryCard({ primary, quietEndsAt, holding, lookup, strings, timezone,
         </View>
       );
     case 'next':
-      return <NextStepCard lookup={lookup} />;
+      return <NextStepCard lookup={lookup} onEnough={onEnough} />;
+    case 'resting':
+      return (
+        <View style={cardStyle(p)} testID="today-resting">
+          <Txt size={13} weight={600} color={p.mu}>{t.nextStepLabel}</Txt>
+          <Txt size={15} lh={1.5}>{t.intRestBody}</Txt>
+          <TextLink role="button" label={t.intRestAnother} onPress={() => onEnough(null)} testID="today-resting-another" />
+        </View>
+      );
     case 'fallback':
       return <FallbackCard item={primary.item} strings={strings} timezone={timezone} lang={lang} busy={busy} onPostpone={onPostpone} />;
+    case 'pending':
+      return <Skeleton heights={[STEP_PLACEHOLDER]} label={t.todayStepPending} testID="today-step-pending" />;
     case 'none':
       return null;
   }
@@ -700,19 +742,22 @@ function importanceInk(importance: CommitmentView['importance'], p: ReturnType<t
   return importance === 'must' ? p.acd : importance === 'should' ? p.wm : p.success;
 }
 
-/**
- * One importance group (Stitch). «ضروري» is always open: it is part of the
- * first screen. «مهم» and «إضافي» fold to one line — their chip, the first
- * item and its time, and how many more — and open on a tap.
- */
 /** Opens Today's postpone sheet for a row (M4b R3.3). */
 const OpenPostponeSheet = React.createContext<(id: string) => void>(() => undefined);
 
 /** The instant Today is composed for (`clockMs`), so a row reads the same clock as the card. */
 const TodayClock = React.createContext<number | null>(null);
 
+/** About the step card's own height, so little moves when it arrives. */
+const STEP_PLACEHOLDER = 220;
+
 const DAY_GROUP_PREVIEW = 3;
 
+/**
+ * One importance group (Stitch). «ضروري» has no arrow. «مهم» and «إضافي» are
+ * open too (owner decision 2026-12-10) and fold, on a tap, to one line: their
+ * chip, the first item and its time, and how many more.
+ */
 function Group({ kind, items, timezone, lang, busy, football }: {
   kind: 'must' | 'should' | 'nice';
   items: CommitmentView[];
@@ -724,7 +769,7 @@ function Group({ kind, items, timezone, lang, busy, football }: {
   const { t, tr, actions } = useApp();
   const p = useReferencePalette();
   const previewLimit = useLayoutMode() === 'xl' ? 2 : DAY_GROUP_PREVIEW;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   if (items.length === 0) return null;
   const title = (t as unknown as Record<string, string>)[GROUP_TITLE[kind]]!;
   const rows = items.slice(0, previewLimit).map((item, index) => (
@@ -764,7 +809,7 @@ function Group({ kind, items, timezone, lang, busy, football }: {
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 16, backgroundColor: p.sf, borderWidth: 1, borderColor: p.ln }}
       >
         <Tag kind={priorityTagKind(kind)} label={title} />
-        <Txt size={13} weight={500} color={p.mu} style={{ flex: 1 }} testID={`today-group-${kind}-preview`}>{preview}</Txt>
+        <Txt size={13} weight={500} color={p.mu} style={{ flex: 1 }} testID={`today-group-${kind}-preview`}>{open ? tr('todayCountOpen', { n: items.length }) : preview}</Txt>
         <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><ReferenceIcon name="chevron-down" size={18} color={p.mu} /></View>
       </Btn>
       {open ? <>{rows}{more}</> : null}
@@ -923,15 +968,15 @@ function LaterRow({ item, first, timezone, lang }: { item: CommitmentView; first
 }
 
 /**
- * Done and dropped, collapsed. No time on these rows: when a thing was due
- * stopped mattering the moment it was resolved. Both are finished and both
- * collapse, but the row says which: «إلغاء عن قصد» carries the same weight as
+ * Done and dropped, last on the page. No time on these rows: when a thing was
+ * due stopped mattering the moment it was resolved. Both are finished, but the
+ * row says which: «إلغاء عن قصد» carries the same weight as
  * «تمّت», and folding a deliberate drop into "done" would erase a decision.
  */
 function FinishedGroup({ items }: { items: CommitmentView[] }) {
   const { t, actions } = useApp();
   const p = useReferencePalette();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   return (
     <View style={{ borderTopWidth: 1, borderTopColor: p.ln, paddingTop: 4, gap: 8 }} testID="today-group-finished">
       <Btn

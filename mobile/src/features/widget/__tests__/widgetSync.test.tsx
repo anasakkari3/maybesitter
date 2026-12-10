@@ -10,7 +10,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AppState, Text } from 'react-native';
+import { AppState, Platform, Text } from 'react-native';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { AppProvider } from '../../../state/AppContext';
@@ -35,6 +35,8 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { THEME_STORAGE_KEY } from '../../../lib/deviceSettings/theme';
 import type { Commitment } from '../../../api/schemas/common';
+import * as widgetDone from '../widgetDone';
+import { queryKeys } from '../../../api/queries';
 
 type Call = { op: 'write'; json: string } | { op: 'clear' };
 const calls: Call[] = [];
@@ -325,5 +327,57 @@ describe('the widget snapshot in the running app', () => {
       listeners.forEach((listener) => listener('background'));
     });
     await waitFor(() => expect(writes().length).toBeGreaterThan(before));
+  });
+
+  // Done on the Android widget (launch10).
+  it('tells the Android widget whose snapshot it is, and the iOS one nothing about who', async () => {
+    const os = Platform.OS;
+    try {
+      Platform.OS = 'ios';
+      await openApp();
+      await settled();
+      expect(writes().some((call) => call.json.includes(USER.uid))).toBe(false);
+      await cleanup();
+
+      Platform.OS = 'android';
+      calls.length = 0;
+      await openApp();
+      await settled();
+      expect(lastWrite().account).toBe(USER.uid);
+    } finally {
+      await cleanup();
+      Platform.OS = os;
+    }
+  });
+
+  it('offers no Done while titles are hidden, offers it once they show, and never on a match', async () => {
+    await openApp();
+    await settled();
+    const offered = () => lastWrite().items.map((i: { canComplete: boolean }) => i.canComplete);
+    expect(offered()).toEqual([false, false]);
+    await openWidgetSettings();
+    await fireEvent(screen.getByTestId('widget-titles-toggle'), 'valueChange', true);
+    await waitFor(() => expect(offered()).toEqual([true, true]));
+    // The matches are read after the list: the widget hears of them by itself.
+    await act(async () => {
+      client.setQueryData(queryKeys.football(USER.uid), { fixtures: [{ commitmentId: 'c-today' }] });
+    });
+    await waitFor(() => expect(offered()).toEqual([true, false]));
+  });
+
+  it('reads Today again when a Done pressed on the widget has settled, and stops listening when it unmounts', async () => {
+    const listeners: (() => void)[] = [];
+    const stop = jest.fn();
+    jest.spyOn(widgetDone, 'onWidgetDoneSettled').mockImplementation((listener) => {
+      listeners.push(listener);
+      return stop;
+    });
+    await openApp();
+    await settled();
+    jest.spyOn(commitmentEndpoints, 'listToday').mockResolvedValue({ items: [commitment('c-today', SECRET_TODAY)] } as never);
+    await act(async () => { listeners.forEach((listener) => listener()); });
+    await waitFor(() => expect(lastWrite().items.map((i: { id: string }) => i.id)).toEqual(['c-today']));
+    await cleanup();
+    expect(stop).toHaveBeenCalled();
   });
 });

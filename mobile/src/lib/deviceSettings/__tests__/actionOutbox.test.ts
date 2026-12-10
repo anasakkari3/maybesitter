@@ -12,6 +12,7 @@ import {
   outboxStorageKey,
   parseOutbox,
   pendingCommitmentIds,
+  withdrawTap,
   type OutboxItem,
   type SendOutcome,
 } from '../actionOutbox';
@@ -220,5 +221,55 @@ describe('flush', () => {
     }, () => NOW);
     expect(seen).toEqual(['c1']);
     expect(pendingCommitmentIds(await loadOutbox(A))).toEqual(new Set(['c1', 'c2']));
+  });
+});
+
+describe('a held tap (the widget\'s undo window)', () => {
+  const tap = { commitmentId: 'c1', action: 'complete' as const, notificationId: 'widget:c1', deliveredAt: NOW };
+  const held = { ...tap, notBefore: NOW + 6_000 };
+  const always = () => true;
+
+  it('is kept at once and sent only after its hold, whoever flushes', async () => {
+    const server = fakeServer();
+    expect(await enqueueTap(A, held, newId, new Date(NOW))).toBe(true);
+    await flushOutbox(A, server.send, () => NOW + 5_999);
+    expect(server.events()).toBe(0);
+    expect((await loadOutbox(A)).items).toHaveLength(1);
+    await flushOutbox(A, server.send, () => NOW + 6_000);
+    expect(server.events()).toBe(1);
+    expect((await loadOutbox(A)).items).toHaveLength(0);
+  });
+
+  it('taken back is never sent, and the same button can be pressed again', async () => {
+    const server = fakeServer();
+    await enqueueTap(A, held, newId, new Date(NOW));
+    expect(await withdrawTap(A, always)).toBe(true);
+    await flushOutbox(A, server.send, () => NOW + 60_000);
+    expect(server.events()).toBe(0);
+    expect(await enqueueTap(A, held, newId, new Date(NOW + 1))).toBe(true);
+  });
+
+  it('is not taken back once it was tried: the server may have applied it', async () => {
+    await enqueueTap(A, held, newId, new Date(NOW));
+    await flushOutbox(A, async () => 'retry', () => NOW + 6_000);
+    expect(await withdrawTap(A, always)).toBe(false);
+    expect((await loadOutbox(A)).items).toHaveLength(1);
+  });
+
+  it('an undo racing the send either stops it or comes too late, never both', async () => {
+    const server = fakeServer();
+    await enqueueTap(A, held, newId, new Date(NOW));
+    const [, takenBack] = await Promise.all([
+      flushOutbox(A, server.send, () => NOW + 6_000),
+      withdrawTap(A, always),
+    ]);
+    expect(takenBack).toBe(false);
+    expect(server.events()).toBe(1);
+  });
+
+  it('leaves another account\'s taps alone', async () => {
+    await enqueueTap(B, held, newId, new Date(NOW));
+    expect(await withdrawTap(A, always)).toBe(false);
+    expect((await loadOutbox(B)).items).toHaveLength(1);
   });
 });

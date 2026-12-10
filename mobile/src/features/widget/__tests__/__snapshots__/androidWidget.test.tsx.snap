@@ -1,0 +1,394 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`the Done button is laid out for a default 4x2 widget in ar 1`] = `
+"
+column
+  row
+    text "احكيها" -> OPEN_URI
+    column
+    text "الخطوة التالية" align=right
+  column
+    column
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=1 align=right
+        column
+      column touch -> MAYBESITTER_DONE
+        text "تمّت بالكامل" lines=1 align=center
+"
+`;
+
+exports[`the Done button is laid out for a default 4x2 widget in en 1`] = `
+"
+column
+  row
+    text "Next step" align=left
+    column
+    text "Say it" -> OPEN_URI
+  column
+    column
+      row -> OPEN_URI
+        column
+        column
+          text "Study for the exam" lines=1 align=left
+        text "12:00"
+      column touch -> MAYBESITTER_DONE
+        text "Fully done" lines=1 align=center
+"
+`;
+
+exports[`the Done button is laid out for a default 4x2 widget in he 1`] = `
+"
+column
+  row
+    text "להגיד" -> OPEN_URI
+    column
+    text "הצעד הבא שלך" align=right
+  column
+    column
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=1 align=right
+        column
+      column touch -> MAYBESITTER_DONE
+        text "בוצע במלואו" lines=1 align=center
+"
+`;
+
+exports[`the Done button is laid out for a default 4x2 with large text widget in ar 1`] = `
+"
+column
+  row
+    text "احكيها" -> OPEN_URI
+    column
+    text "الخطوة التالية" align=right
+  column
+    row
+      column touch -> MAYBESITTER_DONE
+        text "تمّت بالكامل" lines=1 align=center
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=1 align=right
+        column
+"
+`;
+
+exports[`the Done button is laid out for a default 4x2 with large text widget in en 1`] = `
+"
+column
+  row
+    text "Next step" align=left
+    column
+    text "Say it" -> OPEN_URI
+  column
+    row
+      row -> OPEN_URI
+        column
+        column
+          text "Study for the exam" lines=1 align=left
+        text "12:00"
+      column touch -> MAYBESITTER_DONE
+        text "Fully done" lines=1 align=center
+"
+`;
+
+exports[`the Done button is laid out for a default 4x2 with large text widget in he 1`] = `
+"
+column
+  row
+    text "להגיד" -> OPEN_URI
+    column
+    text "הצעד הבא שלך" align=right
+  column
+    row
+      column touch -> MAYBESITTER_DONE
+        text "בוצע במלואו" lines=1 align=center
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=1 align=right
+        column
+"
+`;
+
+exports[`the Done button is laid out for a large 4x4 widget in ar 1`] = `
+"
+column
+  row
+    text "احكيها" -> OPEN_URI
+    column
+    text "الخطوة التالية" align=right
+  column
+    column
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=2 align=right
+        column
+      column touch -> MAYBESITTER_DONE
+        text "تمّت بالكامل" lines=1 align=center
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Call Sami" lines=1 align=right
+      column
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Pay the rent" lines=1 align=right
+      column
+"
+`;
+
+exports[`the Done button is laid out for a large 4x4 widget in en 1`] = `
+"
+column
+  row
+    text "Next step" align=left
+    column
+    text "Say it" -> OPEN_URI
+  column
+    column
+      row -> OPEN_URI
+        column
+        column
+          text "Study for the exam" lines=2 align=left
+        text "12:00"
+      column touch -> MAYBESITTER_DONE
+        text "Fully done" lines=1 align=center
+    row -> OPEN_URI
+      column
+      column
+        text "Call Sami" lines=1 align=left
+      text "12:00"
+    row -> OPEN_URI
+      column
+      column
+        text "Pay the rent" lines=1 align=left
+      text "12:00"
+"
+`;
+
+exports[`the Done button is laid out for a large 4x4 widget in he 1`] = `
+"
+column
+  row
+    text "להגיד" -> OPEN_URI
+    column
+    text "הצעד הבא שלך" align=right
+  column
+    column
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=2 align=right
+        column
+      column touch -> MAYBESITTER_DONE
+        text "בוצע במלואו" lines=1 align=center
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Call Sami" lines=1 align=right
+      column
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Pay the rent" lines=1 align=right
+      column
+"
+`;
+
+exports[`the Done button is laid out for a short 4x1 widget in ar 1`] = `
+"
+column
+  row
+    text "احكيها" -> OPEN_URI
+    column
+    text "الخطوة التالية" align=right
+  column
+    row
+      column touch -> MAYBESITTER_DONE
+        text "تمّت بالكامل" lines=1 align=center
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=2 align=right
+        column
+"
+`;
+
+exports[`the Done button is laid out for a short 4x1 widget in en 1`] = `
+"
+column
+  row
+    text "Next step" align=left
+    column
+    text "Say it" -> OPEN_URI
+  column
+    row
+      row -> OPEN_URI
+        column
+        column
+          text "Study for the exam" lines=2 align=left
+        text "12:00"
+      column touch -> MAYBESITTER_DONE
+        text "Fully done" lines=1 align=center
+"
+`;
+
+exports[`the Done button is laid out for a short 4x1 widget in he 1`] = `
+"
+column
+  row
+    text "להגיד" -> OPEN_URI
+    column
+    text "הצעד הבא שלך" align=right
+  column
+    row
+      column touch -> MAYBESITTER_DONE
+        text "בוצע במלואו" lines=1 align=center
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=2 align=right
+        column
+"
+`;
+
+exports[`the Done button is laid out for a smallest 2x2 widget in ar 1`] = `
+"
+column
+  row
+    text "احكيها" -> OPEN_URI
+    column
+    text "الخطوة التالية" align=right
+  column
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Study for the exam" lines=1 align=right
+      column
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Call Sami" lines=1 align=right
+      column
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Pay the rent" lines=1 align=right
+      column
+"
+`;
+
+exports[`the Done button is laid out for a smallest 2x2 widget in en 1`] = `
+"
+column
+  row
+    text "Next step" align=left
+    column
+    text "Say it" -> OPEN_URI
+  column
+    row -> OPEN_URI
+      column
+      column
+        text "Study for the exam" lines=1 align=left
+      text "12:00"
+    row -> OPEN_URI
+      column
+      column
+        text "Call Sami" lines=1 align=left
+      text "12:00"
+    row -> OPEN_URI
+      column
+      column
+        text "Pay the rent" lines=1 align=left
+      text "12:00"
+"
+`;
+
+exports[`the Done button is laid out for a smallest 2x2 widget in he 1`] = `
+"
+column
+  row
+    text "להגיד" -> OPEN_URI
+    column
+    text "הצעד הבא שלך" align=right
+  column
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Study for the exam" lines=1 align=right
+      column
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Call Sami" lines=1 align=right
+      column
+    row -> OPEN_URI
+      text "12:00"
+      column
+        text "Pay the rent" lines=1 align=right
+      column
+"
+`;
+
+exports[`the Done button is laid out for a tall 2x2 widget in ar 1`] = `
+"
+column
+  row
+    text "احكيها" -> OPEN_URI
+    column
+    text "الخطوة التالية" align=right
+  column
+    column
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=2 align=right
+        column
+      column touch -> MAYBESITTER_DONE
+        text "تمّت بالكامل" lines=1 align=center
+"
+`;
+
+exports[`the Done button is laid out for a tall 2x2 widget in en 1`] = `
+"
+column
+  row
+    text "Next step" align=left
+    column
+    text "Say it" -> OPEN_URI
+  column
+    column
+      row -> OPEN_URI
+        column
+        column
+          text "Study for the exam" lines=2 align=left
+        text "12:00"
+      column touch -> MAYBESITTER_DONE
+        text "Fully done" lines=1 align=center
+"
+`;
+
+exports[`the Done button is laid out for a tall 2x2 widget in he 1`] = `
+"
+column
+  row
+    text "להגיד" -> OPEN_URI
+    column
+    text "הצעד הבא שלך" align=right
+  column
+    column
+      row -> OPEN_URI
+        text "12:00"
+        column
+          text "Study for the exam" lines=2 align=right
+        column
+      column touch -> MAYBESITTER_DONE
+        text "בוצע במלואו" lines=1 align=center
+"
+`;

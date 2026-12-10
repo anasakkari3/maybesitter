@@ -23,7 +23,7 @@ import type { LlmPurpose } from '../../src/extraction/llm/llmProvider.ts';
 const ALL_PURPOSES: readonly LlmPurpose[] = [
   'capture_extraction', 'profile_extraction', 'semantic_observation', 'importance_estimate', 'plan_explanation',
   'share_extraction', 'ai_context_import', 'goal_decomposition', 'meeting_prep', 'capture_chat',
-  'memory_summary', 'memory_translate', 'email_triage',
+  'memory_summary', 'memory_translate', 'email_triage', 'next_step_small',
 ];
 
 test('every model purpose is charged to exactly one feature', () => {
@@ -37,6 +37,11 @@ test('every model purpose is charged to exactly one feature', () => {
 test('Gmail semantic reads are charged to the Gmail add-on, notes to the core assistant', () => {
   assert.equal(featureForPurpose('semantic_observation', { source: 'gmail' }), 'gmail_reading');
   assert.equal(featureForPurpose('semantic_observation'), 'assistant');
+});
+
+test('the small step is free core, never an add-on (owner decision 2026-12-10)', () => {
+  assert.equal(featureForPurpose('next_step_small'), 'assistant');
+  assert.equal(featureManifest('assistant').tier, 'core');
 });
 
 test('core cannot be switched off; every add-on can', () => {
@@ -85,8 +90,12 @@ test('unknown ids are refused rather than guessed', () => {
 test('prices are integer nano-dollars per token', () => {
   assert.equal(costNanoUsd('gemini-2.5-flash', { promptTokens: 1000, outputTokens: 100 }), 550_000);
   assert.equal(costNanoUsd('gemini-2.5-flash', { promptTokens: -5, outputTokens: Number.NaN }), 0);
-  assert.equal(pricedModelFor('gemini-2.0-flash'), 'gemini-2.5-flash');
-  assert.equal(pricedModelFor(undefined), 'gemini-2.5-flash');
+  assert.equal(costNanoUsd('gemini-3.5-flash-lite', { promptTokens: 1000, outputTokens: 100 }), 605_000);
+  assert.equal(pricedModelFor('gemini-2.5-flash'), 'gemini-2.5-flash');
+  // Unknown ids, and the cheaper fallback, price as the dearer model.
+  assert.equal(pricedModelFor('gemini-3.1-flash-lite'), 'gemini-3.5-flash-lite');
+  assert.equal(pricedModelFor('gemini-9-anything'), 'gemini-3.5-flash-lite');
+  assert.equal(pricedModelFor(undefined), 'gemini-3.5-flash-lite');
   assert.equal(centsToNanoUsd(1), 10_000_000);
   assert.equal(nanoUsdToCents(2_100_000), 0.21);
 });

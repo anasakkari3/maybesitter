@@ -55,6 +55,7 @@ import {
   REMINDERS,
   requireDocId,
   requireUserId,
+  SMALL_STEPS,
   STATS,
   UNHANDLED_MARKS,
   userCol,
@@ -66,6 +67,7 @@ import type { UserDocument } from '../../storage/userDocument';
 import { assertLiveAccount } from '../../account/accountLiveness';
 import { readActivityStats, recordActivityEvents } from '../activity/activityStats';
 import { commitmentValidator } from './commitmentValidator';
+import { removeClosedSmallSteps } from './smallStepStore';
 import { referenceStateForContract } from '../captureChat/chatReferences';
 import {
   HARD_REMINDER_RETENTION_MS,
@@ -146,6 +148,8 @@ const PARTICIPANT_COLLECTIONS = [
   PLAN_EVENTS,
   // «ما اتصرّفت فيها»'s answers (lane E2). They name commitments that a wipe removes.
   UNHANDLED_MARKS,
+  // The small first actions (launch 2026-12-10). Wordings of those commitments.
+  SMALL_STEPS,
 ] as const;
 
 function cloneState(state: DomainState): DomainState {
@@ -260,6 +264,9 @@ export function writeDomainDiff(
   // commitment it describes — this is the one place every commitment write
   // passes through, so it is the one place the index cannot be forgotten.
   writeHardReminderIndexDiff(tx, uid, before.commitments, after.commitments, user, at);
+  // And for the same reason the one place a closed commitment's small step
+  // is taken away (launch 2026-12-10).
+  removeClosedSmallSteps(tx, uid, before.commitments, after.commitments);
 
   for (const event of events) {
     // `create`, never `set`: the event log is append-only, and an id that

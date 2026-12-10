@@ -70,6 +70,17 @@ export type WidgetLabels = {
   empty: string;
   capture: string;
   stale: string;
+  /** The Done button and the lines that follow it (Android, launch10). */
+  done: string;
+  /** What a screen reader says for it; `{title}` is the commitment. */
+  doneA11y: string;
+  saving: string;
+  undo: string;
+  saved: string;
+  queued: string;
+  changed: string;
+  notSaved: string;
+  more: string;
 };
 
 export type WidgetItem = {
@@ -85,6 +96,13 @@ export type WidgetItem = {
   dueAt: string | null;
   category: Commitment['category'];
   isNextStep: boolean;
+  /**
+   * Whether the widget may offer to finish it. False when its title is hidden
+   * (a button beside «Private commitment» does not say what it finishes), when
+   * it is preparation for an event (finishing it would finish the event), when
+   * it is a match, and when the app does not hold the commitment itself.
+   */
+  canComplete: boolean;
   link: string;
 };
 
@@ -109,6 +127,13 @@ export type WidgetSnapshot = {
   labels: WidgetLabels;
   links: { capture: string; today: string };
   items: WidgetItem[];
+  /**
+   * The uid this was written for — Android only, where the widget's Done acts
+   * for it. A Done pressed on it goes to this account or nowhere.
+   */
+  account?: string;
+  /** Items finished from the widget since it was written; the app never writes it. */
+  settledIds?: string[];
 };
 
 export type SnapshotInput = {
@@ -121,7 +146,11 @@ export type SnapshotInput = {
    */
   upcoming?: readonly Commitment[];
   /** `recommendation.primaryStep`, or null when there is none. */
-  nextStep: { commitmentId: string; title: string } | null;
+  nextStep: { commitmentId: string; title: string; purpose?: string | undefined } | null;
+  /** Commitments that are not ticked off, though they are on the list: football matches. */
+  notCompletable?: ReadonlySet<string>;
+  /** The signed-in uid, where the widget can act for it (Android). */
+  account?: string;
   /** The user's "Show titles on the home screen widget" answer. */
   titlesAllowed: boolean;
   surface: WidgetSurface;
@@ -179,7 +208,7 @@ export function buildSnapshot(input: SnapshotInput): WidgetSnapshot {
   const open = input.today.filter((c) => toViewModel(c, nowIso).status === 'active' && LINKABLE_ID.test(c.id) && !over(c));
   const sorted = [...open].sort((a, b) => compareOpen(a, b, nowIso));
 
-  const itemFor = (commitment: Commitment | null, id: string, realTitle: string, isNextStep: boolean): WidgetItem => {
+  const itemFor = (commitment: Commitment | null, id: string, realTitle: string, isNextStep: boolean, completable: boolean): WidgetItem => {
     const view = commitment ? toViewModel(commitment, nowIso) : null;
     const allDay = commitment?.timeSpec.allDay === true;
     const shownAt = view?.shownAt ?? null;
@@ -193,6 +222,7 @@ export function buildSnapshot(input: SnapshotInput): WidgetSnapshot {
       dueAt: shownAt,
       category: commitment?.category ?? null,
       isNextStep,
+      canComplete: showTitles && completable && input.notCompletable?.has(id) !== true,
       link: widgetLinks.commitment(id),
     };
   };
@@ -214,12 +244,12 @@ export function buildSnapshot(input: SnapshotInput): WidgetSnapshot {
     : input.upcoming === undefined;
   if (step && LINKABLE_ID.test(step.commitmentId) && listedOrUnknown) {
     const inToday = open.find((c) => c.id === step.commitmentId) ?? null;
-    items.push(itemFor(inToday, step.commitmentId, step.title, true));
+    items.push(itemFor(inToday, step.commitmentId, step.title, true, stepListed !== undefined && step.purpose !== 'prepare'));
   }
   for (const commitment of sorted) {
     if (items.length >= MAX_ITEMS) break;
     if (items.some((item) => item.id === commitment.id)) continue;
-    items.push(itemFor(commitment, commitment.id, commitment.title, false));
+    items.push(itemFor(commitment, commitment.id, commitment.title, false, true));
   }
 
   return {
@@ -237,6 +267,7 @@ export function buildSnapshot(input: SnapshotInput): WidgetSnapshot {
     labels,
     links: { capture: widgetLinks.capture, today: widgetLinks.today },
     items,
+    ...(input.account ? { account: input.account } : {}),
   };
 }
 

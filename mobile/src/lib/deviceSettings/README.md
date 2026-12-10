@@ -13,9 +13,25 @@ The rule's message names this directory as the sanctioned exception, alongside
 `src/i18n/language.ts`. Three things live here, and each is admissible for the
 same reason the language preference is:
 
-- **`onboardingProgress.ts`** — which onboarding step this *install* reached.
-  Not content, and not even about the person: it is a fact about this copy of
-  the app. A second device onboards again on purpose (see the module header).
+- **`onboardingProgress.ts`** — whether this *install* has been through the
+  first screen. Not content, and not even about the person: it is a fact about
+  this copy of the app, cleared on sign-out. The account says the same thing
+  for every other phone (see the module header).
+
+- **`onboardingCompletion.ts`** (2026-12) — that this account finished the
+  first screen here and the server has not been told yet: one word, keyed by
+  account, removed once it has. Kept through a sign-out, because that is the
+  only thing it is for. The header makes the full argument.
+
+- **`reminderAsk.ts`** (2026-12) — how often this account was offered
+  reminders on this phone: a count and two local dates. The notification
+  permission belongs to the phone, so whether it was asked about does too. It
+  holds nothing of what was saved.
+
+- **`dailyQuestion.ts`** (2026-12) — when Today's small question was last
+  asked here: local dates, a count, and the *names* of the questions already
+  answered, never an answer. The answers themselves go to the account and to
+  `routineCache.ts`, as they always did.
 
 - **`routineCache.ts`** — the five coarse survey answers, as an offline copy.
   The canonical home is the account (`users/{uid}.profile.routine`, UC-2.7a
@@ -96,3 +112,13 @@ on the account instead.
   monitoring upgrade notice on this phone: one instant per account. Losing it
   asks the question once more; nothing changes without a tap. The header
   makes the argument.
+
+- **`returnVisit.ts`** (launch lane `return`) — when this account last used
+  the app on this phone, and for the rest of a return day the ids it set
+  aside with one tap: instants and ids, never anything the person wrote. It
+  is about this phone and must not become a record of absence on the server.
+  Keyed by account; best effort. The header makes the full argument.
+- **`suggestionsOffer.ts`** (launch, owner decision 2026-12-10) — that this
+  account answered Today's one-time offer to turn the next step back on: one
+  instant per account. Unreadable counts as answered, so nobody is asked
+  twice. The header makes the argument.

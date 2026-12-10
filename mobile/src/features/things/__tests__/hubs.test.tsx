@@ -31,6 +31,7 @@ import { FeatureUnavailableError } from '../../../api/errors';
 import one from '../../../api/__fixtures__/commitments.one.json';
 import retrying from '../../../api/__fixtures__/backgroundActivity.footballRetrying.json';
 import { ThingsScreen } from '../ThingsScreen';
+import { resetSuggestionsOfferForTests } from '../../../lib/deviceSettings/suggestionsOffer';
 import { resetVisitThrottleForTests } from '../../../lib/deviceSettings/visitThrottle';
 import { WatchingScreen } from '../../watching/WatchingScreen';
 import { AvatarButton, avatarInitial } from '../../../ui/chrome';
@@ -77,6 +78,7 @@ async function show(node: React.ReactNode, user: AuthUser = USER) {
 beforeEach(async () => {
   await AsyncStorage.clear();
   resetVisitThrottleForTests();
+  resetSuggestionsOfferForTests();
   onlineManager.setOnline(true);
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   // M5b known off (its module answers 404): the hub's suggestions are the
@@ -264,6 +266,42 @@ describe('«يتابع لك»', () => {
     await waitFor(() => expect(screen.queryByTestId('watching-no-watches')).not.toBeNull());
     expect(screen.queryByTestId('query-error')).toBeNull();
     expect(screen.queryByText(en.errorsRetry)).toBeNull();
+  });
+});
+
+describe('a new account, never asked about suggestions', () => {
+  const consents = (state: 'granted' | 'declined', asked: boolean) => ({
+    success: true,
+    currentVersions: { aiProcessing: 'ai-consent-v1', recommendations: 'rec-consent-v1' },
+    aiProcessing: { state: 'granted', version: 'ai-consent-v1', changedAt: null, asked: true },
+    recommendations: { state, version: 'rec-consent-v1', changedAt: null, asked },
+    personalization: { state: 'declined', version: null, changedAt: null, asked: false },
+  });
+  const open = async (answer: unknown) => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(answer as never);
+    jest.spyOn(intelligenceEndpoints, 'generateIntelligenceSuggestions').mockRejectedValue(new FeatureUnavailableError('off'));
+    jest.spyOn(intelligenceEndpoints, 'getIntelligenceInbox').mockResolvedValue({ success: true, observations: [], schedule: [], suggestions: [] } as never);
+    jest.spyOn(backgroundEndpoints, 'getBackgroundActivity').mockResolvedValue({ ...retrying, monitors: [] } as never);
+    await show(<WatchingScreen />);
+    await waitFor(() => expect(screen.queryByTestId('watching-no-watches')).not.toBeNull());
+  };
+
+  it('is asked on «يتابع لك», and one yes is the whole answer', async () => {
+    const put = jest.spyOn(consentEndpoints, 'putRecommendationConsent')
+      .mockResolvedValue({ success: true, recommendations: consents('granted', true).recommendations } as never);
+    await open(consents('declined', false));
+    const card = within(await screen.findByTestId('today-suggestions-offer'));
+    expect(card.getByText(en.watchOfferTitle)).toBeTruthy();
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(consents('granted', true) as never);
+    await fireEvent.press(card.getByTestId('today-suggestions-offer-on'));
+    await waitFor(() => expect(screen.queryByTestId('today-suggestions-offer')).toBeNull());
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls[0]![0]).toMatchObject({ state: 'granted', version: 'rec-consent-v1' });
+  });
+
+  it.each([['said yes', consents('granted', true)], ['said no', consents('declined', true)]])('nobody who already %s is asked here', async (_name, answer) => {
+    await open(answer);
+    expect(screen.queryByTestId('today-suggestions-offer')).toBeNull();
   });
 });
 

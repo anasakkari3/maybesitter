@@ -26,6 +26,15 @@ const LABELS: WidgetLabels = {
   empty: 'Nothing open right now.',
   capture: 'Say it',
   stale: 'Open MaybeSitter to refresh.',
+  done: 'Fully done',
+  doneA11y: 'Mark “{title}” as fully done',
+  saving: 'Saving…',
+  undo: 'Undo',
+  saved: 'Done, and saved.',
+  queued: 'On this phone only.',
+  changed: 'Changed.',
+  notSaved: 'Not saved.',
+  more: 'More.',
 };
 
 function commitment(overrides: Partial<Commitment> & { id: string }): Commitment {
@@ -114,7 +123,7 @@ describe('buildSnapshot — the privacy default', () => {
 });
 
 describe('buildSnapshot — exactly these fields leave the app', () => {
-  const ITEM_KEYS = ['category', 'dueAt', 'id', 'isNextStep', 'link', 'priority', 'redactionReason', 'timeLabel', 'title', 'titleRedacted'];
+  const ITEM_KEYS = ['canComplete', 'category', 'dueAt', 'id', 'isNextStep', 'link', 'priority', 'redactionReason', 'timeLabel', 'title', 'titleRedacted'];
 
   it('writes each item with exactly the contract keys, in both privacy modes', () => {
     for (const titlesAllowed of [false, true]) {
@@ -130,6 +139,35 @@ describe('buildSnapshot — exactly these fields leave the app', () => {
     const json = JSON.stringify(buildSnapshot(input({ titlesAllowed: true })));
     expect(json).not.toContain('SECRET-DESCRIPTION');
     expect(json).not.toContain('SECRET-PERSON');
+  });
+});
+
+describe('buildSnapshot — which item may be finished from the widget (launch10)', () => {
+  const finishable = (overrides: Partial<SnapshotInput>) =>
+    buildSnapshot(input({ titlesAllowed: true, ...overrides })).items.map((item) => [item.id, item.canComplete]);
+
+  it('never with hidden titles, whatever the surface says', () => {
+    for (const overrides of [{ titlesAllowed: false }, { titlesAllowed: true, surface: 'lockScreen' as const }]) {
+      expect(buildSnapshot(input(overrides)).items.some((item) => item.canComplete)).toBe(false);
+    }
+  });
+
+  it('an ordinary next step and the open items', () => {
+    expect(finishable({})).toEqual([['should-mid', true], ['must-early', true], ['must-late', true]]);
+  });
+
+  it('not a preparation step: finishing it would finish the event it prepares for', () => {
+    expect(finishable({ nextStep: { commitmentId: 'should-mid', title: 'Prepare', purpose: 'prepare' } })[0]).toEqual(['should-mid', false]);
+  });
+
+  it('not a step neither list holds, and not a match', () => {
+    expect(finishable({ nextStep: { commitmentId: 'elsewhere', title: 'x' } })[0]).toEqual(['elsewhere', false]);
+    expect(finishable({ nextStep: null, notCompletable: new Set(['must-early']) })[0]).toEqual(['must-early', false]);
+  });
+
+  it('names the account only when it is given one', () => {
+    expect(buildSnapshot(input({ account: 'uid-1' })).account).toBe('uid-1');
+    expect('account' in buildSnapshot(input())).toBe(false);
   });
 });
 

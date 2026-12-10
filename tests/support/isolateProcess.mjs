@@ -15,6 +15,7 @@
 //
 // These are set unconditionally, before any test module loads. A test that sets
 // one of them itself still wins, because it does so later.
+import './requireEmulator.mjs';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

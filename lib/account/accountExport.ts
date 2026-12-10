@@ -41,6 +41,7 @@ import {
   COMMITMENTS,
   ICS_FEEDS,
   REGISTERED_DEVICE_SOURCES,
+  SMALL_STEPS,
   INCIDENTS,
   PROVIDER_CONNECTIONS,
   PROVIDER_CREDENTIALS,
@@ -132,6 +133,8 @@ export const EXPORT_INTERNAL_FIELDS: Readonly<Record<string, readonly string[]>>
   [ICS_FEEDS]: ['hostHash', 'etag', 'lastModified'],
   [PROVIDER_CONNECTIONS]: ['credentialRef'],
   [REGISTERED_DEVICE_SOURCES]: ['secretHash'],
+  // Which request is asking the model, and when the next may. Not the person's.
+  [SMALL_STEPS]: ['lease', 'cooldownUntil'],
 });
 
 /**

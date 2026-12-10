@@ -9,5 +9,14 @@ export function widgetLabelsFor(t: Strings): WidgetLabels {
     empty: t.widgetEmpty,
     capture: t.widgetCapture,
     stale: t.widgetStale,
+    done: t.widDone,
+    doneA11y: t.widDoneA11y,
+    saving: t.widSaving,
+    undo: t.undo,
+    saved: t.widSaved,
+    queued: t.widQueued,
+    changed: t.widChanged,
+    notSaved: t.widNotSaved,
+    more: t.widMore,
   };
 }

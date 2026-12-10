@@ -25,6 +25,7 @@ import { Root } from '../Root';
 import en from '../i18n/locales/en.json';
 import * as commitmentEndpoints from '../api/endpoints/commitments';
 import * as nextStepEndpoints from '../api/endpoints/nextStep';
+import * as profileEndpoints from '../api/endpoints/profile';
 import * as trustEndpoints from '../api/endpoints/trust';
 import * as categoryEndpoints from '../api/endpoints/categories';
 import * as calendarEndpoints from '../api/endpoints/calendar';
@@ -192,6 +193,31 @@ describe('from Settings, on the merged Root', () => {
     expect(screen.queryByTestId('settings-root')).toBeNull();
     // At the tab root back is the platform's again.
     expect(handlers[handlers.length - 1]!()).toBe(false);
+  });
+
+  // The first run is one screen since 2026-12; what used to be its other
+  // steps must not be lost with it.
+  it('reaches everything onboarding used to ask: the routine, about you, and the AI import', async () => {
+    jest.spyOn(profileEndpoints, 'getProfile').mockResolvedValue({ routine: null } as never);
+    await openApp();
+    await openSettings();
+    await openCategory('day');
+    await fireEvent.press(screen.getByTestId('settings-routine'));
+    await waitFor(() => expect(screen.queryByText(en.obRoutineSleep)).not.toBeNull());
+    await fireEvent.press(screen.getByLabelText(en.settingsBack));
+
+    await waitFor(() => expect(screen.queryByTestId('settings-about-you')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('settings-about-you'));
+    await waitFor(() => expect(screen.queryByTestId('setup-life-input')).not.toBeNull());
+    await fireEvent.press(screen.getByTestId('setup-skip'));
+    // Ending it lands back on the page it was opened from.
+    await waitFor(() => expect(screen.queryByTestId('settings-about-you')).not.toBeNull());
+    await fireEvent.press(screen.getByLabelText(en.settingsBack));
+
+    await openCategory('connections');
+    await fireEvent.press(screen.getByTestId('settings-ai-import'));
+    await waitFor(() => expect(screen.queryByTestId('settings-ai-import')).toBeNull());
+    expect(screen.queryByText(en.aiImportTitle)).not.toBeNull();
   });
 
   it('reaches the widget settings screen', async () => {

@@ -22,5 +22,6 @@
     "recommendations": "rec-consent-v1",
     "personalization": "personalization-consent-v1"
   },
-  "currentVersion": "ai-consent-v1"
+  "currentVersion": "ai-consent-v1",
+  "onboardingCompleted": false
 }
