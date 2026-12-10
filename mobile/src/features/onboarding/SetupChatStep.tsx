@@ -156,7 +156,7 @@ export function SetupChatStep({
 
   return (
     <OnboardingChrome
-      step="about"
+      brand={false}
       title={prompt}
       testID="onboarding-setup"
       primary={primary}

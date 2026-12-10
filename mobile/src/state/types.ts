@@ -96,6 +96,8 @@ export type Screen =
   // in it is a design decision, not an implementation detail of this feature.
   | 'activity'
   | 'routineSettings'
+  // «نبذة عنك»: tell it about your life, outside onboarding (2026-12).
+  | 'aboutYou'
   // Settings → Weekly fixed time («الثابت الأسبوعي»): the blocks that are the
   // same hours every week — list, pause, change, delete, add.
   | 'weeklyBlocks'

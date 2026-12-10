@@ -1,5 +1,5 @@
 /**
- * The routine survey screen (UC-2.R1 #171, reused by Settings in #174).
+ * The routine survey, on Settings → Your routine (UC-2.R1 #171, #174).
  *
  * The disclosure line is the one thing here that is not a preference control:
  * these five answers leave the device, and that line is the only notice the
@@ -7,7 +7,7 @@
  * fails if it stops being rendered at all.
  */
 import React, { useState } from 'react';
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { readFileSync } from 'fs';
 import { join } from 'path';
@@ -47,7 +47,6 @@ function Harness(props: Partial<React.ComponentProps<typeof RoutineStep>>) {
         <RoutineStep
           answers={answers}
           onChange={publish}
-          onContinue={() => {}}
           {...props}
         />
       </AppProvider>
@@ -95,7 +94,7 @@ describe('answering', () => {
   });
 
   it('lets a mistap be undone by pressing the same chip again', async () => {
-    // The survey is skippable, so "I would rather not answer this one" has to
+    // No question has to be answered, so "I would rather not answer this one" has to
     // stay reachable after a wrong tap.
     await show();
     await press(en.obRoutineQuietLate);
@@ -123,41 +122,12 @@ describe('answering', () => {
   });
 });
 
-describe('skipping', () => {
-  it('is offered, and is not the same button as Continue', async () => {
-    const onSkip = jest.fn();
-    const onContinue = jest.fn();
-    await show({ onSkip, onContinue });
-    await press(en.obSkip);
-    expect(onSkip).toHaveBeenCalledTimes(1);
-    expect(onContinue).not.toHaveBeenCalled();
-  });
-});
-
-describe('reuse from Settings', () => {
-  it('renders the questions without the onboarding chrome', async () => {
-    // UC-2.R4 (#174) shows the same five questions inside the settings screen,
-    // so the step has to be usable without its footer and progress bar.
-    await show({ mode: 'settings' });
-    expect(screen.queryByText(en.obRoutineSleep)).not.toBeNull();
-    expect(screen.queryByLabelText(en.obContinue)).toBeNull();
-    expect(screen.queryByTestId('onboarding-progress-routine')).toBeNull();
-  });
-
-  it('still shows the disclosure there', async () => {
-    // Changing an answer in Settings syncs it too, so the notice belongs on
-    // both surfaces.
-    await show({ mode: 'settings' });
-    expect(screen.queryByTestId('routine-sync-disclosure')).not.toBeNull();
-  });
-});
-
 describe('right-to-left', () => {
   it('lays the chips out from the writing direction, with no left/right offsets', () => {
     // The root view sets `direction: 'rtl'` once and every row mirrors from it
     // (src/i18n/README.md). A `left`/`right` offset anywhere in this screen
     // would survive that flip and land on the wrong side in Arabic.
-    for (const file of ['RoutineStep.tsx', 'ConsentStep.tsx', 'OnboardingChrome.tsx', 'WelcomeStep.tsx', 'NotificationsStep.tsx']) {
+    for (const file of ['RoutineStep.tsx', 'FirstRunStep.tsx', 'OnboardingChrome.tsx']) {
       const source = readFileSync(join(__dirname, '..', file), 'utf8');
       expect(source).not.toMatch(/(?:^|[^a-zA-Z])(?:left|right):\s/m);
       expect(source).not.toMatch(/marginLeft|marginRight|paddingLeft|paddingRight|borderLeftWidth|borderRightWidth/);

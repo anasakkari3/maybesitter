@@ -28,7 +28,7 @@ import { isRetryable } from './errors';
  *
  * The cost is deliberate, under the same no-replay rule: a fire-and-forget
  * write nobody pressed — analytics (`useRecordAnalytics`, sent from
- * CaptureProvider and OnboardingFlow), the native readiness snapshot — is
+ * CaptureProvider and FirstRunStep), the native readiness snapshot — is
  * simply dropped when offline. Those carry `meta: { quietFailure: true }`, so
  * their loss is not announced either.
  *

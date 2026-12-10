@@ -1,5 +1,6 @@
 import { apiRequest } from '../client';
 import {
+  onboardingCompletedSchema,
   consentsViewSchema,
   personalizationConsentUpdatedSchema,
   recommendationConsentUpdatedSchema,
@@ -56,6 +57,20 @@ export function putPersonalizationConsent(answer: ConsentAnswer, options: { asUi
   return apiRequest('PUT', '/api/mobile/consents/personalization', {
     body: answer,
     schema: personalizationConsentUpdatedSchema,
+    ...(options.asUid !== undefined ? { asUid: options.asUid } : {}),
+  });
+}
+
+/**
+ * The first run is over for this account (2026-12): the screen that says who
+ * reads what the person writes has been read. It is not a consent and answers
+ * none — `GET /api/mobile/consents` gives it back as `onboardingCompleted`, so
+ * the same person does not see the screen again on another phone.
+ */
+export function postOnboardingCompleted(options: { asUid?: string } = {}) {
+  return apiRequest('POST', '/api/mobile/consents', {
+    body: { onboardingCompleted: true },
+    schema: onboardingCompletedSchema,
     ...(options.asUid !== undefined ? { asUid: options.asUid } : {}),
   });
 }

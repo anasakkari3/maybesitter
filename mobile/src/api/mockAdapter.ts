@@ -171,6 +171,7 @@ const ROUTES: [string, RegExp, MockResponse][] = [
   ['POST', /^\/api\/mobile\/analytics$/, { status: 200, body: analyticsAck }],
 
   ['GET', /^\/api\/mobile\/consents$/, { status: 200, body: consentsAnswered }],
+  ['POST', /^\/api\/mobile\/consents$/, { status: 200, body: { success: true } }],
   ['PUT', /^\/api\/mobile\/consents\/ai-processing$/, { status: 200, body: consentsAiRecorded }],
   ['PUT', /^\/api\/mobile\/consents\/recommendations$/, { status: 200, body: consentsRecommendationsRecorded }],
   ['PUT', /^\/api\/mobile\/consents\/personalization$/, { status: 200, body: consentsPersonalizationRecorded }],

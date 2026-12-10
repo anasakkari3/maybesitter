@@ -39,6 +39,11 @@ export const consentsViewSchema = z.object({
     recommendations: z.string(),
     personalization: z.string().optional(),
   }),
+  /**
+   * The first run is over for this account (2026-12). Optional: a server from
+   * before it simply does not say, and `recommendations.asked` still does.
+   */
+  onboardingCompleted: z.boolean().optional(),
   /** #161's shape, kept so a client written against it keeps working. */
   currentVersion: z.string().optional(),
 });
@@ -71,5 +76,8 @@ export const personalizationConsentUpdatedSchema = z.object({
   success: z.literal(true),
   personalization: consentRecordSchema,
 });
+
+/** Nothing in the answer is read; a refusal is the status, and throws. */
+export const onboardingCompletedSchema = z.object({ success: z.literal(true).optional() });
 
 export type ConsentState = z.infer<typeof consentStateSchema>;

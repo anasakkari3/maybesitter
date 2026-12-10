@@ -2370,5 +2370,20 @@
   "goalDeleteKeepHabits": "Delete, keep the habits",
   "goalDeadline": "Deadline: {date}",
   "goalDeleteLoading": "Checking what goes with this goal…",
-  "goalDeleteLoadFailed": "We couldn't check what goes with this goal. Nothing was deleted."
+  "goalDeleteLoadFailed": "We couldn't check what goes with this goal. Nothing was deleted.",
+  "onbPromise": "Say everything on your plate. Get one thing to start with.",
+  "onbDecide": "It suggests. You decide.",
+  "onbNextStepNote": "We also suggest one next step from your own list. You can turn that off in Settings.",
+  "onbChatOpen": "What do you need to get done? Type it or say it, in any order. Then we’ll suggest one thing to start with.",
+  "onbExStudent": "Biology exam on Sunday, and a paper due Thursday",
+  "onbExHome": "Groceries, the kids’ dentist, and call my mom tonight",
+  "onbExPaperwork": "Renew my ID and pay the electricity bill this week",
+  "onbSeeStep": "See your next step",
+  "onbRemindAsk": "{n, plural, one {Want a reminder when it’s time?} other {Want reminders when it’s time?}}",
+  "onbRemindBody": "Your phone will ask whether to allow notifications.",
+  "onbRemindYes": "Yes, remind me",
+  "onbRemindOn": "Reminders are on.",
+  "onbDailyKicker": "One small question",
+  "onbDailySaved": "Saved. You can change it in Settings.",
+  "onbAboutRow": "About you"
 }
