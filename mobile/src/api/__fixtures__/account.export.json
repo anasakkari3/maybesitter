@@ -55,6 +55,7 @@
     "rescheduleProposals": [],
     "externalTaskActionReceipts": [],
     "nextStepDecisions": [],
+    "smallSteps": [],
     "auditEvents": [],
     "actionGatewayAuditEvents": [],
     "memory": [],
