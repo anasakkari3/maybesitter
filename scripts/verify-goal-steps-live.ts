@@ -4,8 +4,8 @@
  * Opt-in, and inert without it:
  *
  *   MAYBESITTER_LIVE_GOAL_STEPS=1 MAYBESITTER_LLM_PROVIDER=gemini \
- *     MAYBESITTER_GCP_PROJECT=maybesitter-app MAYBESITTER_VERTEX_LOCATION=europe-west1 \
- *     MAYBESITTER_LLM_MODEL=gemini-2.5-flash \
+ *     MAYBESITTER_GCP_PROJECT=maybesitter-app MAYBESITTER_VERTEX_LOCATION=eu \
+ *     MAYBESITTER_LLM_MODEL=gemini-3.5-flash-lite \
  *     node --no-warnings --loader ./scripts/ts-resolver.mjs scripts/verify-goal-steps-live.ts ["<goal>"]
  *
  * Runs the real service chain — consent gate, cost guard, Vertex, validator,

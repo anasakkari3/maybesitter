@@ -85,8 +85,12 @@ test('unknown ids are refused rather than guessed', () => {
 test('prices are integer nano-dollars per token', () => {
   assert.equal(costNanoUsd('gemini-2.5-flash', { promptTokens: 1000, outputTokens: 100 }), 550_000);
   assert.equal(costNanoUsd('gemini-2.5-flash', { promptTokens: -5, outputTokens: Number.NaN }), 0);
-  assert.equal(pricedModelFor('gemini-2.0-flash'), 'gemini-2.5-flash');
-  assert.equal(pricedModelFor(undefined), 'gemini-2.5-flash');
+  assert.equal(costNanoUsd('gemini-3.5-flash-lite', { promptTokens: 1000, outputTokens: 100 }), 605_000);
+  assert.equal(pricedModelFor('gemini-2.5-flash'), 'gemini-2.5-flash');
+  // Unknown ids, and the cheaper fallback, price as the dearer model.
+  assert.equal(pricedModelFor('gemini-3.1-flash-lite'), 'gemini-3.5-flash-lite');
+  assert.equal(pricedModelFor('gemini-9-anything'), 'gemini-3.5-flash-lite');
+  assert.equal(pricedModelFor(undefined), 'gemini-3.5-flash-lite');
   assert.equal(centsToNanoUsd(1), 10_000_000);
   assert.equal(nanoUsdToCents(2_100_000), 0.21);
 });

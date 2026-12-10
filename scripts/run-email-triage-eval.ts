@@ -2,7 +2,7 @@
  * The live Gmail triage eval. **Manual. Never run in CI.**
  *
  *   MAYBESITTER_LIVE_TRIAGE_EVAL=1 MAYBESITTER_LLM_PROVIDER=gemini \
- *   MAYBESITTER_GCP_PROJECT=<project> MAYBESITTER_VERTEX_LOCATION=europe-west1 \
+ *   MAYBESITTER_GCP_PROJECT=<project> MAYBESITTER_VERTEX_LOCATION=eu \
  *   node --no-warnings --loader ./scripts/ts-resolver.mjs scripts/run-email-triage-eval.ts \
  *     --set <golden.jsonl> --out <report.json> [--max-cents 10]
  *
@@ -78,7 +78,7 @@ async function main(): Promise<void> {
     reserve: async () => 'ok',
     commit: async (_uid, usage) => {
       calls += 1;
-      spentNanoUsd += costNanoUsd('gemini-2.5-flash', usage);
+      spentNanoUsd += costNanoUsd('gemini-3.5-flash-lite', usage);
     },
     log: () => {},
   });

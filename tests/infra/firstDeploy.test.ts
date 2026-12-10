@@ -110,10 +110,12 @@ test('the hosted model is on in both environments, pinned to the EU, with a tigh
   assert.match(production, /MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP=2000(?:;|\s)/, 'production global cap is not 2000/day');
   assert.match(staging, /MAYBESITTER_LLM_GLOBAL_DAILY_CALL_CAP=3000(?:;|\s)/);
 
-  // A region, never `global`: capture text is processed where the consent
+  // The EU, never `global`: capture text is processed where the consent
   // screen says it is.
   for (const [name, flags] of [['staging', staging], ['production', production]] as const) {
-    assert.match(flags, /MAYBESITTER_VERTEX_LOCATION=europe-west1/, `${name} has no EU region pinned`);
+    assert.match(flags, /MAYBESITTER_VERTEX_LOCATION=eu(?:;|\s)/, `${name} has no EU location pinned`);
+    // The model answers only on `eu`: the two values move together.
+    assert.match(flags, /MAYBESITTER_LLM_MODEL=gemini-3\.5-flash-lite(?:;|\s)/);
     assert.doesNotMatch(flags, /MAYBESITTER_VERTEX_LOCATION=global/, `${name} routes anywhere with capacity`);
   }
 });

@@ -20,9 +20,11 @@
  * 400 will not. Retrying the second kind spends the deadline twice to reach
  * the same fallback, so only the first kind is retried, once, with jitter so
  * that a partial outage does not turn every instance into a synchronised
- * hammer.
+ * hammer. With a fallback model the retry goes there instead, and a 404 (the
+ * model was withdrawn) becomes worth retrying too. Still one retry: a fallback
+ * is the second attempt, never a third.
  */
-import { createGeminiProvider, isRetryable } from './geminiProvider';
+import { createGeminiProvider, fallbackModelFor, isModelGone, isRetryable } from './geminiProvider';
 import {
   LLMUnavailableError,
   NONE_PROVIDER,
@@ -36,7 +38,7 @@ import {
 } from './llmProvider';
 
 export * from './llmProvider';
-export { createGeminiProvider, isRetryable, DEFAULT_GEMINI_MODEL, DEFAULT_VERTEX_LOCATION, DEFAULT_STRUCTURED_MAX_OUTPUT_TOKENS, DEFAULT_STRUCTURED_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, type GenerateContent } from './geminiProvider';
+export { createGeminiProvider, isRetryable, DEFAULT_GEMINI_MODEL, DEFAULT_GEMINI_FALLBACK_MODEL, DEFAULT_VERTEX_LOCATION, fallbackModelFor, thinkingConfigFor, DEFAULT_STRUCTURED_MAX_OUTPUT_TOKENS, DEFAULT_STRUCTURED_TIMEOUT_MS, DEFAULT_TIMEOUT_MS, type GenerateContent } from './geminiProvider';
 export { toVertexSchema } from './vertexSchema';
 
 export const DEFAULT_MAX_RETRIES = 1;
@@ -61,7 +63,7 @@ async function sleep(ms: number): Promise<void> {
 /** Wraps a provider so a retryable failure gets exactly one more attempt. */
 export function withSingleRetry(
   provider: LlmProvider,
-  options: { maxRetries?: number; delayMs?: () => number } = {},
+  options: { maxRetries?: number; delayMs?: () => number; fallback?: LlmProvider } = {},
 ): LlmProvider {
   const maxRetries = options.maxRetries
     ?? Number.parseInt(process.env.MAYBESITTER_LLM_MAX_RETRIES ?? '', 10);
@@ -69,14 +71,15 @@ export function withSingleRetry(
   const delayMs = options.delayMs ?? (() => RETRY_BASE_MS + Math.floor(Math.random() * RETRY_JITTER_MS));
 
   /** One attempt loop, whichever call shape is being retried. */
-  async function attempt<T>(run: () => Promise<T>, allowed = retries): Promise<T> {
+  async function attempt<T>(run: (target: LlmProvider) => Promise<T>, allowed = retries): Promise<T> {
     let lastError: unknown;
     for (let tries = 0; tries <= allowed; tries += 1) {
       try {
-        return await run();
+        return await run(tries === 0 ? provider : options.fallback ?? provider);
       } catch (error) {
         lastError = error;
-        if (tries === allowed || !isRetryable(error)) break;
+        const worthTrying = isRetryable(error) || (options.fallback !== undefined && isModelGone(error));
+        if (tries === allowed || !worthTrying) break;
         await sleep(delayMs());
       }
     }
@@ -86,7 +89,7 @@ export function withSingleRetry(
   return {
     name: provider.name,
     generateJson(request: LlmRequest): Promise<LlmResponse> {
-      return attempt(() => provider.generateJson(request));
+      return attempt((target) => target.generateJson(request));
     },
     // Retried on the same terms, and for the same reason: a multipart call is
     // larger and therefore *more* likely to meet a timeout or a throttle, not
@@ -94,9 +97,14 @@ export function withSingleRetry(
     // a second attempt the only one without one.
     generateStructured(request: LlmStructuredRequest): Promise<LlmResponse> {
       // A caller that budgets its own attempts gets exactly one here.
-      return attempt(() => provider.generateStructured(request), request.retry === false ? 0 : retries);
+      return attempt((target) => target.generateStructured(request), request.retry === false ? 0 : retries);
     },
   };
+}
+
+function geminiWithFallback(env: NodeJS.ProcessEnv): LlmProvider {
+  const fallback = fallbackModelFor(env);
+  return withSingleRetry(createGeminiProvider(), fallback ? { fallback: createGeminiProvider({ model: fallback }) } : {});
 }
 
 let cached: { name: LlmProviderName; provider: LlmProvider } | null = null;
@@ -113,7 +121,7 @@ export function getDefaultProvider(env: NodeJS.ProcessEnv = process.env): LlmPro
   if (cached?.name === name) return cached.provider;
 
   const provider = name === 'gemini'
-    ? withSingleRetry(createGeminiProvider())
+    ? geminiWithFallback(env)
     : name === 'ollama'
       ? withSingleRetry(createOllamaProvider())
       : NONE_PROVIDER;

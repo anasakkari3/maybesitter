@@ -27,6 +27,8 @@ import {
   createGeminiProvider,
   getDefaultProvider,
   resetProviderForTests,
+  fallbackModelFor,
+  thinkingConfigFor,
   withSingleRetry,
   type GenerateContent,
   type LlmProvider,
@@ -143,7 +145,9 @@ test('the request separates instructions from the untrusted message', async () =
   assert.equal(String(seen.config?.systemInstruction).includes('water the plants'), false);
   assert.equal(seen.config?.responseMimeType, 'application/json');
   assert.equal(seen.config?.temperature, 0);
-  assert.deepEqual(seen.config?.thinkingConfig, { thinkingBudget: 0 });
+  assert.deepEqual(seen.config?.thinkingConfig, { thinkingLevel: 'MINIMAL' });
+  // A rollback to 2.5 needs its own switch: 2.5 refuses a level.
+  assert.deepEqual(thinkingConfigFor('gemini-2.5-flash'), { thinkingBudget: 0 });
 });
 
 test('every kind of provider failure becomes one error with a reason of ours', async () => {
@@ -214,11 +218,30 @@ test('a timeout aborts the call rather than waiting on the provider', async () =
   assert.equal(aborted, true, 'the deadline did not abort the request');
 });
 
-test('the location must be a region, never global', async () => {
-  await assert.rejects(
-    () => createGeminiProvider({ location: 'global' }).generateJson(REQUEST),
-    /never "global"/,
-  );
+test('the location must be inside the EU, never global', async () => {
+  // The app tells people their text is processed in the European Union.
+  for (const location of ['global', 'us', 'us-central1', 'me-west1', 'europe-west2', 'europe-west6', '']) {
+    await assert.rejects(
+      () => createGeminiProvider({ location }).generateJson(REQUEST),
+      /never "global"/,
+      location,
+    );
+  }
+});
+
+test('thinking tokens are counted as output, because they are billed as output', async () => {
+  const provider = createGeminiProvider({
+    generate: async () => ({ text: '{}', usageMetadata: { promptTokenCount: 5, candidatesTokenCount: 7, thoughtsTokenCount: 11 } }),
+  });
+  assert.equal((await provider.generateJson(REQUEST)).outputTokens, 18);
+});
+
+test('only a 3.x primary has a fallback model, and it can be turned off', () => {
+  assert.equal(fallbackModelFor({} as NodeJS.ProcessEnv), 'gemini-3.1-flash-lite');
+  assert.equal(fallbackModelFor({ MAYBESITTER_LLM_FALLBACK_MODEL: 'none' } as never), null);
+  assert.equal(fallbackModelFor({ MAYBESITTER_LLM_MODEL: 'gemini-3.1-flash-lite' } as never), null);
+  // 3.1 does not answer in a single region, where a 2.5 rollback runs.
+  assert.equal(fallbackModelFor({ MAYBESITTER_LLM_MODEL: 'gemini-2.5-flash' } as never), null);
 });
 
 test('no code path reads an API key', () => {
@@ -258,6 +281,38 @@ function countingProvider(outcomes: Array<'fail-retryable' | 'fail-terminal' | '
   };
   return provider as LlmProvider & { calls: number };
 }
+
+function failingProvider(reason: string): LlmProvider & { calls: number } {
+  let calls = 0;
+  const answer = async (): Promise<never> => { calls += 1; throw new LLMUnavailableError(reason); };
+  return { name: 'gemini', generateJson: answer, generateStructured: answer, get calls() { return calls; } };
+}
+
+test('the one retry goes to the fallback model, and a withdrawn model reaches it', async () => {
+  for (const reason of ['rate_limited', 'unavailable', 'provider_error:404']) {
+    const primary = failingProvider(reason);
+    const fallback = countingProvider(['ok']);
+    await withSingleRetry(primary, { delayMs: () => 0, fallback }).generateJson(REQUEST);
+    assert.equal(primary.calls, 1, reason);
+    assert.equal(fallback.calls, 1, reason);
+  }
+});
+
+test('a bad request never reaches the fallback, and the fallback is not a third attempt', async () => {
+  const refused = failingProvider('provider_error:400');
+  const unused = countingProvider(['ok']);
+  await assert.rejects(() => withSingleRetry(refused, { delayMs: () => 0, fallback: unused }).generateJson(REQUEST));
+  assert.equal(unused.calls, 0);
+
+  const throttled = failingProvider('rate_limited');
+  const alsoThrottled = failingProvider('rate_limited');
+  await assert.rejects(() => withSingleRetry(throttled, { delayMs: () => 0, fallback: alsoThrottled }).generateJson(REQUEST));
+  assert.equal(throttled.calls + alsoThrottled.calls, 2);
+
+  const gone = failingProvider('provider_error:404');
+  await assert.rejects(() => withSingleRetry(gone, { delayMs: () => 0 }).generateJson(REQUEST));
+  assert.equal(gone.calls, 1, 'without a fallback a 404 is final');
+});
 
 test('a retryable failure is retried once and can then succeed', async () => {
   const inner = countingProvider(['fail-retryable', 'ok']);
