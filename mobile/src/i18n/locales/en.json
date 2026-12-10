@@ -2370,5 +2370,14 @@
   "goalDeleteKeepHabits": "Delete, keep the habits",
   "goalDeadline": "Deadline: {date}",
   "goalDeleteLoading": "Checking what goes with this goal…",
-  "goalDeleteLoadFailed": "We couldn't check what goes with this goal. Nothing was deleted."
+  "goalDeleteLoadFailed": "We couldn't check what goes with this goal. Nothing was deleted.",
+  "widDone": "Fully done",
+  "widDoneA11y": "Mark “{title}” as fully done",
+  "widSaving": "Saving…",
+  "widSaved": "Done, and saved.",
+  "widQueued": "On this phone only. Not saved to your account yet.",
+  "widChanged": "This one already changed. Open MaybeSitter to see it.",
+  "widNotSaved": "Couldn’t save that. Open MaybeSitter and try there.",
+  "widMore": "Open MaybeSitter to see what’s next.",
+  "widDoneHint": "When titles are on, you can finish the first item straight from the widget."
 }

@@ -14,6 +14,8 @@ import { describe, expect, it } from '@jest/globals';
 import { buildWidgetTree } from 'react-native-android-widget/src/api/build-widget-tree';
 import { NextStepWidget, ANDROID_WIDGET_NAME } from '../android/NextStepWidget';
 import { createWidgetTaskHandler, renderNextStepWidget } from '../android/widgetTaskHandler';
+import { TOUCH, layoutFor, type WidgetSize } from '../android/layout';
+import { NO_DONE, WIDGET_DONE_ACTION, WIDGET_UNDO_ACTION, pressData, type WidgetDoneDeps, type WidgetDoneView } from '../widgetDone';
 import { SNAPSHOT_TTL_MS, buildSnapshot, type WidgetLabels, type WidgetSnapshot } from '../snapshot';
 import { parseLink } from '../../../links';
 import type { Commitment } from '../../../api/schemas/common';
@@ -161,6 +163,218 @@ describe('the headless task', () => {
       loadSnapshot: async () => '{not json', now: () => NOW, fallback: async () => ({ labels: LABELS, direction: 'ltr' }),
     });
     expect(texts(buildWidgetTree(rendered.light) as Tree)).toContain(LABELS.stale);
+  });
+});
+
+/** A home screen that shows titles, for an account: the widget that may finish something. */
+function doneSnapshot(overrides: { locale?: 'en' | 'ar' | 'he'; titles?: string[]; titlesAllowed?: boolean } = {}): WidgetSnapshot {
+  const locale = overrides.locale ?? 'en';
+  const titles = overrides.titles ?? ['Study for the exam', 'Call Sami', 'Pay the rent'];
+  return buildSnapshot({
+    today: titles.map((title, index) => commitment(`c${index + 1}`, title)),
+    nextStep: { commitmentId: 'c1', title: titles[0]! },
+    titlesAllowed: overrides.titlesAllowed ?? true,
+    surface: 'widget', locale, labels: widgetLabelsFor(strings[locale]), account: 'uid-1', now: NOW, formatTime: () => '12:00',
+  });
+}
+
+function drawDone(
+  snapshot: WidgetSnapshot,
+  options: { size?: WidgetSize | null; done?: WidgetDoneView; scheme?: 'light' | 'dark'; now?: Date } = {},
+): Tree {
+  return buildWidgetTree(
+    <NextStepWidget
+      snapshot={snapshot} now={options.now ?? NOW} scheme={options.scheme ?? 'light'} size={options.size ?? null}
+      done={options.done ?? NO_DONE} fallback={{ labels: LABELS, direction: 'ltr' }}
+    />,
+  ) as Tree;
+}
+
+const pressable = (tree: Tree, action: string) => all(tree).filter((node) => node.props.clickAction === action);
+const doneButtons = (tree: Tree) => pressable(tree, WIDGET_DONE_ACTION);
+
+/** The drawing as indented lines: what is where, what it says, what it does. */
+function outline(tree: Tree, depth = 0): string {
+  const { props } = tree;
+  const line = [
+    `${'  '.repeat(depth)}${tree.type === 'TextWidget' ? 'text' : props.orientation === 'HORIZONTAL' ? 'row' : 'column'}`,
+    props.text ? `"${String(props.text)}"` : '',
+    props.maxLines ? `lines=${String(props.maxLines)}` : '',
+    props.height === TOUCH ? 'touch' : '',
+    props.textAlign ? `align=${String(props.textAlign)}` : '',
+    props.clickAction ? `-> ${String(props.clickAction)}` : '',
+  ].filter(Boolean).join(' ');
+  return [line, ...(tree.children ?? []).map((child) => outline(child, depth + 1))].join('\n');
+}
+
+const SIZES: Record<string, WidgetSize> = {
+  'smallest 2x2': { width: 110, height: 110, fontScale: 1 },
+  'tall 2x2': { width: 160, height: 190, fontScale: 1 },
+  'short 4x1': { width: 320, height: 118, fontScale: 1 },
+  'default 4x2': { width: 320, height: 160, fontScale: 1 },
+  'large 4x4': { width: 340, height: 360, fontScale: 1 },
+  'default 4x2 with large text': { width: 320, height: 160, fontScale: 1.6 },
+};
+
+describe('the Done button', () => {
+  for (const locale of ['ar', 'he', 'en'] as const) {
+    for (const [name, size] of Object.entries(SIZES)) {
+      it(`is laid out for a ${name} widget in ${locale}`, () => {
+        expect(`\n${outline(drawDone(doneSnapshot({ locale }), { size }))}\n`).toMatchSnapshot();
+      });
+    }
+  }
+
+  it('is one, on the first item, and carries that item and nothing to read', () => {
+    const snapshot = doneSnapshot();
+    const [button, ...more] = doneButtons(drawDone(snapshot));
+    expect(more).toEqual([]);
+    expect(button!.props.clickActionData).toEqual(pressData(snapshot, 'c1'));
+    const carried = JSON.stringify(button!.props.clickActionData);
+    expect(carried).not.toContain('Study');
+    expect(carried).not.toContain('uid-1');
+  });
+
+  it('is as tall as a finger, and says in words what it finishes, in each language', () => {
+    for (const locale of ['ar', 'he', 'en'] as const) {
+      const [button] = doneButtons(drawDone(doneSnapshot({ locale })));
+      expect(button!.props.height).toBe(TOUCH);
+      expect(String(button!.props.accessibilityLabel)).toContain('Study for the exam');
+      expect(String(button!.props.accessibilityLabel)).not.toContain('{');
+      expect(texts(button!)).toEqual([strings[locale].widDone]);
+      expect(strings[locale].widDone).not.toBe(strings[locale].doneS);
+    }
+  });
+
+  it('is not there when titles are hidden', () => {
+    const tree = drawDone(doneSnapshot({ titlesAllowed: false }));
+    expect(doneButtons(tree)).toEqual([]);
+    expect(texts(tree)).not.toContain(LABELS.done);
+  });
+
+  it('is not there for yesterday, for an old snapshot with no account, or for an item that may not be finished', () => {
+    expect(doneButtons(drawDone(doneSnapshot(), { now: new Date(NOW.getTime() + 24 * 60 * 60 * 1000) }))).toEqual([]);
+    const { account: _account, ...old } = doneSnapshot();
+    expect(doneButtons(drawDone(old as WidgetSnapshot))).toEqual([]);
+    const snapshot = doneSnapshot();
+    snapshot.items[0] = { ...snapshot.items[0]!, canComplete: false };
+    expect(doneButtons(drawDone(snapshot))).toEqual([]);
+  });
+
+  it('never pushes a long title past its own lines, and keeps «احكيها» at every size', () => {
+    for (const size of Object.values(SIZES)) {
+      const tree = drawDone(doneSnapshot({ titles: ['Read '.repeat(80), 'Call Sami', 'Pay the rent'] }), { size });
+      const title = all(tree).find((node) => String(node.props.text).startsWith('Read '))!;
+      expect(Number(title.props.maxLines)).toBeLessThanOrEqual(2);
+      expect(title.props.truncate).toBe('END');
+      expect(uris(tree)).toContain('maybesitter://capture?source=widget&input=voice');
+    }
+  });
+
+  it('uses only the app\'s own colours, in both schemes', () => {
+    for (const scheme of ['light', 'dark'] as const) {
+      const [button] = doneButtons(drawDone(doneSnapshot(), { scheme }));
+      expect(button!.props.backgroundColor).toBe(color[scheme].brand);
+      expect(button!.children![0]!.props.color).toBe(color[scheme].onBrand);
+    }
+  });
+
+  it('gives every part that can be pressed a name a screen reader says', () => {
+    const views: WidgetDoneView[] = [NO_DONE, { holding: 'c1', hidden: [], note: null }, { holding: null, hidden: ['c1', 'c2', 'c3'], note: 'queued' }];
+    for (const done of views) {
+      for (const node of all(drawDone(doneSnapshot(), { done }))) {
+        if (node.props.clickAction) expect(String(node.props.accessibilityLabel ?? '')).not.toBe('');
+      }
+    }
+  });
+});
+
+describe('after Done is pressed', () => {
+  it('says it is saving, with an undo in the place of Done, and no second Done', () => {
+    const tree = drawDone(doneSnapshot(), { done: { holding: 'c1', hidden: [], note: null } });
+    expect(doneButtons(tree)).toEqual([]);
+    const [undo] = pressable(tree, WIDGET_UNDO_ACTION);
+    expect(undo!.props.clickActionData).toEqual(pressData(doneSnapshot(), 'c1'));
+    expect(texts(tree)).toEqual(expect.arrayContaining([LABELS.saving, LABELS.undo]));
+    expect(texts(tree)).not.toContain(LABELS.saved);
+  });
+
+  it('then the next item leads, with its own Done', () => {
+    const tree = drawDone(doneSnapshot(), { done: { holding: null, hidden: ['c1'], note: 'saved' } });
+    expect(texts(tree)).not.toContain('Study for the exam');
+    expect(texts(tree)).toContain(LABELS.saved);
+    expect((doneButtons(tree)[0]!.props.clickActionData as { id: string }).id).toBe('c2');
+  });
+
+  it('a Done only on this phone is never called saved', () => {
+    for (const locale of ['ar', 'he', 'en'] as const) {
+      const tree = drawDone(doneSnapshot({ locale }), { done: { holding: null, hidden: ['c1'], note: 'queued' } });
+      expect(texts(tree)).toContain(strings[locale].widQueued);
+      expect(texts(tree)).not.toContain(strings[locale].widSaved);
+    }
+  });
+
+  it('with all three finished, it does not claim nothing is open', () => {
+    const tree = drawDone(doneSnapshot(), { done: { holding: null, hidden: ['c1', 'c2', 'c3'], note: null } });
+    expect(texts(tree)).toContain(LABELS.more);
+    expect(texts(tree)).not.toContain(LABELS.empty);
+    expect(uris(tree)).toContain('maybesitter://today');
+  });
+});
+
+describe('layoutFor', () => {
+  it('never says the button fits where its parts do not', () => {
+    for (let height = 60; height <= 400; height += 10) {
+      for (const fontScale of [0.85, 1, 1.3, 2]) {
+        for (const note of [false, true]) {
+          const layout = layoutFor({ width: 320, height, fontScale }, note);
+          if (layout.action === 'none') continue;
+          const line = (size: number) => size * 1.35 * Math.max(1, fontScale);
+          const title = line(17) * layout.titleLines;
+          const used = 28 + line(13) + 12 + 10 + (note ? line(13) * 2 + 8 : 0)
+            + (layout.action === 'stacked' ? title + 8 + TOUCH : Math.max(TOUCH, line(17)))
+            + layout.extras * (line(14) + 8);
+          expect(used).toBeLessThanOrEqual(height);
+        }
+      }
+    }
+  });
+
+  it('draws as before when the size is unknown', () => {
+    expect(layoutFor(null, false)).toEqual(layoutFor({ width: 0, height: 0, fontScale: 1 }, true));
+  });
+});
+
+describe('a press reaching the headless task', () => {
+  const widgetInfo = { widgetName: ANDROID_WIDGET_NAME, widgetId: 1, width: 320, height: 200, screenInfo: {} as never };
+  const taskDeps = { loadSnapshot: async () => JSON.stringify(doneSnapshot()), now: () => NOW, fallback: async () => ({ labels: LABELS, direction: 'ltr' as const }) };
+
+  it('opens the app and redraws for a press it cannot vouch for, and ignores an action that is not ours', async () => {
+    let opened = 0;
+    const drawn: unknown[] = [];
+    const handler = createWidgetTaskHandler(taskDeps, (redraw) => ({
+      now: () => NOW, newId: () => 'x', wait: async () => {}, signedInAccount: async () => null, hasToken: async () => false,
+      currentAccount: () => null, flush: async () => {}, silenceReminders: async () => {}, openApp: () => { opened += 1; }, redraw,
+    } satisfies WidgetDoneDeps));
+    const props = { widgetInfo, widgetAction: 'WIDGET_CLICK' as const, renderWidget: (w: unknown) => { drawn.push(w); } };
+    await handler({ ...props, clickAction: 'SOMETHING_ELSE', clickActionData: {} });
+    expect([opened, drawn.length]).toEqual([0, 0]);
+    await handler({ ...props, clickAction: WIDGET_DONE_ACTION, clickActionData: {} });
+    expect([opened, drawn.length]).toEqual([1, 1]);
+    await handler({ ...props, clickAction: WIDGET_UNDO_ACTION, clickActionData: { id: 'c1' } });
+    expect([opened, drawn.length]).toEqual([2, 2]);
+  });
+
+  it('does not end the task with an error when something underneath throws', async () => {
+    const drawn: unknown[] = [];
+    const handler = createWidgetTaskHandler(taskDeps, (redraw) => ({
+      now: () => { throw new Error('boom'); }, newId: () => 'x', wait: async () => {}, signedInAccount: async () => null, hasToken: async () => false,
+      currentAccount: () => null, flush: async () => {}, silenceReminders: async () => {}, openApp: () => { throw new Error('refused'); }, redraw,
+    } satisfies WidgetDoneDeps));
+    await expect(handler({
+      widgetInfo, widgetAction: 'WIDGET_CLICK', clickAction: WIDGET_DONE_ACTION, clickActionData: {}, renderWidget: (w) => { drawn.push(w); },
+    })).resolves.toBeUndefined();
+    expect(drawn).toHaveLength(1);
   });
 });
 

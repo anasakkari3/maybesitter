@@ -2370,5 +2370,14 @@
   "goalDeleteKeepHabits": "حذف مع إبقاء العادات",
   "goalDeadline": "موعد التسليم: {date}",
   "goalDeleteLoading": "جارٍ التحقق مما يرتبط بالهدف…",
-  "goalDeleteLoadFailed": "تعذّر التحقق مما يرتبط بالهدف. لم نحذف شيئًا."
+  "goalDeleteLoadFailed": "تعذّر التحقق مما يرتبط بالهدف. لم نحذف شيئًا.",
+  "widDone": "تمّت بالكامل",
+  "widDoneA11y": "إنهاء «{title}» بالكامل",
+  "widSaving": "جارٍ الحفظ…",
+  "widSaved": "تمّت، وحفظناها.",
+  "widQueued": "على هذا الهاتف فقط، ولم تُحفظ في حسابك بعد.",
+  "widChanged": "تغيّر هذا الالتزام من قبل. افتح MaybeSitter لتراه.",
+  "widNotSaved": "تعذّر الحفظ. افتح MaybeSitter وحاول من هناك.",
+  "widMore": "افتح MaybeSitter لعرض الخطوة التالية.",
+  "widDoneHint": "عند عرض العناوين، يمكنك إنهاء أول التزام من الأداة مباشرة."
 }

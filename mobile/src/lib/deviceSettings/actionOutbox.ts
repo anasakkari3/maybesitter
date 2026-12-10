@@ -123,6 +123,16 @@ export function parseOutbox(raw: string | null): OutboxState {
   return { version: 1, items, seen };
 }
 
+/** What makes one press one press, however many ways it reaches us. */
+export function tapDedupeKey(tap: { notificationId: string; action: OutboxAction; deliveredAt?: number }): string {
+  // The request identifier is the same every time a commitment re-rings; the
+  // delivery instant is what tells one ring from the next, and it is the same
+  // for one press however many ways it reaches us.
+  return typeof tap.deliveredAt === 'number' && Number.isFinite(tap.deliveredAt)
+    ? `${tap.notificationId}|${tap.deliveredAt}|${tap.action}`
+    : `${tap.notificationId}|${tap.action}`;
+}
+
 /**
  * Adds a tap, unless this notification's same button was already queued. Pure.
  *
@@ -136,15 +146,12 @@ export function withEnqueued(
     postponedUntil?: string;
     /** The OS's delivery instant for this notification, so a re-ring under the same identifier is a new press. */
     deliveredAt?: number;
+    /** Epoch ms: kept now, sent no earlier. The widget's undo window (launch10). */
+    notBefore?: number;
   },
   now: number,
 ): OutboxState {
-  // The request identifier is the same every time a commitment re-rings; the
-  // delivery instant is what tells one ring from the next, and it is the same
-  // for one press however many ways it reaches us.
-  const dedupeKey = typeof tap.deliveredAt === 'number' && Number.isFinite(tap.deliveredAt)
-    ? `${tap.notificationId}|${tap.deliveredAt}|${tap.action}`
-    : `${tap.notificationId}|${tap.action}`;
+  const dedupeKey = tapDedupeKey(tap);
   const seen: Record<string, number> = {};
   for (const [key, at] of Object.entries(state.seen)) if (now - at < OUTBOX_DEDUPE_MS) seen[key] = at;
   if (seen[dedupeKey] !== undefined) return state;
@@ -157,7 +164,7 @@ export function withEnqueued(
     occurredAt: new Date(now).toISOString(),
     dedupeKey,
     attempts: 0,
-    nextAttemptAt: 0,
+    nextAttemptAt: tap.notBefore ?? 0,
   };
   return { version: 1, items: [...state.items, item], seen };
 }
@@ -183,6 +190,20 @@ export function withOutcome(state: OutboxState, clientActionId: string, outcome:
     items.push({ ...item, attempts, nextAttemptAt: now + backoffMs(attempts) });
   }
   return { ...state, items };
+}
+
+/**
+ * Takes a tap back, with its dedupe key, so the same button can be pressed
+ * again. Only one that was never attempted: an attempt whose answer was lost
+ * may already have been applied, and taking that back here would be a lie.
+ * Returns the state unchanged (same object) when there is nothing to take back.
+ */
+export function withWithdrawn(state: OutboxState, match: (item: OutboxItem) => boolean): OutboxState {
+  const gone = state.items.filter((item) => item.attempts === 0 && match(item));
+  if (gone.length === 0) return state;
+  const seen = { ...state.seen };
+  for (const item of gone) delete seen[item.dedupeKey];
+  return { ...state, items: state.items.filter((item) => !gone.includes(item)), seen };
 }
 
 /** Commitments with a tap still on its way: the engine must not re-ring them. */
@@ -217,13 +238,35 @@ function serial<T>(work: () => Promise<T>): Promise<T> {
 /** Persists a tap. True when it was new, false for a duplicate or a failed write. */
 export function enqueueTap(
   accountId: string,
-  tap: { commitmentId: string; action: OutboxAction; notificationId: string; postponedUntil?: string; deliveredAt?: number },
+  tap: {
+    commitmentId: string; action: OutboxAction; notificationId: string;
+    postponedUntil?: string; deliveredAt?: number; notBefore?: number;
+  },
   newId: () => string,
   now: Date,
 ): Promise<boolean> {
   return serial(async () => {
     const before = await loadOutbox(accountId);
     const after = withEnqueued(before, { ...tap, clientActionId: newId() }, now.getTime());
+    if (after === before) return false;
+    try {
+      await saveOutbox(accountId, after);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * Takes back taps that have not been tried yet (`withWithdrawn`). In the same
+ * line as the flush, so it either removes the tap before it is sent or comes
+ * after it and finds nothing. True when something was taken back and kept so.
+ */
+export function withdrawTap(accountId: string, match: (item: OutboxItem) => boolean): Promise<boolean> {
+  return serial(async () => {
+    const before = await loadOutbox(accountId);
+    const after = withWithdrawn(before, match);
     if (after === before) return false;
     try {
       await saveOutbox(accountId, after);

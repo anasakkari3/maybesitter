@@ -51,7 +51,7 @@ function iosBridge(): WidgetBridge {
 
 function androidBridge(): WidgetBridge {
   // Drawn from the store just written, by the same function the headless task uses.
-  const redraw = () => requestWidgetUpdate({ widgetName: ANDROID_WIDGET_NAME, renderWidget: () => renderNextStepWidget() });
+  const redraw = () => requestWidgetUpdate({ widgetName: ANDROID_WIDGET_NAME, renderWidget: (info) => renderNextStepWidget(undefined, info) });
   return {
     write: async (json) => {
       await saveAndroidWidgetSnapshot(json);
