@@ -22,8 +22,9 @@ export const AI_CONSENT_VERSION = 'ai-consent-v1';
  * your sentences to Google*, this is about *MaybeSitter choosing what to put in
  * front of you*. Somebody can reasonably want either without the other, and
  * folding them together would mean inferring an answer to a question nobody
- * asked. Nothing here reaches a model — the next step is first-party and
- * deterministic, which is what the claims below say.
+ * asked. Choosing the step is first-party and deterministic. (The small step
+ * added on 2026-12-10 is worded by the model, under the AI gate and
+ * `NEXT_STEP_DISCLOSURE_CLAIMS_V1` below, never under this answer.)
  */
 export const RECOMMENDATION_CONSENT_VERSION = 'rec-consent-v1';
 
@@ -107,6 +108,12 @@ export const MEMORY_TRANSLATION_DISCLOSURE_CLAIMS_V1 = [
  * What `rec-consent-v1` tells the user, in the order the toggle's copy shows
  * them. Same rule as above: a translation may be reworded without a new
  * version, what is promised may not.
+ *
+ * Kept unedited since 2026-12-10, as what the people who answered v1 were
+ * shown. Since then the next step is disclosed rather than asked, and its
+ * small step is written by the model, so "no model-generated text" and "never
+ * sends anything to a model" are no longer what the feature does:
+ * `NEXT_STEP_DISCLOSURE_CLAIMS_V1` is what it says about itself now.
  */
 export const RECOMMENDATION_CONSENT_CLAIMS_V1 = [
   'what_it_does:one_suggested_next_step_at_a_time,with_a_short_reason',
@@ -114,6 +121,28 @@ export const RECOMMENDATION_CONSENT_CLAIMS_V1 = [
   'how:first_party_deterministic_rules,no_model_generated_text',
   'what_it_never_does:act_on_your_behalf,send_anything_to_a_model',
   'optional:changeable_in_settings',
+] as const;
+
+/**
+ * The next step is disclosed, not asked (owner decision 2026-12-10): on for
+ * everyone who has not turned it off, with a visible line and a switch in
+ * Settings. The same rule as the other claims here: a change is a new
+ * version, and `recommendationConsent.test` pins the digest.
+ *
+ * The commitment is still chosen by first-party rules. What the model writes
+ * is the small first action for it, from the commitment's own title, through
+ * the same gate and caps as every other model call.
+ */
+export const NEXT_STEP_DISCLOSURE_VERSION = 'next-step-disclosure-v1';
+
+export const NEXT_STEP_DISCLOSURE_CLAIMS_V1 = [
+  'what_it_does:one_suggested_next_step_at_a_time,with_a_short_reason',
+  'how_it_is_chosen:first_party_deterministic_rules,your_own_commitments',
+  'how_it_is_worded:a_model_may_write_a_small_first_action',
+  'what_is_sent:the_title_of_that_commitment,the_small_steps_already_suggested_for_it',
+  'to_whom:google_cloud_vertex_ai_gemini,via_our_server,eu_region',
+  'what_it_never_does:act_on_your_behalf,finish_a_commitment_for_you',
+  'optional:on_until_you_turn_it_off_in_settings',
 ] as const;
 
 /**

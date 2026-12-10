@@ -1,0 +1,9 @@
+{
+  "success": true,
+  "smallStep": {
+    "id": "00000000-0000-4000-8000-000000000001",
+    "title": "Open the file and write one line",
+    "minutes": 5
+  },
+  "reason": null
+}

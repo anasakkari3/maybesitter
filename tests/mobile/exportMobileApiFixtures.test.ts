@@ -86,13 +86,15 @@ import { GET as activityGet } from '../../src/app/api/mobile/activity/route.ts';
 import { GET as activitySummaryGet } from '../../src/app/api/mobile/activity/summary/route.ts';
 import { GET as nextStepGet } from '../../src/app/api/mobile/recommendations/next-step/route.ts';
 import { POST as nextStepActionPost } from '../../src/app/api/mobile/recommendations/next-step/actions/route.ts';
+import { POST as smallStepPost } from '../../src/app/api/mobile/recommendations/next-step/small-step/route.ts';
+import { takeSmallStep } from '../../lib/services/mobile/smallStepService.ts';
 import { GET as trustGet, POST as trustPost } from '../../src/app/api/mobile/pilot/trust/route.ts';
 import { GET as backgroundActivityHistoryGet } from '../../src/app/api/mobile/trust/background-activity/history/route.ts';
 import { GET as feedbackHistoryGet } from '../../src/app/api/mobile/feedback/history/route.ts';
 import { POST as feedbackRevokePost } from '../../src/app/api/mobile/feedback/[id]/revoke/route.ts';
 import { POST as alphaFeedbackPost } from '../../src/app/api/mobile/alpha/feedback/route.ts';
 import { POST as analyticsPost } from '../../src/app/api/mobile/analytics/route.ts';
-import { GET as consentsGet } from '../../src/app/api/mobile/consents/route.ts';
+import { GET as consentsGet, POST as consentsPost } from '../../src/app/api/mobile/consents/route.ts';
 import { PUT as aiConsentPut } from '../../src/app/api/mobile/consents/ai-processing/route.ts';
 import { PUT as recommendationConsentPut } from '../../src/app/api/mobile/consents/recommendations/route.ts';
 import { GET as profileGet } from '../../src/app/api/mobile/profile/route.ts';
@@ -2638,8 +2640,11 @@ test('exports a fixture for every /api/mobile call the React Native client makes
     // `consents.view` is the composer's "AI: off" chip (UC-2.R2 #172 step 4),
     // which has to get "never asked" right because it must not read as a
     // decision. `consents.unanswered` is the same shape for #161's schema.
-    await record('consents.view', 200, await consentsGet(request('/api/mobile/consents')));
-    await record('consents.unanswered', 200, await consentsGet(request('/api/mobile/consents')));
+    // Asked by an account of its own (launch 2026-12-10): this fixture user
+    // turned analytics on earlier, so for it `onboardingCompleted` is true.
+    const fresh = request('/api/mobile/consents', { uid: uidFor('FreshFixtureUser') });
+    await record('consents.view', 200, await consentsGet(fresh.clone()));
+    await record('consents.unanswered', 200, await consentsGet(fresh));
 
     await applyTrustAction(USER, { type: 'grant_recommendation_consent', at: new Date().toISOString() });
     // The launch consent too: onboarding writes this one, and since #170 it is
@@ -2651,6 +2656,25 @@ test('exports a fixture for every /api/mobile call the React Native client makes
     ));
     const recommendation = nextStep.recommendation as { state: string; proposalId: string };
     assert.equal(recommendation.state, 'ready', 'the fixture must capture a ready recommendation');
+
+    // The small step (launch 2026-12-10). The one step is put there by a
+    // scripted model; the route and the card then answer about it. With no
+    // provider, a smaller one is what a cap or a kill switch gives: the same
+    // step and `unavailable`.
+    const stepped = (nextStep.recommendation as { primaryStep: { commitmentId: string } }).primaryStep.commitmentId;
+    await takeSmallStep(USER, { commitmentId: stepped, action: 'ensure', locale: 'en' }, {
+      model: async () => ({ kind: 'step', title: 'Open the file and write one line', minutes: 5 }),
+    });
+    const smallStepCall = (body: Record<string, unknown>) => smallStepPost(
+      request('/api/mobile/recommendations/next-step/small-step', { body: { commitmentId: stepped, locale: 'en', ...body } }),
+    );
+    const small = await record('nextStep.smallStep', 200, await smallStepCall({ action: 'ensure' }));
+    const smallStepId = (small.smallStep as { id: string } | null)?.id;
+    assert.ok(smallStepId, 'the fixture must capture a small step');
+    await record('nextStep.withSmallStep', 200, await nextStepGet(
+      request('/api/mobile/recommendations/next-step?locale=en'),
+    ));
+    await record('nextStep.smallStep.unavailable', 200, await smallStepCall({ action: 'smaller', stepId: smallStepId }));
 
     // The whole proposal object, echoed. Sending a bare proposalId is the
     // regression this fixture exists to make impossible.
@@ -2740,6 +2764,11 @@ test('exports a fixture for every /api/mobile call the React Native client makes
     ));
 
     await record('consents.answered', 200, await consentsGet(request('/api/mobile/consents')));
+
+    // First run finished (launch 2026-12-10).
+    await record('consents.onboardingRecorded', 200, await consentsPost(request('/api/mobile/consents', {
+      body: { onboardingCompleted: true },
+    })));
 
     // The refusal the onboarding screen has to be able to render: a version
     // this server does not know is not consent to anything.

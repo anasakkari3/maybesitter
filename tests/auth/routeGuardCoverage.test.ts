@@ -253,7 +253,10 @@ test('every mobile route file exists and is enumerated', () => {
   // Payments (2026-12-09) adds `PUT /api/mobile/purchases/local-store`: it
   // grants add-ons to the caller's account on development and staging, so the
   // account it grants to must be the verified token's and nobody else's.
-  assert.equal(files.length, 143, `found:\n${files.join('\n')}`);
+  // The small step (launch 2026-12-10) adds `POST /api/mobile/recommendations/
+  // next-step/small-step`: it reads the title of somebody's commitment and
+  // can spend their model budget on it.
+  assert.equal(files.length, 144, `found:\n${files.join('\n')}`);
 });
 
 test('every mobile route handler runs an authentication guard before anything else', () => {

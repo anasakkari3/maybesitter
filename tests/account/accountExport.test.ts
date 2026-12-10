@@ -22,6 +22,7 @@ import {
   INCIDENTS,
   PROVIDER_CONNECTIONS,
   REGISTERED_DEVICE_SOURCES,
+  SMALL_STEPS,
   PROVIDER_CREDENTIALS,
   PROVIDER_OAUTH_STATES,
   GOOGLE_PICKER_TICKETS,
@@ -185,7 +186,7 @@ test('operator fields are dropped from the records that carry them, and nothing 
   assert.deepEqual(collections[PROVIDER_CONNECTIONS]![0]!.data, { provider: 'google' });
   assert.deepEqual(
     Object.keys(EXPORT_INTERNAL_FIELDS).sort(),
-    [ICS_FEEDS, INCIDENTS, JOBS, PROVIDER_CONNECTIONS, REGISTERED_DEVICE_SOURCES].sort(),
+    [ICS_FEEDS, INCIDENTS, JOBS, PROVIDER_CONNECTIONS, REGISTERED_DEVICE_SOURCES, SMALL_STEPS].sort(),
   );
 });
 

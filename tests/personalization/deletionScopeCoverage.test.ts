@@ -183,6 +183,10 @@ const KEPT_BECAUSE: Record<string, string> = {
     'which add or dismiss decision was already applied to an external fixture: content-free '
     + 'idempotency state kept so a replay cannot add the fixture twice or reverse the decision',
   nextStepDecisions: 'the user’s own answers to a question',
+  smallSteps:
+    'a small wording of one of the user’s own open tasks and which of those small steps they did '
+    + '(launch 2026-12-10). It is about the task, not a belief about the person, and it goes with '
+    + 'the task: closing or deleting the commitment removes it, and account deletion takes the rest.',
   auditEvents: 'the record that the deletion happened; erasing it erases the receipt',
   actionGatewayAuditEvents:
     'the content-free record of provider execution and the idempotency state that prevents an '

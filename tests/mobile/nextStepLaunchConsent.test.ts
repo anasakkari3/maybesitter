@@ -23,6 +23,9 @@ import { seedLiveAccount } from '../support/liveAccount.ts';
  * was shown. So a user who agreed during onboarding was refused with 403
  * `consent_required` until they went and found a switch in Settings — which is
  * to say the feature was off for everyone who used the product as designed.
+ *
+ * Since the owner decision of 2026-12-10 the answer is on until turned off:
+ * never asked opens it too, and only an explicit `declined` closes it.
  */
 
 const UID = 'LaunchConsentUser';
@@ -107,10 +110,11 @@ test('onboarding consent alone opens the next step', async () => {
   }
 });
 
-test('the closed pilot flag alone opens nothing', async () => {
+test('the closed pilot flag does not outvote an explicit no', async () => {
   const cleanup = setup();
   await seedLiveAccount(UID); // its writers re-read the deletion fence (#772)
   try {
+    await setRecommendationConsent(UID, { state: 'declined', version: RECOMMENDATION_CONSENT_VERSION });
     await applyTrustAction(UID, { type: 'grant_recommendation_consent', at: AT });
     assert.equal(await refusalReason(UID), 'consent_required');
   } finally {
@@ -118,11 +122,12 @@ test('the closed pilot flag alone opens nothing', async () => {
   }
 });
 
-test('a fresh account has never been asked, so it has not agreed', async () => {
+test('a fresh account has never been asked, and gets a next step', async () => {
   const cleanup = setup();
   await seedLiveAccount(UID); // its writers re-read the deletion fence (#772)
   try {
-    assert.equal(await refusalReason(UID), 'consent_required');
+    const result = await getMobileNextStep(UID, { locale: 'en' });
+    assert.deepEqual(result.exposure, { allowed: true, reason: 'authorized' });
   } finally {
     cleanup();
   }

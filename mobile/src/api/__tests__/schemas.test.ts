@@ -191,6 +191,13 @@ function fixture(name: string): unknown {
   return JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), 'utf8'));
 }
 
+/** `POST /api/mobile/recommendations/next-step/small-step` (launch 2026-12-10). */
+const smallStepAnswerSchema = z.object({
+  success: z.literal(true),
+  smallStep: z.object({ id: z.string(), title: z.string(), minutes: z.number().optional() }).nullable(),
+  reason: z.enum(['already_small', 'not_eligible', 'unavailable', 'smallest', 'no_more']).nullable(),
+});
+
 const CASES: [string, z.ZodType][] = [
   // The one plan path (M3a), generated from the real handlers by Task B.
   // Free times on a capture (M4a R002), and the answer when one stopped being free.
@@ -335,6 +342,7 @@ const CASES: [string, z.ZodType][] = [
   ['consents.aiRecorded', aiConsentUpdatedSchema],
   ['consents.recommendationsRecorded', recommendationConsentUpdatedSchema],
   ['consents.unsupportedVersion', errorBodySchema],
+  ['consents.onboardingRecorded', z.object({ success: z.literal(true), onboardingCompleted: z.literal(true) })],
   ['profile.empty', profileResponseSchema],
   ['profile.one', profileResponseSchema],
   ['profile.saved', routineSavedSchema],
@@ -363,6 +371,10 @@ const CASES: [string, z.ZodType][] = [
   ['memory.planTimeSuggestionKept', memorySuggestionKeptSchema],
   ['nextStep.recommendation', nextStepResponseSchema],
   ['nextStep.quietHours', nextStepResponseSchema],
+  // The small step (launch 2026-12-10): on the card, and the answer to asking.
+  ['nextStep.withSmallStep', nextStepResponseSchema],
+  ['nextStep.smallStep', smallStepAnswerSchema],
+  ['nextStep.smallStep.unavailable', smallStepAnswerSchema],
   ['nextStep.decision', nextStepDecisionResponseSchema],
   ['trust.state', trustResponseSchema],
   ['trust.updated', trustResponseSchema],
