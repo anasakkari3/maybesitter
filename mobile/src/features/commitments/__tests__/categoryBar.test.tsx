@@ -119,13 +119,13 @@ async function show() {
 }
 
 /**
- * «مهم» and «حلو» fold to one line on Today (Stitch, 2026-10-02); the rows in
- * them are reached by opening them, the way a person would.
+ * Today's groups start open (owner decision 2026-12-10); one that is not is
+ * opened, the way a person would.
  */
 async function openGroups() {
   for (const kind of ['should', 'nice']) {
     const toggle = screen.queryByTestId(`today-group-${kind}-toggle`);
-    if (toggle) await fireEvent.press(toggle);
+    if (toggle?.props.accessibilityState.expanded === false) await fireEvent.press(toggle);
   }
 }
 

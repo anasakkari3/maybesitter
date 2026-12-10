@@ -14,6 +14,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { AccessibilityInfo } from 'react-native';
 import { NetworkError } from '../../../api/errors';
 import { claimVisit, recordVisitFailure, resetVisitThrottleForTests } from '../../../lib/deviceSettings/visitThrottle';
+import { loadSuggestionsOfferAnswered, resetSuggestionsOfferForTests } from '../../../lib/deviceSettings/suggestionsOffer';
 import en from '../../../i18n/locales/en.json';
 import ar from '../../../i18n/locales/ar.json';
 import he from '../../../i18n/locales/he.json';
@@ -97,6 +98,36 @@ function sentStates(mock: unknown): string[] {
 function trustActionsSent(): string[] {
   return ((trustEndpoints.updateTrust as jest.Mock).mock.calls as [{ type: string }][]).map(([action]) => action.type);
 }
+
+/*
+ * Owner decision 2026-12-10: suggestions are on until the person says no, and
+ * the server reports an account it never asked as `declined, asked: false`.
+ */
+describe('the suggestions switch', () => {
+  const rec = (state: string, asked: boolean) => ({ ...answered, recommendations: { ...answered.recommendations, state, asked } });
+  const toggle = () => screen.getByTestId('trust-recommendations');
+
+  it.each<[string, ReturnType<typeof rec>, boolean]>([
+    ['granted', rec('granted', true), true],
+    ['declined', rec('declined', true), false],
+    ['never asked', rec('declined', false), true],
+  ])('%s', async (_name, view, on) => {
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(view as never);
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('trust-recommendations')).not.toBeNull());
+    expect(toggle().props.value ?? toggle().props.accessibilityState?.checked).toBe(on);
+  });
+
+  it('turned off here is an answer: Today does not then offer to turn it back on', async () => {
+    resetSuggestionsOfferForTests();
+    jest.spyOn(consentEndpoints, 'getConsents').mockResolvedValue(rec('declined', false) as never);
+    await show();
+    await waitFor(() => expect(screen.queryByTestId('trust-recommendations')).not.toBeNull());
+    await fireEvent(toggle(), 'valueChange', false);
+    await waitFor(() => expect(sentStates(consentEndpoints.putRecommendationConsent)).toEqual(['declined']));
+    expect(await loadSuggestionsOfferAnswered(USER.uid)).toBe(true);
+  });
+});
 
 describe('«إيقاف المشاركة» on the trust centre', () => {
   it('stops suggestions and learning, and never revokes the account', async () => {

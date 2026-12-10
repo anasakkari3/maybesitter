@@ -9,7 +9,7 @@ import React from 'react';
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import i18next from 'i18next';
+import { changeLanguage } from 'i18next';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
@@ -453,16 +453,17 @@ describe('stopping, and finishing', () => {
   });
 });
 
-describe.each([
+type Copy = Pick<typeof en, 'todayStepFrom' | 'todayStepDone' | 'todayStepSmaller' | 'todayStepWholeDone' | 'todayStepEnough'>;
+describe.each<['ar' | 'he' | 'en', Copy, 'rtl' | 'ltr']>([
   ['ar', ar, 'rtl'],
   ['he', he, 'rtl'],
   ['en', en, 'ltr'],
-] as const)('in %s', (lang, bundle, direction) => {
+])('in %s', (lang, bundle, direction) => {
   it.each([1, 1.35, 2])('every state is whole at text size %s', async (fontScale) => {
     useWindowDimensions.mockReturnValue({ width: 390, height: 844, scale: 3, fontScale });
     asks().mockResolvedValue(answer(SECOND) as never);
     // As at a cold start, where the stored language is in before any read answers.
-    await i18next.changeLanguage(lang);
+    await changeLanguage(lang);
     await show(response(FIRST), { lang });
     await waitFor(() => expect(screen.getByTestId('next-step-done').props.accessibilityLabel).toBe(bundle.todayStepDone));
     const card = within(screen.getByTestId('next-step-card'));

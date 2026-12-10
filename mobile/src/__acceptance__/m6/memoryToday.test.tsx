@@ -183,6 +183,10 @@ describe('M6 Today title isolation', () => {
     await waitFor(() => expect(screen.queryByTestId('today-group-should-preview')).not.toBeNull());
     await waitFor(() => expect(screen.queryByTestId('today-weekly-toggle')).not.toBeNull());
 
+    // Both start open (owner decision 2026-12-10): the line that names the
+    // item is the folded one.
+    await fireEvent.press(screen.getByTestId('today-group-should-toggle'));
+    await fireEvent.press(screen.getByTestId('today-weekly-toggle'));
     expect(String(screen.getByTestId('today-group-should-preview').props.children)).toContain(isolateAuto(previewTitle));
     expect(String(screen.getByTestId('today-weekly-toggle').props.accessibilityLabel)).toContain(isolateAuto(weeklyTitle));
   });

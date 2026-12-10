@@ -58,9 +58,10 @@ describe('M6 dense account at AX5', () => {
       const view = await render(<Providers harness={harness}><TodayScreen /></Providers>);
       await waitFor(() => expect(screen.queryByTestId('today-group-must')).not.toBeNull());
       expect(within(screen.getByTestId('today-group-must')).queryAllByTestId(/^today-item-/)).toHaveLength(2);
-      expect(
+      // The card waits for the first answer about the step (launch, 2026-12-10).
+      await waitFor(() => expect(
         screen.queryByTestId('today-primary-complete') ?? screen.queryByTestId('next-step-accept'),
-      ).not.toBeNull();
+      ).not.toBeNull());
       expectUserTextUnclamped();
 
       await view.rerender(<Providers harness={harness}><CalendarScreen /></Providers>);

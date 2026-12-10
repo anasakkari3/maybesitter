@@ -529,7 +529,7 @@ function Ready({
       {/* The small step in big words, the commitment it belongs to under it.
           Either way the block opens the commitment's details. */}
       <Btn nativeRef={heading} label={[small?.title, smallLine ?? step.title, dueAside].filter(Boolean).join(', ')} onPress={() => actions.openDetail(step.commitmentId)} scaleTo={0.99} testID="next-step-open"
-        style={{ alignItems: 'flex-start', gap: 4, ...(titleRoom !== undefined ? { minHeight: titleRoom } : {}) }}>
+        style={{ alignItems: 'flex-start', justifyContent: 'center', gap: 4, ...(titleRoom !== undefined ? { minHeight: titleRoom } : {}) }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           {flow.sending === 'done' ? <View style={{ paddingTop: 6 }}><ReferenceIcon name="check" size={18} color={p.success} /></View> : null}
           <Txt role="section" size={titleSize} weight={700} color={flow.sending === 'done' ? p.mu : p.tx} lines={small ? undefined : 2} style={{ flexShrink: 1 }} testID="next-step-title">{small?.title ?? step.title}</Txt>
