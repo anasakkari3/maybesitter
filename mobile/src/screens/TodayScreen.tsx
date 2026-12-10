@@ -51,6 +51,7 @@ import { UnhandledEntry } from '../features/unhandled/UnhandledScreen';
 import { RescheduleCard } from '../features/reschedule/RescheduleCard';
 import { useFreshM4bCapability, useM4bCapabilities } from '../features/m4b/capabilities';
 import { TodayHabits } from '../features/today/HabitsToday';
+import { DailyQuestionCard } from '../features/dailyQuestion';
 import { ReturnCard, useReturnVisit } from '../features/return';
 import { SuggestionsOffer } from '../features/today/SuggestionsOffer';
 
@@ -403,6 +404,9 @@ export function TodayScreen({ tabClearance = TAB_CLEARANCE }: { tabClearance?: n
 
               {/* Today's habits (V3-F23-06): small rows with «تمّت». */}
               <TodayHabits />
+
+              {/* One small routine question a day; none on a return day. */}
+              {returning ? null : <DailyQuestionCard />}
 
               {/* The plan, always present, always honest; then a plan's later
                   week, when it is near (M3a). */}
