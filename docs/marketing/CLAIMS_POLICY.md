@@ -32,7 +32,7 @@ checks strings only. It does not replace reading this page.
 |---|---|---|
 | A1 | "A planner and reminders app" | X1 |
 | A2 | "A captured commitment is saved only after you confirm it" | Confirm-before-save, simulator-verified (RC `e4e0c7ae`) |
-| A3 | "AI features run only after you say yes. Say no and it still works with simple rules" | AI consent is enforced on the server (#161); rules-only mode exists |
+| A3 | "We tell you before you start: what you write or say is read by Google's Gemini, in the EU, to be understood. Only what you confirm is saved" | Corrected 2026-12-10. AI processing is disclosed and cannot be switched off (owner decision 2026-09-30, `lib/consents/aiProcessingPolicy.ts`); the suggested next step is on until turned off in Settings (owner decision 2026-12-10). **Never** "only after you say yes" or "say no and it still works" |
 | A4 | "Free during early access" | X11 |
 | A5 | "Coming to the App Store and Google Play in Israel" | X4, #205 |
 | A6 | "No ad tracking" | Store declarations: tracking "No" for every data type |

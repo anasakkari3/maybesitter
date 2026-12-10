@@ -62,7 +62,7 @@ claims policy).
 |---|---|---|---|---|
 | 1 | The promise | Build in public: why we stopped selling "AI" and started testing two plain lines (A/B) | Promise moment: a chat promise → typed → confirm → in the day (A2, A8, Q2) | Research: "most misses weren't forgetting" (Q8) |
 | 2 | Say it your way | Build in public: what "confirm before save" costs us and why we keep it (A2) | Say it your way: three real sentences, one it got wrong, and what we changed | Promise moment: moved, not failed; done / moved / dropped on purpose (A7, Q1 as design only) |
-| 3 | Trust and control | Trust: what this website does not collect, and why (no cookies, no analytics) | Trust: the AI choice at the start; saying no still works (A3) | Trust: see, edit, delete (Q10) |
+| 3 | Trust and control | Trust: what this website does not collect, and why (no cookies, no analytics) | Trust: what the app tells you about AI before you start, and what it never saves without you (A3) | Trust: see, edit, delete (Q10) |
 | 4 | Join the test | Build in public: what testers actually do (14 days, nothing to fill in) | Promise moment: a shift-week story, with the join link | Recap and join: who we're looking for (18+, Android especially) |
 
 Stories through the month: a poll ("What did you promise someone today?"), behind the

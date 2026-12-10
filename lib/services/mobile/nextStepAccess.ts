@@ -13,9 +13,8 @@
  *
  * `decidePilotExposure` reads `PilotTrustState.recommendationConsent`, which is
  * the *closed pilot's* admission control. This reads
- * `users/{uid}.consents.recommendations` — the launch consent, asked of
- * everybody in onboarding and versioned against the words they were shown
- * (#171). The two are deliberately separate, and reading one where the other
+ * `users/{uid}.consents.recommendations` — the launch answer, versioned against
+ * the words the person was shown (#171). The two are deliberately separate, and reading one where the other
  * was meant is the mistake this file exists to make impossible: the pilot flag
  * defaults to `false` for everyone, so using it at launch would hide the
  * feature from every user who ever consented.
@@ -34,14 +33,16 @@
  * See `isSilentRefusal` and `stillRecordsDecision` at the foot of this file:
  * the read goes silent, the write does not.
  *
- * ── Missing means declined, everywhere ───────────────────────────
+ * ── On until it is turned off ────────────────────────────────────
  *
- * A fresh account has never been asked, so it has not agreed, so there is no
- * card. Same rule as every other consent in this product, and the same reason:
- * the failure mode of getting it backwards is doing something to somebody they
- * did not ask for.
+ * Owner decision 2026-12-10: a fresh account has never been asked, and gets
+ * the card — with a disclosure line and a switch in Settings. Only an answer
+ * of `declined` refuses. This used to be "missing means declined", and for
+ * every other reader of the same answer it still is: the rule here is
+ * `nextStepConsentAllows`, a function of its own, so nothing else is turned
+ * on by it (`recommendationConsentService`).
  */
-import { getRecommendationConsent } from '../../consents/recommendationConsentService';
+import { nextStepConsentAllows } from '../../consents/recommendationConsentService';
 import { readRoutineProfile } from './routineProfileService';
 import { getOrCreateTrust } from '../../pilot/pilotTrustStore';
 import { readRuntimeControls } from '../../../src/contracts/v1/runtimeControls';
@@ -144,8 +145,7 @@ export async function resolveNextStepAccess(
   // while", and stronger than any schedule.
   if (trust.quietMode) return { allowed: false, reason: 'quiet_mode', trust };
 
-  const consent = await getRecommendationConsent(uid, options);
-  if (consent !== 'granted') return { allowed: false, reason: 'consent_required', trust };
+  if (!(await nextStepConsentAllows(uid, options))) return { allowed: false, reason: 'consent_required', trust };
 
   const profile = await readRoutineProfile(uid, options);
   if (profile?.quietHours && isWithinWindow(profile.quietHours, at, profile.timezone)) {

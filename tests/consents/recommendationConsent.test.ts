@@ -22,6 +22,8 @@ import { installFakeAuth, tokenFor, uidFor, type FakeAuthControls } from '../sup
 import {
   AI_CONSENT_VERSION,
   PERSONALIZATION_CONSENT_VERSION,
+  NEXT_STEP_DISCLOSURE_CLAIMS_V1,
+  NEXT_STEP_DISCLOSURE_VERSION,
   RECOMMENDATION_CONSENT_CLAIMS_V1,
   RECOMMENDATION_CONSENT_VERSION,
   aiConsentClaimsDigest,
@@ -192,6 +194,14 @@ test('the recommendation consent version is pinned to the claims it makes', () =
     RECOMMENDATION_CONSENT_CLAIMS_V1.some((claim) => claim.startsWith('how:first_party_deterministic_rules')),
     'the claims no longer promise that nothing reaches a model',
   );
+});
+
+test('the next step disclosure is pinned to the claims it makes, and admits the model', () => {
+  // Owner decision 2026-12-10: disclosed, not asked. v1 above stays as what
+  // people who answered it were shown; it no longer describes the feature.
+  assert.equal(aiConsentClaimsDigest(NEXT_STEP_DISCLOSURE_CLAIMS_V1), 'b5f192c0631d4ca5');
+  assert.equal(NEXT_STEP_DISCLOSURE_VERSION, 'next-step-disclosure-v1');
+  assert.ok(NEXT_STEP_DISCLOSURE_CLAIMS_V1.some((claim) => claim.startsWith('how_it_is_worded:a_model')));
 });
 
 // ── The route ────────────────────────────────────────────────────

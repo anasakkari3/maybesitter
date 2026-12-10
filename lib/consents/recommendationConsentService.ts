@@ -20,10 +20,22 @@
  *
  * ── Not the same thing as AI consent either ──────────────────────
  *
- * Nothing on this path reaches a model. Granting this permits MaybeSitter to
- * choose what to put in front of you using your own data and first-party
- * rules; it permits nothing to be sent anywhere. A user may reasonably want
- * either consent without the other, and neither may be inferred from the other.
+ * Granting this permits MaybeSitter to choose what to put in front of you
+ * using your own data and first-party rules; it permits nothing to be sent
+ * anywhere. The small step (launch 2026-12-10) does send the commitment's
+ * title to the model, and goes through the AI gate for it, never through this
+ * answer. A user may reasonably want either consent without the other, and
+ * neither may be inferred from the other.
+ *
+ * ── The next step is on until it is turned off ───────────────────
+ *
+ * Owner decision 2026-12-10. For the next step alone, "never asked" is
+ * allowed and only a stored `declined` refuses (`nextStepConsentAllows`);
+ * the app shows a disclosure line and a switch instead of a question. Every
+ * other caller — proactive suggestions, Gmail — still requires the explicit
+ * grant, and reads `getRecommendationConsent` / `recommendationGrantedIn`,
+ * which are unchanged. So a caller has to say by name which of the two rules
+ * it wants.
  */
 import {
   RECOMMENDATION_CONSENT,
@@ -50,8 +62,20 @@ export async function readRecommendationConsent(
 }
 
 /**
- * Granted, or declined. A fresh account has never been asked, so it is
- * declined, and the card does not appear.
+ * Whether the next step may be shown: yes, unless this account said no.
+ *
+ * For the next step only (owner decision 2026-12-10, see the header). An
+ * answer to a version this server no longer recognises reads as declined, as
+ * everywhere: it is what the Settings switch shows for it too.
+ */
+export async function nextStepConsentAllows(uid: string, options: ConsentOptions = {}): Promise<boolean> {
+  const record = await readRecommendationConsent(uid, options);
+  return record === null || record.state === 'granted';
+}
+
+/**
+ * Granted, or declined, strictly: a fresh account has never been asked, so it
+ * is declined. Every caller but the next step's own gate.
  */
 export async function getRecommendationConsent(
   uid: string,

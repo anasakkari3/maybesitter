@@ -22,6 +22,11 @@
  * `./aiProcessingPolicy` — read that file. Every other question still reads
  * missing as declined.
  *
+ * And one reader that asks a narrower question: the next step is on until
+ * somebody turns it off (owner decision 2026-12-10), which is
+ * `nextStepConsentAllows` in `recommendationConsentService`, not a change to
+ * anything here.
+ *
  * ── Never cached ─────────────────────────────────────────────────
  *
  * Consent is read per request, from storage, every time. A cache — even a

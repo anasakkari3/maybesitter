@@ -3,10 +3,11 @@
  *
  * ── The two properties this file is for ──────────────────────────
  *
- *  1. The launch consent is read, never the closed pilot's flag. The pilot
- *     flag defaults to false for everyone, so reading it at launch would hide
- *     the feature from every user who ever consented — and the bug would look
- *     like "the feature does not work" rather than like a wrong field.
+ *  1. The launch answer is read, never the closed pilot's flag — and since
+ *     the owner decision of 2026-12-10 it is read as "on until turned off":
+ *     an account that was never asked gets the card, and only a stored
+ *     `declined` refuses. Nothing else is turned on by that (see the last
+ *     section).
  *
  *  2. Quiet hours are a wall-clock window in the *user's* zone, and they wrap
  *     midnight. Reading 22:30–07:30 as a forward range suppresses the card all
@@ -22,7 +23,14 @@ import {
   resolveNextStepAccess,
   stillRecordsDecision,
 } from '../../lib/services/mobile/nextStepAccess.ts';
-import { setRecommendationConsent } from '../../lib/consents/recommendationConsentService.ts';
+import {
+  getRecommendationConsent,
+  nextStepConsentAllows,
+  recommendationGrantedIn,
+  setRecommendationConsent,
+} from '../../lib/consents/recommendationConsentService.ts';
+import { allConsentsView } from '../../lib/consents/consentService.ts';
+import { getStorage, userDoc } from '../../lib/storage/index.ts';
 import { saveRoutineProfile } from '../../lib/services/mobile/routineProfileService.ts';
 import { applyTrustAction } from '../../lib/pilot/pilotTrustStore.ts';
 import { RECOMMENDATION_CONSENT_VERSION } from '../../src/contracts/v1/consentContracts.ts';
@@ -80,16 +88,16 @@ const ROUTINE = {
 
 // ── The consent that is read ─────────────────────────────────────
 
-test('a fresh account has not agreed, so there is no card', async () => {
+test('a fresh account was never asked, and gets the card (owner decision 2026-12-10)', async () => {
   await begin();
   try {
-    assert.deepEqual(decisionOf(await resolveNextStepAccess(UID, AT)), { allowed: false, reason: 'consent_required' });
+    assert.deepEqual(decisionOf(await resolveNextStepAccess(UID, AT)), { allowed: true, reason: 'authorized' });
   } finally {
     end();
   }
 });
 
-test('the launch consent is what opens it — not the closed pilot flag', async () => {
+test('an explicit yes keeps it open, whatever the closed pilot flag says', async () => {
   await begin();
   try {
     // The pilot flag stays false, which is its default for everybody. If this
@@ -101,11 +109,12 @@ test('the launch consent is what opens it — not the closed pilot flag', async 
   }
 });
 
-test('the pilot flag alone opens nothing', async () => {
+test('the pilot flag does not outvote an explicit no', async () => {
   await begin();
   try {
+    await setRecommendationConsent(UID, { state: 'declined', version: RECOMMENDATION_CONSENT_VERSION });
     await applyTrustAction(UID, { type: 'set_recommendation_consent', granted: true, at: AT.toISOString() });
-    // Consented to the *pilot*, never to the launch question. No card.
+    // Consented to the *pilot*, and said no to the launch question. No card.
     assert.deepEqual(decisionOf(await resolveNextStepAccess(UID, AT)), { allowed: false, reason: 'consent_required' });
   } finally {
     end();
@@ -252,6 +261,49 @@ test('a malformed window is not a quiet window', () => {
   // somebody did not want, not silence they cannot explain.
   assert.equal(isWithinWindow({ start: '25:00', end: '07:30' }, AT, 'UTC'), false);
   assert.equal(isWithinWindow({ start: 'nonsense', end: '07:30' }, AT, 'UTC'), false);
+});
+
+// ── Default-on is the next step's alone ──────────────────────────
+
+/**
+ * The access matrix (owner decision 2026-12-10). "Never asked" opens the next
+ * step and nothing else: the strict readers (Gmail proposals, proactive
+ * suggestions) still want an explicit yes, and the phone can still tell the
+ * three states apart.
+ */
+test('never asked, granted, declined: what each one opens, and what the phone is told', async () => {
+  const matrix = [
+    { answer: null, nextStep: true, strict: false, view: { state: 'declined', asked: false } },
+    { answer: 'granted', nextStep: true, strict: true, view: { state: 'granted', asked: true } },
+    { answer: 'declined', nextStep: false, strict: false, view: { state: 'declined', asked: true } },
+  ] as const;
+  for (const row of matrix) {
+    await begin();
+    try {
+      if (row.answer) await setRecommendationConsent(UID, { state: row.answer, version: RECOMMENDATION_CONSENT_VERSION });
+      const label = String(row.answer);
+      assert.equal((await resolveNextStepAccess(UID, AT)).allowed, row.nextStep, `${label}: next step`);
+      assert.equal(await nextStepConsentAllows(UID), row.nextStep, `${label}: the rule itself`);
+      assert.equal(await getRecommendationConsent(UID) === 'granted', row.strict, `${label}: strict read`);
+      assert.equal(recommendationGrantedIn(await getStorage().get(userDoc(UID))), row.strict, `${label}: strict read in a transaction`);
+      const { state, asked } = (await allConsentsView(UID)).recommendations;
+      assert.deepEqual({ state, asked }, row.view, `${label}: the phone's view`);
+    } finally {
+      end();
+    }
+  }
+});
+
+test('an answer to words this server no longer recognises is not a yes', async () => {
+  await begin();
+  try {
+    await getStorage().runTransaction(async (tx) => {
+      tx.merge(userDoc(UID), { consents: { recommendations: { state: 'granted', version: 'rec-consent-v0', changedAt: AT.toISOString() } } });
+    });
+    assert.equal((await resolveNextStepAccess(UID, AT)).reason, 'consent_required');
+  } finally {
+    end();
+  }
 });
 
 // ── Which refusals the user is told about ────────────────────────

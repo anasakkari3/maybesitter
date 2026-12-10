@@ -397,11 +397,15 @@ test('mobile routes refuse a malformed, revoked, disabled or deleted credential'
     assert.equal((await json(disabled)).reason, 'user_disabled');
     auth?.allow(B);
 
-    // An id nobody has seen is not refused for membership; it is a consent
-    // question, which is the reason `not_allowlisted` used to hide.
+    // An id nobody has seen is not refused for membership, and since the
+    // owner decision of 2026-12-10 not for consent either: the next step is
+    // on until the person says no.
     const newcomer = await getNextStep(request('/api/mobile/recommendations/next-step', { participantId: NEWCOMER }));
-    assert.equal(newcomer.status, 403);
-    assert.equal((await json(newcomer)).reason, 'consent_required');
+    assert.equal(newcomer.status, 200);
+    await setRecommendationConsent(NEWCOMER, { state: 'declined', version: RECOMMENDATION_CONSENT_VERSION });
+    const declined = await getNextStep(request('/api/mobile/recommendations/next-step', { participantId: NEWCOMER }));
+    assert.equal(declined.status, 403);
+    assert.equal((await json(declined)).reason, 'consent_required');
 
     await applyTrustAction(C, { type: 'revoke', at: new Date().toISOString() });
     const revoked = await getNextStep(request('/api/mobile/recommendations/next-step', { participantId: C }));
