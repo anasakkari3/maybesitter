@@ -218,11 +218,12 @@ describe('«set the old aside»', () => {
     await waitFor(() => expect(screen.queryByTestId('return-aside')).toBeNull());
   });
 
-  it('reads Today again before moving anything, and leaves what got a day meanwhile', async () => {
+  it('reads Today again before moving anything, and leaves what got a day meanwhile or was not on screen', async () => {
     today = [item('a'), item('b')];
     await show();
     await waitFor(() => expect(screen.queryByTestId('return-aside')).not.toBeNull());
-    today = [item('a'), item('b', { timeSpec: TOMORROW.timeSpec, updatedAt: ago(0) })];
+    // «b» was given a day on another phone; «z» is old too, but was never on this screen.
+    today = [item('a'), item('b', { timeSpec: TOMORROW.timeSpec, updatedAt: ago(0) }), item('z')];
     await press('return-aside');
     await waitFor(() => expect(screen.queryByTestId('return-undo')).not.toBeNull());
     expect(send.mock.calls.map(([id]) => id)).toEqual(['a']);

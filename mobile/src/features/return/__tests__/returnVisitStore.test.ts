@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
-  dismissVisit, expireVisit, forgetAccount, noteLeft, noteUse, peekVisit, resetReturnVisitForTests, setEntries, subscribe,
+  dismissVisit, expireVisit, forgetAccount, noteLeft, noteUse, peekVisit, resetReturnVisitForTests, setEntries, subscribe, whileWorking, isWorking,
 } from '../returnVisitStore';
 
 const ZONE = 'Asia/Jerusalem';
@@ -97,6 +97,20 @@ describe('the return visit store', () => {
     expect(peekVisit('u1')).toBeNull();
     await noteUse('u1', BACK, ZONE);
     expect(peekVisit('u1')).not.toBeNull();
+  });
+
+  it('runs one set-aside or undo at a time, per account', async () => {
+    let finish = () => {};
+    const task = jest.fn<() => Promise<void>>().mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const first = whileWorking('u1', task);
+    await whileWorking('u1', task);
+    expect(task).toHaveBeenCalledTimes(1);
+    expect([isWorking('u1'), isWorking('u2'), isWorking(null)]).toEqual([true, false, false]);
+    finish();
+    await first;
+    expect(isWorking('u1')).toBe(false);
+    await expect(whileWorking('u1', () => Promise.reject(new Error('no')))).rejects.toThrow('no');
+    expect(isWorking('u1')).toBe(false);
   });
 
   it('tells its readers', async () => {

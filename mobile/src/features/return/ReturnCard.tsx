@@ -68,7 +68,7 @@ function Body({ visit, working, onSeeStep }: { visit: ReturnVisit; working: bool
       <View style={{ gap: 8 }}>
         <CardButton primary testID="return-see-step" label={t.retSeeStep} disabled={working} onPress={onSeeStep} />
         {canAside ? (
-          <CardButton testID="return-aside" label={done ? t.errorsRetry : t.retAside} disabled={working} onPress={() => { void aside(); }} />
+          <CardButton testID="return-aside" label={done ? t.errorsRetry : t.retAside} hint={done ? undefined : t.retAsideNote} disabled={working} onPress={() => { void aside(); }} />
         ) : null}
         {done ? (
           <CardButton
@@ -82,8 +82,8 @@ function Body({ visit, working, onSeeStep }: { visit: ReturnVisit; working: bool
   );
 }
 
-function CardButton({ testID, label, onPress, primary = false, disabled = false }: {
-  testID: string; label: string; onPress: () => void; primary?: boolean; disabled?: boolean;
+function CardButton({ testID, label, hint, onPress, primary = false, disabled = false }: {
+  testID: string; label: string; hint?: string | undefined; onPress: () => void; primary?: boolean; disabled?: boolean;
 }) {
   const p = useReferencePalette();
   const roomy = useLayoutMode() !== 'normal';
@@ -91,6 +91,7 @@ function CardButton({ testID, label, onPress, primary = false, disabled = false 
     <Btn
       testID={testID}
       label={label}
+      hint={hint}
       disabled={disabled}
       accessibilityState={{ disabled }}
       onPress={disabled ? undefined : onPress}

@@ -54,7 +54,7 @@ describe('setAside', () => {
   });
 
   it('carries on past one the server refuses, and counts only what moved', async () => {
-    act.mockRejectedValueOnce(new ServerError('no'));
+    act.mockRejectedValueOnce(new ServerError('no', 500));
     await run(['a', 'b']);
     expect(entries().map(({ id, moved }) => [id, moved])).toEqual([['a', false], ['b', true]]);
   });
@@ -73,11 +73,11 @@ describe('setAside', () => {
   });
 
   it('tries again with the same ids and times, and not what already moved', async () => {
-    act.mockRejectedValueOnce(new ServerError('no'));
+    act.mockRejectedValueOnce(new ServerError('no', 500));
     await run(['a', 'b']);
     const first = act.mock.calls[0]!;
     act.mockClear();
-    await run(['a']);
+    await run(['a', 'b']);
     expect(act.mock.calls).toEqual([first]);
     expect(entries().map(({ id, moved }) => [id, moved])).toEqual([['a', true], ['b', true]]);
   });
@@ -120,7 +120,7 @@ describe('putBack', () => {
   it('keeps what it could not put back, so undo can be pressed again', async () => {
     await run(['a', 'b', 'c']);
     act.mockReset().mockResolvedValue(undefined);
-    act.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new ServerError('no'));
+    act.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new ServerError('no', 500));
     await undo();
     expect(entries().map((entry) => entry.id)).toEqual(['b']);
     await undo();
