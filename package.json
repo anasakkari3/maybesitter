@@ -3,7 +3,7 @@
     "@google-cloud/kms": "^6.1.0",
     "@google/genai": "^2.32.0",
     "@grpc/grpc-js": "1.14.5",
-    "firebase-admin": "^14.4.0",
+    "firebase-admin": "^14.6.0",
     "google-auth-library": "^10.9.1",
     "ical.js": "^2.2.1",
     "ipaddr.js": "^2.5.0",
