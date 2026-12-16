@@ -40,6 +40,7 @@ import { ShareGuideSheet, type ShareGuideKind } from './ShareGuideSheet';
 import { useGoogleStatus } from '../google/useGoogle';
 import { useM5aCapabilities } from '../m5a/capabilities';
 import { useGmailMonitorOn } from '../m5a/emailScan';
+import { placeRemindersSupported } from '../places/placeSupport';
 
 export function MyMaybeSitterScreen() {
   const { t, actions, lang } = useApp();
@@ -93,7 +94,7 @@ export function IntegrationsScreen() {
     {sources.any ? <ProductRow id="integration-sources" title={t.settingsSources} body={t[sourcesSubKey(sources)]} icon="link" onPress={() => actions.go('sources')} /> : null}
     <ProductRow id="integration-gmail" title="Gmail" body={googleLine('gmail', !emailM5 ? t.googleGmailBody : monitorOn ? t.googleGmailBodyAllMailMonitoring : t.googleGmailBodyAllMail)} icon="file" onPress={openGoogle} />
     <ProductRow id="integration-drive" title="Google Drive" body={googleLine('drive', t.googleDriveBody)} icon="file" onPress={openGoogle} />
-    <ProductRow id="integration-location" title={t.xLocation} body={t.placesRowSub} icon="goal" status={cap.location} onPress={() => actions.go('places')} />
+    {placeRemindersSupported() ? <ProductRow id="integration-location" title={t.xLocation} body={t.placesRowSub} icon="goal" status={cap.location} onPress={() => actions.go('places')} /> : null}
   </ProductPage>;
 }
 

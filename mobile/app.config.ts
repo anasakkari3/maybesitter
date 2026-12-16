@@ -461,6 +461,29 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
        */
       'android.permission.USE_EXACT_ALARM',
       'android.permission.USE_FULL_SCREEN_INTENT',
+      /**
+       * Place reminders are iOS-only for the first Play release
+       * (`src/features/places/placeSupport.ts`). expo-location adds these
+       * three to the Android manifest whatever the plugin options say about
+       * background, and Play asks for a declaration — and, for background, a
+       * prominent disclosure and a video — for any of them it finds. Nothing
+       * on Android asks for location, so nothing on Android may hold it.
+       */
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.ACCESS_COARSE_LOCATION',
+      /**
+       * Health Connect readiness is iOS-only on screen (`useHealthReadiness`
+       * hides the card off iOS), but the local module's Android manifest
+       * declares these four. An app that holds Health Connect read access
+       * must file Play's health declaration and ship a permissions-rationale
+       * activity; one that never reads the data has no case to make. Blocked
+       * until Android readiness is built for real.
+       */
+      'android.permission.health.READ_SLEEP',
+      'android.permission.health.READ_RESTING_HEART_RATE',
+      'android.permission.health.READ_HEART_RATE_VARIABILITY',
+      'android.permission.health.READ_STEPS',
     ],
   },
   plugins: [
@@ -605,7 +628,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         + 'is closed. Your location stays on your phone and is never sent to our servers.',
       motionUsagePermission: false,
       isIosBackgroundLocationEnabled: true,
-      isAndroidBackgroundLocationEnabled: true,
+      // Android ships without place reminders (see blockedPermissions above).
+      isAndroidBackgroundLocationEnabled: false,
       isAndroidForegroundServiceEnabled: false,
     }],
     // The date and time pickers on the capture review sheet (UC-2.4, #164).

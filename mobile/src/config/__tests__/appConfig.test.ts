@@ -3,6 +3,7 @@ import { execFileSync } from 'child_process';
 import { createHash } from 'crypto';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
+import { placeRemindersSupported } from '../../features/places/placeSupport';
 
 /**
  * The shipping configuration, read the way a build reads it.
@@ -342,6 +343,13 @@ describe('Android hardening', () => {
         'android.permission.WRITE_EXTERNAL_STORAGE',
         'android.permission.USE_EXACT_ALARM',
         'android.permission.USE_FULL_SCREEN_INTENT',
+        'android.permission.ACCESS_BACKGROUND_LOCATION',
+        'android.permission.ACCESS_FINE_LOCATION',
+        'android.permission.ACCESS_COARSE_LOCATION',
+        'android.permission.health.READ_SLEEP',
+        'android.permission.health.READ_RESTING_HEART_RATE',
+        'android.permission.health.READ_HEART_RATE_VARIABILITY',
+        'android.permission.health.READ_STEPS',
       ]);
     }
   });
@@ -394,19 +402,51 @@ describe('Android hardening', () => {
   });
 
   /**
-   * Place reminders (closure CL4): exactly the location permissions geofencing
-   * needs, and no foreground service. Background location is what lets a
-   * geofence fire while the app is not in front on Android 10+, and it carries
-   * a Play Console declaration — an owner task, recorded in the lane report.
+   * Place reminders are iOS-only for the first Play release (Play readiness,
+   * 2026-12-16; `src/features/places/placeSupport.ts`). expo-location still
+   * adds fine and coarse location to `android.permissions`, so the guarantee is
+   * that every location permission it declares is also blocked, that it is no
+   * longer told to add background location, and that the screens agree.
    */
-  it('holds the location permissions place reminders need, and no location foreground service', () => {
+  it('removes every location permission from Android, matching the screens', () => {
     for (const profile of PROFILES) {
       const requested = configs[profile].android.permissions ?? [];
-      expect(requested.filter(permission => /LOCATION/.test(permission)).sort()).toEqual([
+      const blocked = configs[profile].android.blockedPermissions ?? [];
+      expect(requested).not.toContain('android.permission.ACCESS_BACKGROUND_LOCATION');
+      for (const permission of requested.filter(name => /LOCATION/.test(name))) {
+        expect(blocked).toContain(permission);
+      }
+      for (const permission of [
         'android.permission.ACCESS_BACKGROUND_LOCATION',
-        'android.permission.ACCESS_COARSE_LOCATION',
         'android.permission.ACCESS_FINE_LOCATION',
-      ]);
+        'android.permission.ACCESS_COARSE_LOCATION',
+      ]) {
+        expect(blocked).toContain(permission);
+      }
+      const location = configs[profile].plugins.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-location');
+      expect((location as [string, Record<string, unknown>])[1].isAndroidBackgroundLocationEnabled).toBe(false);
+    }
+    expect(placeRemindersSupported('android')).toBe(false);
+    expect(placeRemindersSupported('ios')).toBe(true);
+  });
+
+  /**
+   * Health Connect readiness is not on any Android screen, but the local
+   * module's own manifest declares its read permissions. Read that manifest, so
+   * a permission added there later fails here instead of at Play review.
+   */
+  it('blocks every Health Connect permission the local module declares', () => {
+    const moduleManifest = readFileSync(
+      join(__dirname, '..', '..', '..', 'modules', 'health-connect-readiness', 'android', 'src', 'main', 'AndroidManifest.xml'),
+      'utf8',
+    );
+    const declared = [...moduleManifest.matchAll(/android:name="(android\.permission\.health\.[A-Z_]+)"/g)].map(match => match[1]);
+    expect(declared.length).toBeGreaterThan(0);
+    for (const profile of PROFILES) {
+      const blocked = configs[profile].android.blockedPermissions ?? [];
+      for (const permission of declared) {
+        expect(blocked).toContain(permission);
+      }
     }
   });
 

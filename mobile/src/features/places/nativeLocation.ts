@@ -21,11 +21,15 @@ import {
   type Region,
 } from './placeReminderEngine';
 import { publishWatchStatus } from './placeReminderStatus';
+import { placeRemindersSupported } from './placeSupport';
 
 type LocationModule = typeof import('expo-location');
 type TaskManagerModule = typeof import('expo-task-manager');
 
 export function locationModule(): LocationModule | null {
+  // Android builds carry no location permission (see placeSupport.ts), so
+  // asking would only ever be refused: answer as a build without the module.
+  if (!placeRemindersSupported()) return null;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     return require('expo-location') as LocationModule;

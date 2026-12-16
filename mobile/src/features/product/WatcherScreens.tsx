@@ -15,6 +15,8 @@ import { Dialog } from '../../ui/dialog';
 import { ProductPage, ProductSection, ProductActions, ProductRow, AvailabilityBadge } from '../../ui/product';
 import { ServerToggle } from '../settings/ServerToggle';
 import { useBackgroundActivity, useBackgroundAttribution, useCreateFootballWatcher, useCreateReadinessWatcher, useSetBackgroundActivityPaused, useWatcherAction } from './useWatchers';
+import { placeRemindersSupported } from '../places/placeSupport';
+
 const effectKeys = { notify: 'xNotify', replan_if_impacted: 'xReplan', propose_commitment: 'xPropose', update_context: 'xContext' } as const;
 type Effect = keyof typeof effectKeys;
 /** A followed club reconsiders the plan or tells you; nothing else has a reader (closure CL7). */
@@ -107,9 +109,11 @@ export function BackgroundActivityScreen() {
     {/* Flights, parcels, WHOOP and Notion are not offered anywhere until the
         owner approves a provider (council ruling, closure CL7): absent, not
         "coming soon". Location is lane CL4's row, LIVE. */}
-    <ProductSection title={t.xExplore} icon="link">
-      <ProductRow id="explore-location" title={t.xLocation} body={t.placesRowSub} status="LIVE" icon="goal" onPress={() => actions.go('places')} />
-    </ProductSection>
+    {placeRemindersSupported() ? (
+      <ProductSection title={t.xExplore} icon="link">
+        <ProductRow id="explore-location" title={t.xLocation} body={t.placesRowSub} status="LIVE" icon="goal" onPress={() => actions.go('places')} />
+      </ProductSection>
+    ) : null}
 
   </ProductPage>;
 }

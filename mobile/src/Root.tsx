@@ -54,6 +54,7 @@ import { googleCalendarDemoEnabled, icsFeedsEnabled } from './config/env';
 import { RemindersMount } from './features/reminders/RemindersMount';
 import { PlaceRemindersMount } from './features/places/PlaceRemindersMount';
 import { PlacesScreen } from './features/places/PlacesScreen';
+import { placeRemindersSupported } from './features/places/placeSupport';
 
 import { WeekScreen } from './features/plan/WeekScreen';
 import { ThingsScreen } from './features/things/ThingsScreen';
@@ -151,7 +152,7 @@ export function Root() {
               rather than on a screen because a reminder has to be scheduled and
               a tap has to be routed whatever the user is looking at. */}
           <RemindersMount />
-          <PlaceRemindersMount />
+          {placeRemindersSupported() ? <PlaceRemindersMount /> : null}
           {/* Also draws nothing (UC-3.2, #186). It keeps the busy times this
               phone reads in step with the calendar, for the whole session:
               the conflict chips are on Today and on the review card, and both

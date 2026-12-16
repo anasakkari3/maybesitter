@@ -12,6 +12,7 @@ import { instantForLocalDateTime, localDateTimeFor } from './localInstant';
 import type { CaptureProposalItem } from '../../api/schemas/capture';
 import type { LocationTrigger } from '../../api/schemas/common';
 import { ProposalPlaceReminder } from '../places/ProposalPlaceReminder';
+import { placeRemindersSupported } from '../places/placeSupport';
 
 /**
  * Editing one proposed item before anything is saved (UC-2.4, #164).
@@ -236,7 +237,7 @@ export function EditProposalItemSheet({
         />
       ) : null}
 
-      <ProposalPlaceReminder value={place} onChange={setPlace} />
+      {placeRemindersSupported() ? <ProposalPlaceReminder value={place} onChange={setPlace} /> : null}
 
       {problem ? <Txt size={13} color={p.wm} testID="edit-item-problem">{problem}</Txt> : null}
 

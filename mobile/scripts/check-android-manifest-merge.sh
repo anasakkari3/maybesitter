@@ -50,10 +50,16 @@ grep -q 'com.maybesitter.app.widget.NextStep' "$MERGED_MANIFEST" \
   && pass 'NextStep AppWidget receiver present' \
   || fail 'NextStep AppWidget receiver missing'
 
-# Place reminders (closure CL4): geofencing, and no location foreground service.
-grep -q 'ACCESS_BACKGROUND_LOCATION' "$MERGED_MANIFEST" \
-  && pass 'ACCESS_BACKGROUND_LOCATION present for place reminders' \
-  || fail 'ACCESS_BACKGROUND_LOCATION missing'
+# Place reminders are iOS-only for the first Play release, and Health Connect
+# readiness is not on Android yet (src/features/places/placeSupport.ts,
+# app.config.ts blockedPermissions). A blocked permission stays in the merged
+# manifest as a `tools:node="remove"` entry, so look for one that is *granted*.
+granted_sensitive=$(grep -E '<uses-permission[^>]*android:name="android\.permission\.(ACCESS_(BACKGROUND|FINE|COARSE)_LOCATION|health\.[A-Z_]+)"' "$MERGED_MANIFEST" | grep -v 'tools:node="remove"' || true)
+if [ -n "$granted_sensitive" ]; then
+  fail "a location or Health Connect permission reached the merged manifest: $granted_sensitive"
+else
+  pass 'no location or Health Connect permission'
+fi
 
 if grep -q 'LocationTaskService\|FOREGROUND_SERVICE_LOCATION' "$MERGED_MANIFEST"; then
   fail 'a location foreground service reached the merged manifest'
