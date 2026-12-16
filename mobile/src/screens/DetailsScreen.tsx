@@ -21,6 +21,7 @@ import { useBusyBlocks } from '../features/calendar/useBusyCalendar';
 import { useConflictBusyBlocks } from '../features/google/useGoogle';
 import { busyAt } from '../features/calendar/conflicts';
 import { PlaceReminderSection } from '../features/places/PlaceReminderSection';
+import { placeRemindersSupported } from '../features/places/placeSupport';
 import { dueApart, placeView, savedPlacements } from '../features/plan/savedPlacement';
 import { commitmentPrepTarget } from '../features/meetings/prepTargets';
 import { Btn, Card, Pill, Txt } from '../ui/primitives';
@@ -264,7 +265,7 @@ export function DetailsScreen() {
                 ) : null}
 
                 {/* "Remind me when I arrive / leave" (closure CL4). */}
-                {query.data ? (
+                {query.data && placeRemindersSupported() ? (
                   <PlaceReminderSection
                     commitment={query.data}
                     canEdit={safeCommitmentPatchEnabled() && open}

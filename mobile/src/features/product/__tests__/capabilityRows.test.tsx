@@ -529,3 +529,26 @@ describe('no reachable screen says «قريبًا» (council: COMING_SOON = FAIL
     expect(screen.queryByTestId('integration-device')).toBeNull();
   });
 });
+
+describe('place reminders are iOS-only for the first Play release (placeSupport.ts)', () => {
+  const ROWS: [string, () => React.JSX.Element, string][] = [
+    ['IntegrationsScreen', IntegrationsScreen, 'integration-location'],
+    ['BackgroundActivityScreen', BackgroundActivityScreen, 'explore-location'],
+  ];
+  for (const [name, Screen, testID] of ROWS) {
+    it(`${name}: the location row is there on iOS and absent on Android, matching the blocked permissions`, async () => {
+      const original = Platform.OS;
+      try {
+        Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+        await render(wrap(<Screen />));
+        expect(screen.getByTestId(testID)).toBeTruthy();
+        await cleanup();
+        Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+        await render(wrap(<Screen />));
+        expect(screen.queryByTestId(testID)).toBeNull();
+      } finally {
+        Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+      }
+    });
+  }
+});

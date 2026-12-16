@@ -21,10 +21,11 @@ const headlessLoaderRule = '-keep class expo.modules.adapters.react.apploader.RN
  *
  * 3. expo-location's `LocationTaskService` (closure CL4):
  *    The library manifest declares a `foregroundServiceType="location"` service
- *    for continuous background location updates. Place reminders use geofences
- *    only — delivered by Play services, no foreground service — so the service
- *    is removed at merge time (`tools:node="remove"`) rather than shipped as a
- *    location foreground service the app never starts and Play would ask about.
+ *    for continuous background location updates. Android ships without place
+ *    reminders and without any location permission (`placeSupport.ts`), and on
+ *    iOS they use geofences only, so the service is removed at merge time
+ *    (`tools:node="remove"`) rather than shipped as a location foreground
+ *    service the app never starts and Play would ask about.
  *
  * NOTE ON PLUGIN ORDERING:
  * Expo config plugin mods execute in reverse registration order.
