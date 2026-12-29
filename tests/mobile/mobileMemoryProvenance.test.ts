@@ -577,6 +577,12 @@ test('a model’s build and prompt revision never reach the phone', async () => 
   try {
     // Written straight to the store: nothing produces a model-inferred record
     // yet, and the wire is narrowed before one exists rather than after.
+    //
+    // Stamped against the real clock, not `NOW`: a model-inferred record goes
+    // stale after DEFAULT_MEMORY_TTL_MS (90 days) and the list reads the real
+    // clock, so a record dated 2026-09-14 stopped being listed on 2026-12-13
+    // and this test went red on every branch from that day.
+    const fresh = new Date(Date.now() - 60_000).toISOString();
     const store = createStorageRuntimeMemoryStore();
     await store.put({
       scopeId: OWNER,
@@ -585,15 +591,15 @@ test('a model’s build and prompt revision never reach the phone', async () => 
       language: 'en',
       source: 'model_inferred',
       confidence: 0.6,
-      observedAt: NOW,
+      observedAt: fresh,
       provenance: {
         origin: 'self_description',
         originRef: 'prop-7',
         model: 'gemini-2.5-flash',
         promptVersion: 'describe-v3',
-        confirmedByUserAt: NOW,
+        confirmedByUserAt: fresh,
       },
-    }, NOW);
+    }, fresh);
 
     const items = (await json(await memoryGet(request(OWNER, '/api/mobile/memory')))).items as any[];
     const guess = items.find((item) => item.source === 'model_inferred');
