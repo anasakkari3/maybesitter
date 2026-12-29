@@ -14,7 +14,7 @@
 <body>
 <header>
   <h1>Privacy Policy</h1>
-  <p class="meta">Version 1.3 · Effective 2026-11-11</p>
+  <p class="meta">Version 1.4 · Effective 2026-12-16</p>
 </header>
 
 <main>
@@ -71,17 +71,17 @@
   </p>
 
   <h2>Vertex AI Gemini</h2>
-  <p>Capture — including the conversation on the «Say it» page — is understood with Google's Gemini through Google Cloud Vertex AI, in the EU. The text you type, text transcribed from your speech or shared for capture, the capture conversation, and optional self-description text used by AI features are sent from our server to Vertex AI to be understood. This processing is part of how the app works and cannot be switched off in the app; the app says so before you first use it. If the model is unavailable or a usage limit is reached, capture uses a deterministic server-side fallback; this does not mean all processing happens on your device. Capture conversations are kept on our server only for a short time and are deleted automatically, normally within about two days of your last message. Only what you confirm is saved to your list.</p>
+  <p>Capture — including the conversation on the «Say it» page — is understood with Google's Gemini through Google Cloud Vertex AI, in the EU. The text you type, text transcribed from your speech, the capture conversation, optional self-description text used by AI features, and what you share or pick for capture — text, photos and screenshots, PDFs and other documents, exported chats, and a file you choose from Google Drive — are sent from our server to Vertex AI to be understood. A shared or picked file is read once to propose commitments and is not stored; only the text read from it is kept, with the proposal, while you review it. This processing is part of how the app works and cannot be switched off in the app; the app says so before you first use it. If the model is unavailable or a usage limit is reached, capture uses a deterministic server-side fallback; this does not mean all processing happens on your device. Capture conversations are kept on our server only for a short time and are deleted automatically, normally within about two days of your last message. Only what you confirm is saved to your list.</p>
 
   <h2>Speech</h2>
   <p>
-    When you dictate instead of typing, speech recognition runs on your device through the
-    operating system's own recognizer — Apple's on iOS, Google's on Android.
+    When you dictate instead of typing, the app uses the operating system's own speech
+    recognizer — Apple's on iOS, Google's on Android. Depending on the device and the language,
+    that recognizer works on the device or sends the audio to the OS vendor, under the vendor's
+    own terms, not ours.
   </p>
   <p>
-    Where the operating system cannot do it on-device, the OS vendor processes the audio under
-    its own terms, not ours. In every case, MaybeSitter never receives your audio. We receive
-    only the resulting text.
+    In every case, MaybeSitter never receives your audio. We receive only the resulting text.
   </p>
 
   <h2>Calendars</h2>
@@ -91,18 +91,7 @@
   <p>With your permission, the device calendar API returns event data locally. The app filters out titles, notes, locations and attendees before uploading busy intervals. It can also write and update commitments you choose to sync to a selected device calendar.</p>
 
   <h3>Google Calendar</h3>
-  <p>If you connect Google Calendar, MaybeSitter requests exactly two scopes:</p>
-  <ul>
-    <li>
-      <code>calendar.events</code> — to read the start and end times of your events so we can
-      find free slots, and to write commitments that <em>you</em> have confirmed. Event titles
-      are read to show you what a conflict is, and are never stored on our servers.
-    </li>
-    <li>
-      <code>calendar.calendarlist.readonly</code> — to read the names of your calendars so you
-      can pick which one to use.
-    </li>
-  </ul>
+  <p>If you connect Google Calendar, MaybeSitter requests one calendar permission, <code>calendar.freebusy</code>. It shows only when you are busy and when you are free — not event titles, places, notes or guests — so MaybeSitter can plan around the times you are busy and show you conflicts. The busy times are stored in your account and are refreshed while the connection is on. MaybeSitter does not write to your Google Calendar.</p>
   <div class="callout">
     <p class="verbatim">
       MaybeSitter's use and transfer of information received from Google APIs to any other app
@@ -114,7 +103,10 @@
   <h3>ICS feeds</h3>
   <p>
     If you subscribe to an ICS calendar feed, the feed URL is stored encrypted, because such a
-    URL is itself a secret that grants access to the calendar.
+    URL is itself a secret that grants access to the calendar. The title and time of each deadline
+    in the feed are stored in your account so the app can show them and you can add them to
+    your list. They are deleted when you remove the feed or delete your account; items you
+    already added to your list stay there.
   </p>
 
   <h3>Disconnecting</h3>
@@ -128,6 +120,18 @@
   <p>Messages that Gmail files under Promotions or Social, and mailing-list or forum messages that Gmail has not put in Primary or Updates, marked important or starred, are skipped by their labels and headers without being read. For the other messages, the sender, subject and text are sent from our server to Google's Gemini through Google Cloud Vertex AI, in the EU, to find what you may need to act on. To save work, MaybeSitter may first look only at the sender, the subject and the first lines, and read the whole message only if it looks relevant; replies and forwarded messages are always read in full, and a small random sample of the skipped messages is read in full anyway to check that nothing was missed.</p>
   <p>We do not store the text of your messages. We store what was found in a message — the suggestion, a short quote that shows where it came from, and Gmail's own id for the message — and a marker for each message so the same mail is not read twice. Suggestions wait for your review. One is added to your list without asking only when your own reply in that conversation already agreed to it, and you can remove it.</p>
   <p>You can disconnect Google at any time in the app, and deleting your account deletes all of this. MaybeSitter's use and transfer of information received from Google APIs to any other app will adhere to the Google API Services User Data Policy, including the Limited Use requirements.</p>
+
+  <h2 id="drive">Google Drive</h2>
+  <p>If you choose a file from Google Drive, MaybeSitter asks Google for one Drive permission, <code>drive.file</code>. It reaches only the file you pick in Google's own file picker, not the rest of your Drive. The file is read once and sent to Gemini through Vertex AI, in the EU, to propose commitments, as described above. Its content and its name are not stored. MaybeSitter's use and transfer of information received from Google APIs to any other app will adhere to the Google API Services User Data Policy, including the Limited Use requirements.</p>
+
+  <h2 id="places">Place reminders (iPhone)</h2>
+  <p>On iPhone you can ask to be reminded when you arrive at, or leave, a place you saved. Saving a place reads your location once, with your permission. For the reminder to work while the app is closed, iOS asks you to allow location access "Always"; the app then watches only for crossing the places you saved. The places and their coordinates are kept on your phone only and are never sent to our servers. The name you give a place (for example "Home") is stored with the commitment it reminds you about. Place reminders are not available in the Android app, which does not access your location.</p>
+
+  <h2 id="health">Health data (iPhone)</h2>
+  <p>If you connect Apple Health, MaybeSitter reads sleep, resting heart rate, heart rate variability and steps, with your permission, to judge how much a day can hold. Only a daily summary is stored in your account, not the raw readings. It is used to suggest a lighter or fuller day, never for medical advice, advertising or anything else. You can disconnect it in Apple Health at any time. The Android app does not read health data.</p>
+
+  <h2 id="financial">Financial context</h2>
+  <p>If you use financial context, what you enter yourself — bills with their names, amounts and due dates, your own corrections of a figure, and the currency — is stored in your account so the app can show you what is already spoken for. It is not used for planning, it is shown only to you, and you can correct or delete any entry.</p>
 
   <h2>Share to MaybeSitter</h2>
   <p>Shared content is treated as untrusted input. Reviewing a share can create a temporary stored proposal; a commitment is created only after you confirm it.</p>
@@ -182,7 +186,7 @@
   <h2>Account deletion</h2>
   <p>You can delete your account in two ways:</p>
   <ul>
-    <li>In the app, under Settings.</li>
+    <li>In the app: Settings → App &amp; account → Account → Delete account, or the “Delete my account” button at the bottom of Settings.</li>
     <li>On the web, at <code>maybesitter.com/en/delete-account</code>.</li>
   </ul>
   <p>Account deletion removes the live account and its content, subject to completion of the deletion steps. Retained proof records, recovery data and external-provider handling are explained on the <a href="/en/delete-account">deletion page</a>. A completed deletion cannot be undone.</p>
@@ -237,7 +241,7 @@
 
   <h2>Changes to this policy</h2>
   <p>For any future material change, we will update the document version and effective date on this website. Before the change takes effect, we will email affected users at the address linked to their account when we have a valid address for contacting them. We do not currently promise an in-app notice.</p>
-  <p>Version 1.3 · Effective 2026-11-11</p>
+  <p>Version 1.4 · Effective 2026-12-16</p>
 </main>
 
 <footer>

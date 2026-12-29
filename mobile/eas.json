@@ -30,6 +30,7 @@
       "environment": "production",
       "env": {
         "APP_ENV": "production",
+        "EXPO_PUBLIC_API_BASE_URL": "https://maybesitter-api-xw5vhndxxq-ew.a.run.app",
         "EXPO_PUBLIC_CLARITY_ENABLED": "false"
       },
       "buildArtifactPaths": [

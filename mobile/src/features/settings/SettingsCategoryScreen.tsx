@@ -5,6 +5,7 @@ import { Card } from '../../ui/primitives';
 import { Screen, ScreenScroll } from '../../ui/screen';
 import { SettingsHeader, SettingsRow } from './SettingsChrome';
 import { useSourcesAvailability } from './sourcesAvailability';
+import { placeRemindersSupported } from '../places/placeSupport';
 
 export type SettingsCategory = 'day' | 'connections' | 'alerts' | 'privacy' | 'app';
 
@@ -60,7 +61,7 @@ function AlertRows() {
   return <>
     <SettingsRow first label={t.settingsAlertsNotifications} icon="watch" testID="settings-notifications" onPress={() => actions.go('notificationsSettings')} />
     <SettingsRow label={t.settingsWidget} icon="calendar" testID="settings-widget" onPress={() => actions.go('widgetSettings')} />
-    <SettingsRow label={t.placesTitle} icon="goal" testID="settings-places" onPress={() => actions.go('places')} />
+    {placeRemindersSupported() ? <SettingsRow label={t.placesTitle} icon="goal" testID="settings-places" onPress={() => actions.go('places')} /> : null}
   </>;
 }
 
