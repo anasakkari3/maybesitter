@@ -209,6 +209,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
        */
       NSHealthShareUsageDescription:
         'MaybeSitter reads the sleep, heart and step data you allow, then turns it into a readiness summary that we store instead of raw Health data.',
+      /*
+       * Required by App Store Connect, not by anything the app does.
+       *
+       * The first production upload (1.0.0 build 1, 2027-01-02) was rejected
+       * at processing with ITMS-90683: the binary references HealthKit's
+       * authorization call, whose signature has a `toShare:` parameter, so
+       * Apple demands an update purpose string even though the native bridge
+       * always passes an empty share set. The string therefore says the true
+       * thing: nothing is written. There is still no write entitlement.
+       */
+      NSHealthUpdateUsageDescription:
+        'MaybeSitter does not write to Health. It only reads the sleep, heart and step data you allow.',
     },
     // Standard HTTPS only, so the app is outside the US export-compliance
     // question App Store Connect asks on every single upload.

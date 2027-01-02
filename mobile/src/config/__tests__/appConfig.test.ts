@@ -281,6 +281,20 @@ describe('iOS hardening', () => {
     }
   });
 
+  it('carries the Health update purpose string Apple demands, and it says nothing is written', () => {
+    // ITMS-90683 failed the first production upload: the binary references
+    // HealthKit's authorization call (`toShare:` is in its signature), so the
+    // key has to exist even for a read-only app. It must not promise a write.
+    for (const profile of PROFILES) {
+      const plist = configs[profile].ios.infoPlist ?? {};
+      const update = String(plist.NSHealthUpdateUsageDescription ?? '');
+
+      expect(update).toContain('MaybeSitter');
+      expect(update).toContain('does not write to Health');
+      expect(configs[profile].ios.entitlements).not.toHaveProperty('com.apple.developer.healthkit.access');
+    }
+  });
+
   it('declares normalized health readiness as app functionality data only', () => {
     const collected = configs.production.ios.privacyManifests?.NSPrivacyCollectedDataTypes ?? [];
     const health = collected.find(entry => entry.NSPrivacyCollectedDataType === 'NSPrivacyCollectedDataTypeHealth');
