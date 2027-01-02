@@ -281,6 +281,34 @@ describe('iOS hardening', () => {
     }
   });
 
+  it('carries the Health update purpose string Apple demands, and it says nothing is written', () => {
+    // ITMS-90683 failed the first production upload: the binary references
+    // HealthKit's authorization call (`toShare:` is in its signature), so the
+    // key has to exist even for a read-only app. It must not promise a write.
+    for (const profile of PROFILES) {
+      const plist = configs[profile].ios.infoPlist ?? {};
+      const update = String(plist.NSHealthUpdateUsageDescription ?? '');
+
+      expect(update).toContain('MaybeSitter');
+      expect(update).toContain('does not write to Health');
+      expect(configs[profile].ios.entitlements).not.toHaveProperty('com.apple.developer.healthkit.access');
+    }
+  });
+
+  it('carries the photo library purpose string Apple demands, and it says the library is not browsed', () => {
+    // ITMS-90683 again, on the second upload: four linked libraries reference
+    // the Photos framework, so the key has to exist. The app only ever opens
+    // an image that arrived through the share sheet, and the string says so.
+    for (const profile of PROFILES) {
+      const photos = String(configs[profile].ios.infoPlist?.NSPhotoLibraryUsageDescription ?? '');
+
+      expect(photos).toContain('MaybeSitter');
+      expect(photos).toContain('does not browse your photo library');
+      // Read only: nothing is saved to the library, so no add-only key either.
+      expect(configs[profile].ios.infoPlist).not.toHaveProperty('NSPhotoLibraryAddUsageDescription');
+    }
+  });
+
   it('declares normalized health readiness as app functionality data only', () => {
     const collected = configs.production.ios.privacyManifests?.NSPrivacyCollectedDataTypes ?? [];
     const health = collected.find(entry => entry.NSPrivacyCollectedDataType === 'NSPrivacyCollectedDataTypeHealth');
@@ -819,11 +847,12 @@ describe('the app as a person sees it (UC-4.1, #176)', () => {
  * Region monitoring with an "Always" grant. The background mode is here only
  * because expo-location's geofencing refuses to start without it (see the
  * comment on the plugin in `app.config.ts`); the purpose strings say that the
- * location stays on the phone, and there is no motion string for a sensor the
- * app never opens.
+ * location stays on the phone. The motion string exists only because App Store
+ * Connect refuses the upload without it (expo-location links CoreMotion), so it
+ * says the true thing: motion is not read.
  */
 describe('place reminders', () => {
-  it('declares the location strings, the background mode geofencing needs, and nothing for motion', () => {
+  it('declares the location strings, the background mode geofencing needs, and a motion string that promises no use', () => {
     for (const profile of PROFILES) {
       const plist = configs[profile].ios.infoPlist ?? {};
       expect(plist.UIBackgroundModes).toEqual(expect.arrayContaining(['remote-notification', 'location']));
@@ -834,7 +863,10 @@ describe('place reminders', () => {
       ]) {
         expect(String(plist[key] ?? '')).toMatch(/stays on your phone/);
       }
-      expect(plist.NSMotionUsageDescription).toBeUndefined();
+      // Never the plugin's default, which says the app detects motion activity.
+      const motion = String(plist.NSMotionUsageDescription ?? '');
+      expect(motion).toContain('does not read your motion');
+      expect(motion).not.toMatch(/Allow .* to detect/);
     }
   });
 });

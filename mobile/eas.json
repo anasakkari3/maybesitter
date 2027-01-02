@@ -45,7 +45,10 @@
         "track": "alpha",
         "releaseStatus": "draft"
       },
-      "ios": {}
+      "ios": {
+        "ascAppId": "6855465844",
+        "appleTeamId": "S44ZPQ3K3F"
+      }
     }
   }
 }
