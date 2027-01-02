@@ -221,6 +221,22 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
        */
       NSHealthUpdateUsageDescription:
         'MaybeSitter does not write to Health. It only reads the sleep, heart and step data you allow.',
+      /*
+       * Also required by App Store Connect rather than by a feature.
+       *
+       * The second upload (1.0.0 build 2, 2027-01-02) got past the Health
+       * check and was rejected by the next one, again ITMS-90683: the binary
+       * references the Photos framework. Four linked libraries do, each to
+       * resolve a `ph://` asset if one is ever handed to them:
+       * expo-share-intent, expo-image-manipulator, expo-file-system and
+       * React Native Firebase's utils. The app never opens the library
+       * itself: an image reaches it only through the share sheet
+       * (`src/lib/shareImages.ts`). The string says that, and it is also what
+       * a user would read if a shared item ever did arrive as a library
+       * asset, which without this key would be a crash instead of a prompt.
+       */
+      NSPhotoLibraryUsageDescription:
+        'MaybeSitter does not browse your photo library. It only opens the images you share to it yourself.',
     },
     // Standard HTTPS only, so the app is outside the US export-compliance
     // question App Store Connect asks on every single upload.
@@ -623,9 +639,18 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
      * geofences are delivered by Play services, so `FOREGROUND_SERVICE_LOCATION`
      * would be a permission held for nothing.
      *
-     * `motionUsagePermission: false` removes the plugin's default English
-     * `NSMotionUsageDescription`: nothing here reads motion, and a purpose string
-     * for a sensor the app never opens is a question at review.
+     * ── `motionUsagePermission`, a string the app would rather not need ──
+     *
+     * Nothing here reads motion, and this was `false` so that no
+     * `NSMotionUsageDescription` shipped for a sensor the app never opens.
+     * App Store Connect does not allow that: expo-location links CoreMotion
+     * for its motion-activity API (`ios/Providers/MotionActivityStreamer.swift`),
+     * and the upload of 1.0.0 build 2 (2027-01-02) was rejected at processing
+     * with ITMS-90683 for the missing key. So the key is back, with our own
+     * sentence in place of the plugin's default "Allow … to detect your
+     * current motion activity", which would have promised a use there is not.
+     * `watchMotionActivityAsync` is still never called, so the prompt is
+     * never shown.
      *
      * The Arabic and Hebrew strings are in `locales/native/{ar,he}.json`.
      */
@@ -638,7 +663,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       locationAlwaysPermission:
         'MaybeSitter notices when you arrive at or leave a place you saved, so it can remind you even when the app '
         + 'is closed. Your location stays on your phone and is never sent to our servers.',
-      motionUsagePermission: false,
+      motionUsagePermission:
+        'MaybeSitter does not read your motion or fitness activity. Place reminders only use the places you saved.',
       isIosBackgroundLocationEnabled: true,
       // Android ships without place reminders (see blockedPermissions above).
       isAndroidBackgroundLocationEnabled: false,
